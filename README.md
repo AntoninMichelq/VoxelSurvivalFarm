@@ -27,11 +27,11 @@ Il faut une carte graphique compatible Vulkan. Sinon, le jeu passe en OpenGL.
 
 | | |
 |---|---|
-| ![Savane](docs/images/savane.jpg) | ![Jungle](docs/images/jungle.jpg) |
-| ![Une maison](docs/images/maison.jpg) | ![L'intérieur](docs/images/interieur.jpg) |
-| ![Le sac et la fabrication](docs/images/sac.jpg) | ![L'arbre de compétences](docs/images/arbre.jpg) |
-
-![Quelques-uns des dinosaures](docs/images/creatures.jpg)
+| ![Un tyrannosaure pour monture](docs/images/monture.jpg) | ![En vol sur un quetzalcoatlus](docs/images/vol.jpg) |
+| ![Des compagnons contre un carnotaure](docs/images/compagnons.jpg) | ![Savane](docs/images/savane.jpg) |
+| ![Jungle](docs/images/jungle.jpg) | ![Une maison](docs/images/maison.jpg) |
+| ![L'intérieur](docs/images/interieur.jpg) | ![Le sac et la fabrication](docs/images/sac.jpg) |
+| ![L'arbre de compétences](docs/images/arbre.jpg) | ![Quelques-uns des dinosaures](docs/images/creatures.jpg) |
 
 ## Commandes (clavier AZERTY)
 

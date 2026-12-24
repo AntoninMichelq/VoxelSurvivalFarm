@@ -14,7 +14,8 @@ func init() -> void:
 	else: corps = BrainSea.new()
 	corps.c = c; corps.m = m; corps.d = d.duplicate(); corps.d.erase("deep"); corps.vmax = vmax if not d.get("derive", false) else float(d.spd); corps.act = "compagnon"; corps.herd = {"home": c.pos, "mid": c.pos, "goal": c.pos, "t": 0.0, "members": [corps]}; corps.init()
 	if petit: corps.vire = clampf(8.5 - c.rig._size * c.size_ * 1.5, 2.0, 8.0); fond = clampf(maxf(c.height * 2.2, c.radius * 2.0), .9, 3.0); tour = .9 + off.x * .5; c.pos.y = clampf(y, corps.low, corps.top)
-	else: fond = corps.deep * 1.35; tour = 1.8 + c.radius * 1.3; corps.vire = clampf(3.3 - c.radius * .5, 1.5, 2.8); c.pos.y = corps._clamp_y(c.pos, y)
+	else: # les plus longs touchent vite le fond du museau
+		fond = maxf(corps.deep * 1.35, float(d.h) * .32); tour = 1.8 + c.radius * 1.3; corps.vire = clampf(3.3 - c.radius * .5, 1.5, 2.8); c.pos.y = corps._clamp_y(c.pos, y)
 	ancre = c.pos; sens = 1.0 if c.id % 2 == 0 else -1.0
 func gone() -> void: super(); corps.herd = {}
 func dmg() -> float: return Game.dressage.degats(fiche)

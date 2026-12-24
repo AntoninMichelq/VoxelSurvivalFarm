@@ -6,7 +6,11 @@ var mode := Mode.RONDE; var v := Vector3.ZERO; var dest := Vector3.ZERO; var los
 func init() -> void:
 	shy = d.get("passive", false); lurk = d.has("embuscade"); zap = randf_range(1, 4)
 	thick = clampf(c.height * .9, .35, 1.6); deep = thick + .7; c.pos.y = _clamp_y(c.pos, -3.0); v = c.fwd() * vmax * .3; dest = c.pos
-func _clamp_y(p: Vector3, y: float) -> float: return clampf(y, m.h(p.x, p.z) + thick, -thick * .75) if m.h(p.x, p.z) + thick < -thick * .75 else -thick * .75
+func _clamp_y(p: Vector3, y: float) -> float: ## ni dans le fond, ni hors de l'eau
+	var g := m.h(p.x, p.z) + thick
+	if c.radius > 2.0: # les plus longues : le museau et la queue non plus
+		var f := c.fwd() * c.radius * .9; g = maxf(g, maxf(m.h(p.x + f.x, p.z + f.z), m.h(p.x - f.x, p.z - f.z)) + thick * .6)
+	return clampf(y, g, -thick * .75) if g < -thick * .75 else -thick * .75
 func heard(p: Vector3, _k: float) -> void:
 	if target == 0 and m.h(p.x, p.z) < -.8: dest = Vector3(p.x, -2, p.z); t = 6.0; aware = maxf(aware, .4)
 func damaged(peer: int, from: Vector3, part: float) -> void:
