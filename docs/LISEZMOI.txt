@@ -1,0 +1,54 @@
+VOXEL SURVIVAL FARM, version 0.2.0
+
+LANCER LE JEU
+  Windows : décompresse le dossier, puis double-clique sur VoxelSurvivalFarm.exe.
+            Le jeu n'est pas signé : si Windows affiche « Windows a protégé votre ordinateur »,
+            clique sur « Informations complémentaires », puis « Exécuter quand même ».
+  Linux   : décompresse, puis lance ./VoxelSurvivalFarm.x86_64
+            (si besoin, avant : chmod +x VoxelSurvivalFarm.x86_64)
+  Rien à installer. Il faut une carte graphique compatible Vulkan ; sinon le jeu passe en OpenGL.
+  Tes parties de la version 0.1.0 marchent toujours.
+
+NOUVEAU DANS LA 0.2
+  - Une interface plus sobre partout. L'ancienne reste dans Réglages > Image > Interface.
+  - 192 espèces au lieu de 41, dont beaucoup de dinosaures. Le bestiaire (J) montre celles que tu as abattues ou pêchées.
+  - Une vraie construction : 96 pièces, 4 matériaux, plans de maison, marteau, peinture, pièges et cloche d'alarme.
+
+COMMANDES (clavier AZERTY, modifiables dans Réglages > Touches)
+  Z Q S D          se déplacer          Souris          regarder
+  Espace           sauter, remonter     Maj             courir
+  Ctrl             s'accroupir, plonger E               interagir, s'asseoir
+  Clic gauche      attaquer, utiliser   Clic droit      viser, se protéger
+  Tab              sac et fabrication   K               arbre de compétences
+  B                construire           J               objectifs et bestiaire
+  M                carte                V               vue à la 3e personne
+  G                jeter                T               discuter
+  1 à 9, molette   choisir un objet     Échap           pause
+
+CONSTRUIRE
+  Ouvre le catalogue (B), choisis une pièce, puis clique pour la poser. Rien à fabriquer d'avance :
+  les matériaux sont pris dans ton sac et dans tes coffres à moins de 15 m.
+  Il faut un établi à moins de 40 m, et la compétence Charpentier pour les murs, les sols et les toits.
+  R ou la molette tourne la pièce. Les autres touches (marteau, améliorer, déplacer, copier, peindre, tout réparer,
+  annuler, aimant) s'affichent en bas de l'écran pendant que tu construis.
+
+BIEN DÉMARRER
+  1. Ramasse du bois, de la pierre et des fibres, puis fabrique une hache et une lance (Tab).
+  2. Pose un feu de camp avant la nuit et mange de la viande grillée.
+  3. Suis les objectifs (J) : ils mènent jusqu'à la ferme et au tyrannosaure.
+  Au premier jour, tu as environ deux minutes et demie de répit. Ensuite, ils arrivent.
+
+JOUER À PLUSIEURS (jusqu'à 8)
+  Même maison, même réseau : un joueur choisit Multijoueur, puis Héberger.
+     Sa partie apparaît toute seule chez les autres.
+  Par internet : l'hôte ouvre le port UDP 24545 sur sa box et donne son adresse IP,
+     ou bien tout le monde se met sur un réseau virtuel comme Tailscale ou ZeroTier.
+  Tout le monde doit avoir la même version du jeu.
+
+SI ÇA RAME
+  Réglages > Image : mets la qualité sur Basse, puis baisse la résolution du monde.
+  En « Automatique », le jeu allège l'image tout seul quand il ralentit.
+
+SAUVEGARDES
+  Automatiques toutes les deux minutes et quand tu quittes.
+  Windows : %APPDATA%\VoxelSurvivalFarm      Linux : ~/.local/share/VoxelSurvivalFarm

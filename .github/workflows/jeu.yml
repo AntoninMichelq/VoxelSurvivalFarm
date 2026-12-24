@@ -1,0 +1,137 @@
+# Fabrique le jeu, le lance sous Linux et sous Windows, et publie la release quand on appuie sur « Run workflow ».
+name: Jeu
+
+on:
+  push:
+    branches: [main]
+    paths: ["godot/**", ".github/workflows/jeu.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jeu-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+env:
+  GODOT: 4.7.1
+
+jobs:
+  fabriquer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: version
+        run: echo "version=$(sed -n 's|^config/version="\(.*\)"|\1|p' godot/project.godot)" >> "$GITHUB_OUTPUT"
+      - name: Installer Godot et ses modeles d'export
+        run: |
+          B=https://github.com/godotengine/godot/releases/download/$GODOT-stable
+          curl -fsSL --retry 3 -o g.zip $B/Godot_v$GODOT-stable_linux.x86_64.zip
+          curl -fsSL --retry 3 -o t.tpz $B/Godot_v$GODOT-stable_export_templates.tpz
+          unzip -q g.zip -d "$RUNNER_TEMP/g" && sudo install -m 755 "$RUNNER_TEMP"/g/Godot_v$GODOT-stable_linux.x86_64 /usr/local/bin/godot
+          D=~/.local/share/godot/export_templates/$GODOT.stable; mkdir -p "$D"
+          unzip -q t.tpz -d "$RUNNER_TEMP/t" && mv "$RUNNER_TEMP"/t/templates/* "$D"/
+          rm g.zip t.tpz
+      - name: Importer et exporter
+        run: |
+          mkdir -p sortie/Windows sortie/Linux
+          cd godot
+          godot --headless --import
+          godot --headless --export-release Windows ../sortie/Windows/VoxelSurvivalFarm.exe
+          godot --headless --export-release Linux ../sortie/Linux/VoxelSurvivalFarm.x86_64
+          cd ..
+          test "$(stat -c %s sortie/Windows/VoxelSurvivalFarm.exe)" -gt 100000000
+          test "$(stat -c %s sortie/Linux/VoxelSurvivalFarm.x86_64)" -gt 100000000
+          for d in Windows Linux; do
+            mkdir -p sortie/$d/LICENCES
+            cp LICENCES/GODOT.txt godot/fonts/OFL-*.txt sortie/$d/LICENCES/
+          done
+          cp docs/LISEZMOI.txt sortie/Linux/
+          sed 's/$/\r/' docs/LISEZMOI.txt > sortie/Windows/LISEZMOI.txt
+          chmod +x sortie/Linux/VoxelSurvivalFarm.x86_64
+          V=${{ steps.version.outputs.version }}
+          for d in Windows Linux; do (cd sortie/$d && zip -q -r -6 ../VoxelSurvivalFarm-$V-$d.zip .); done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zips
+          path: sortie/*.zip
+          compression-level: 0
+          retention-days: 7
+
+  essayer:
+    needs: fabriquer
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, zip: Windows, exe: VoxelSurvivalFarm.exe }
+          - { os: ubuntu-latest, zip: Linux, exe: VoxelSurvivalFarm.x86_64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: zips
+      - name: Decompresser
+        run: 7z x -ojeu VoxelSurvivalFarm-*-${{ matrix.zip }}.zip > /dev/null && chmod +x jeu/${{ matrix.exe }}
+      - name: Lancer sans image
+        run: |
+          cd jeu
+          timeout 180 ./${{ matrix.exe }} --headless --quit-after 600 --log-file "$PWD/../sans-image.log" || { cat ../sans-image.log; exit 1; }
+          cat ../sans-image.log
+          ! grep -E "SCRIPT ERROR|Parse Error|Failed to load" ../sans-image.log
+      - name: Jouer avec une image (Windows)
+        if: runner.os == 'Windows'
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          function Photo($n) {
+            $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+            $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $g = [System.Drawing.Graphics]::FromImage($i); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $i.Save("$PWD\photo-$n.png")
+          }
+          $log = "$PWD\avec-image.log"
+          $p = Start-Process jeu\VoxelSurvivalFarm.exe -PassThru -ArgumentList "--resolution", "960x540", "--position", "0,0", "--log-file", "`"$log`""
+          Start-Sleep 60; Photo "menu"
+          (New-Object -ComObject WScript.Shell).AppActivate($p.Id) | Out-Null; Start-Sleep 1
+          [System.Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep 8; Photo "nouvelle"
+          [System.Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep 120; Photo "jeu"
+          if ($p.HasExited) { Write-Host "Le jeu s'est ferme, code $($p.ExitCode)" } else { Stop-Process $p }
+          Get-Content $log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: essai-${{ matrix.zip }}
+          path: |
+            *.log
+            photo-*.png
+          retention-days: 7
+
+  publier:
+    needs: [fabriquer, essayer]
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      V: ${{ needs.fabriquer.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: docs/versions
+      - uses: actions/download-artifact@v4
+        with:
+          name: zips
+          path: zips
+      - run: gh release create "v$V" zips/*.zip --target "$GITHUB_SHA" --title "Voxel Survival Farm $V" --notes-file "docs/versions/$V.md" --latest
