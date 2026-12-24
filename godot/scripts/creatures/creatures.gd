@@ -412,7 +412,7 @@ func struggle() -> void: ## joueur local
 func _on_event(n: String, _d: Dictionary) -> void:
 	if n == "eat" and Net.is_host() and prey.has(Net.me()): prey[Net.me()].marks.erase("saigne")
 func damage_builds(p: Vector3, r: float, dmg: float) -> void:
-	if has_builds: Game.structures.damage_near(p, r, dmg)
+	if has_builds: Game.structures.damage_near(p, r, dmg * [.3, 1.0, 1.15, 1.3][difficulty]) # en Paisible, une maison tient bien plus longtemps
 func shake_at(p: Vector3, r: float, k: float) -> void:
 	for q: CreaturePrey in prey.values():
 		var d := q.pos.distance_to(p)

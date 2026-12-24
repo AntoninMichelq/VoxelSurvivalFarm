@@ -45,6 +45,8 @@ func nom_de(peer: int) -> String: return Net.players.get(peer, {"nom": ""}).nom
 func pair_de(f: Dictionary) -> int: ## le maitre, s'il est la ; 0 sinon
 	for p in Net.players: if Net.players[p].nom == f.maitre: return p
 	return 0
+func previent(f: Dictionary, t: String, k := "info") -> void: ## hote : un mot au maitre, s'il est la
+	var q := pair_de(f); if q: Game.structures.dire(q, t, k)
 func a_moi(f: Dictionary) -> bool: return not f.is_empty() and f.maitre == nom_de(Net.me())
 func miennes() -> Array: return fiches.values().filter(a_moi)
 func actifs(nom: String) -> int: return fiches.values().filter(func(f): return f.maitre == nom and f.ordre in ["suivre", "garder"]).size()

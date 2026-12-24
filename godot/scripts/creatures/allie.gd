@@ -58,7 +58,9 @@ func atteignable(v: Creature) -> bool:
 	if eau: return bool(c.def.get("swim", false)) and v.pos.y > -c.height - 1.0
 	return v.pos.y - m.h(v.pos.x, v.pos.z) < c.height + b.reach() + .5 # ni en vol, ni perchee
 func renonce(s: float) -> void: ## elle n'arrive pas a l'atteindre
-	if proie and proie.bete: _refus[proie.bete.id] = m.clock + s
+	if proie and proie.bete:
+		_refus[proie.bete.id] = m.clock + s
+		if sur_ordre: Game.dressage.previent(f, "%s n'arrive pas à atteindre sa cible" % f.nom)
 	proie = null; _choix = 0.0
 func presse() -> void: _choix = 0.0; b.next_think = 0.0 ## on vient de la mordre : elle reagit tout de suite
 func _choisir() -> void:

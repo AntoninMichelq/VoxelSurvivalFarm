@@ -149,7 +149,7 @@ func _process(dt: float) -> void:
 	if (a[1] as Vector3).distance_squared_to(b[1]) > 225: u = 1
 	pos = (a[1] as Vector3).lerp(b[1], u); yaw = lerp_angle(a[2], b[2], u); pitch = lerpf(a[3], b[3], u)
 	global_position = global_position.lerp(pos, 1 - exp(-22 * dt)) if global_position.distance_to(pos) < 8 else pos
-	var c: Creature = Game.players_root.monture_de(peer)
+	var c: Creature = Game.players_root.monture_de(peer) if Game.players_root else null # nul quand la partie se ferme
 	if cid: # l'assiette de sa monture ; chez l'hote, ni vitesse impossible ni saut
 		var x: Dictionary = a[4]; var y: Dictionary = b[4]; _m = {"yaw": lerp_angle(x.cap, y.cap, u), "pitch": lerpf(x.tang, y.tang, u), "roll": lerpf(x.roulis, y.roulis, u), "speed": lerpf(x.allant, y.allant, u), "state": x.allure}
 		if Net.is_host(): _borne(c, dt)

@@ -144,7 +144,7 @@ func _look(free: bool) -> void:
 	match tool():
 		"hoe": if tgt.get("kind", "") == "sol": l.append(_key("attaquer") + "Labourer")
 		"shovel": if _fond(tgt).get("kind", "") == "sol": l.append(_key("attaquer") + "Creuser   " + _key("utiliser") + "Remblayer")
-		"can": l.append(_key("attaquer") + ("Remplir l'arrosoir" if tgt.get("kind", "") == "eau" else "Arroser (%d/%d)" % [_water(), int(item().cap)]))
+		"can": l.append(_key("attaquer") + ("Remplir l'arrosoir" if inf.get("fresh", false) else "Arroser (%d/%d)" % [_water(), int(item().cap)]))
 		"rod": if not fishing.active(): l.append(_key("attaquer") + "Lancer la ligne")
 		"bow": if p.inv.has("fleche_sommeil"): l.append(_key("tourner") + "%s (%d)" % [Data.item_name(_ammo()), p.inv.count(_ammo())])
 		"bola": if not inf.get("aide", false): l.append(_key("attaquer") + "Lancer la bola (maintenir pour l'élan)")
@@ -295,6 +295,7 @@ func _pour() -> void:
 	var h := cast(REACH + .6, false); var s = p.held()
 	if s == null: return
 	if h.get("kind", "") == "eau":
+		if not fresh(h.pos): say("L'eau de mer brûlerait tes cultures : cherche une rivière ou un lac"); return
 		s.data = {"eau": int(item().cap)}; p.inv.changed.emit(); Sfx.play("plouf", -8, 1.3); return
 	if _water() <= 0: say("L'arrosoir est vide : remplis-le dans l'eau ou au puits"); return
 	if _use() == "water": s.data.eau = _water() - 1; p.inv.changed.emit()

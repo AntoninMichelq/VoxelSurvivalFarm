@@ -37,7 +37,7 @@ const F := [
 	["Taïga enneigée", "de la", "9fb3a8", "c9d6d2", "7f9a8c", "79a88e", {"a": {"sapin_neige": 6, "sapin": 1, "mort": .3}, "neige": 4, "t": -8, "g": .22, "f": ["d2dfea", 1.4]}],
 	["Taïga d'or", "de la", "9c9a48", "b8a948", "7d7a3a", "e0c24a", {"a": {"bouleau": 5, "sapin": 2}, "acc": [1, "e8c23e", .3, 0]}],
 	["Taïga noire", "de la", "39503c", "465e42", "2c3f34", "3e6a50", {"a": {"sapin": 5, "mort": 1.6}, "f": ["66757c", 3.2], "d": 1, "da": .64}],
-	["Taïga aux myrtilles", "de la", "5c7a48", "6d8a4a", "5a5a8a", "6aa06a", {"p": {"buisson_baies": 6, "fougere": 2, "branche": 2, "champignon": 1.4, "rocher_mousse": 1, "galet": 1}, "acc": [1, "4a4f9c", .22, 0]}]]],
+	["Taïga aux myrtilles", "de la", "5c7a48", "6d8a4a", "5a5a8a", "6aa06a", {"p": {"buisson_baies": 6, "fougere": 2, "branche": 2, "champignon": 1.4, "rocher_mousse": 1, "galet": 1, "filon_charbon": .3, "filon_fer": .25}, "acc": [1, "4a4f9c", .22, 0]}]]],
 ["glacier", "froid", .05, .5, 0, -16, .1, 2, ["plateau", "crevasses", "pics", "piliers", "gradins", "plaine"], {"sapin_neige": 1, "mort": .6}, .035, {"rocher_neige": 4, "galet": 1, "filon_cristal": .5, "filon_fer": .5, "crane": .2, "branche": .3}, .22, 0.0, .4, "8fa6b4", "9fc4d8", "6fa2c2", "dfe8ee", "7f9aa8", -50, [
 	["Glacier bleu", "du", "d8e8f2", "c2dcec", "eef6fb", "a8d0d8", {"acc": [2, "6cc4ee", .5, .25], "ra": "7fc0e2", "rb": "4f94c6"}],
 	["Névé éternel", "du", "f0f5fa", "e2eaf2", "ffffff", "b8d0d4", {"neige": -50, "f": ["e4edf5", 2.4]}],
@@ -117,7 +117,7 @@ const F := [
 ["lande", "tempere", .34, .3, 0, 9, .55, 1, ["vallons", "collines", "plateau", "pics", "etangs"], {"pin": 1, "mort": .5, "bouleau": .5}, .035, {"buisson": 5, "fleur_bleue": 3, "rocher_a": 3, "herbe_haute": 3, "rocher_mousse": 2, "branche": 1.3, "galet": 1.6, "buisson_baies": 1.2, "filon_charbon": .4, "filon_fer": .3}, .6, .75, .55, "55402f", "76787a", "5c5e63", "b4a684", "646456", 42, [
 	["Lande aux bruyères", "de la", "8a6a8c", "9c7c98", "6a7848", "b488b8", {"acc": [1, "b478c4", .34, 0]}],
 	["Lande grise", "de la", "7c8468", "8e9474", "68705c", "94a078", {"f": ["b0b8c0", 3.0]}],
-	["Lande aux genêts", "de la", "a49c40", "bcb048", "7c8440", "dcc83c", {"acc": [1, "f0d030", .3, 0], "p": {"fleur_jaune": 6, "buisson": 4, "rocher_a": 2, "herbe_haute": 3, "branche": 1.2, "galet": 1.4}}],
+	["Lande aux genêts", "de la", "a49c40", "bcb048", "7c8440", "dcc83c", {"acc": [1, "f0d030", .3, 0], "p": {"fleur_jaune": 6, "buisson": 4, "rocher_a": 2, "herbe_haute": 3, "branche": 1.2, "galet": 1.4, "filon_charbon": .3, "filon_fer": .25}}],
 	["Lande des tempêtes", "de la", "5e7460", "6e846c", "4c5e54", "789080", {"f": ["8c98a4", 2.6], "d": 1, "p": {"rocher_a": 6, "rocher_mousse": 3, "herbe_haute": 4, "branche": 1.4, "filon_fer": .5}}],
 	["Lande carmin", "de la", "9c4c48", "ac5e54", "783838", "c45c58", {"terre": "50302c"}]]],
 ["cerisiers", "tempere", .52, .6, 1, 16, .9, 0, ["plaine", "vallons", "collines", "gradins", "etangs", "piliers"], {"cerisier": 7, "erable": .3, "bambou": .5}, .4, {"fleur_blanche": 4, "herbe": 3, "fleur_rouge": 2, "buisson": 1.5, "rocher_mousse": 1.5, "branche": 1.6, "galet": 1, "buisson_baies": 1}, .55, .8, .55, "644634", "86807c", "6a6664", "e2cca8", "7c7c6c", 60, [

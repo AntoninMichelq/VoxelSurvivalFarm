@@ -316,7 +316,7 @@ func _touches_selle() -> Array: ## [touche, ce qu'elle fait]
 	var f := _monture()
 	if f.is_empty():
 		return []
-	var l := [["attaquer", "Attaquer"], ["utiliser", "Coup spécial"], ["courir", "Aller plus vite"]]
+	var l := [["attaquer", "Attaquer"], ["utiliser", "Manger ou boire" if Game.player.monture.repas() else "Coup spécial"], ["courir", "Aller plus vite"]]
 	match Data.creatures[f.kind].get("monte", ""):
 		"terre": l += [["sauter", "Sauter"]]
 		"mer": l += [["sauter", "Remonter"], ["accroupir", "Plonger"]]

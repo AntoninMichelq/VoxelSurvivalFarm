@@ -49,9 +49,10 @@ func _guette() -> void:
 func _prend(st: Dictionary, b: BrainLand) -> void:
 	var c := b.c; var t := tenue(st.b, c.height); _tenus[st.id] = Game.creatures.clock + t
 	Net.op("piege", {"id": st.id, "cid": c.id}); b.trap(t)
-	Net.op("hit", {"id": c.id, "dmg": float(s.def(st.b).piege.dmg), "from": st.pos, "why": "piege", "loot": 0.0, "crit": false, "pour": _voisin(st.pos)})
-## Duree de la prise : pleine jusqu'a 3,5 m de haut, puis de moins en moins : 2 s pour un tyrannosaure, moins d'une pour les plus hauts.
-func tenue(b: String, haut: float) -> float: return float(s.def(b).piege.hold) * clampf(pow(3.5 / maxf(haut, 0.1), 1.5), 0.15, 1.0)
+	Net.op("hit", {"id": c.id, "dmg": blessure(st.b, c), "from": st.pos, "why": "piege", "loot": 0.0, "crit": false, "pour": _voisin(st.pos)})
+## Duree de la prise : pleine jusqu'a 2,2 m de haut, le temps de la nourrir ou de la finir ; 4 s a 3,5 m, 1,6 s pour un tyrannosaure, moins d'une pour les plus hauts.
+func tenue(b: String, haut: float) -> float: return float(s.def(b).piege.hold) * clampf(pow(2.2 / maxf(haut, 0.1), 2.0), 0.06, 1.0)
+func blessure(b: String, c: Creature) -> float: return clampf(c.hp - c.max_hp * 0.2, 0.0, float(s.def(b).piege.dmg)) ## les machoires n'achevent pas : un cinquieme de sa vie lui reste
 func _voisin(p: Vector3) -> int: ## butin et experience au joueur le plus proche du piege
 	var l: Dictionary = Game.players_root.positions() if Game.players_root else {}; var best := Net.me(); var bd := INF
 	for k in l: var d: float = l[k].distance_to(p); if d < bd: bd = d; best = k

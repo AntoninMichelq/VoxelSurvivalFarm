@@ -50,7 +50,7 @@ func stop(save := true) -> void:
 func _process(dt: float) -> void:
 	if Game.running:
 		_auto -= dt
-		if _auto <= 0: _auto = 120.0; Save.write()
+		if _auto <= 0: _auto = 120.0; Save.write(true)
 func _notification(w: int) -> void:
 	if w == NOTIFICATION_WM_CLOSE_REQUEST:
 		if enregistre(): get_tree().quit()

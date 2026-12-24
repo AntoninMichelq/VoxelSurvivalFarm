@@ -446,6 +446,9 @@ func cadence() -> float: return 1.75 / clampf(_d.haut, 1.0, 4.0) ## balancement 
 func rapide() -> bool: return absf(v) > vitesses(_f).x * 1.15
 func recale(q: Vector3) -> void: p.global_position = q; _p0 = q; _p1 = q; v = 0.0; vy = 0.0; _ya = q.y; _sy = 0.0; _nv = Vector3.ZERO; _e = _nv; _ev = _nv; _e0 = _nv ## un saut voulu, sans ressort
 # ------------------------------------------------------------------ mains : attaques de la monture, arc depuis la selle
+func repas() -> bool: ## le clic droit mange ou boit ce qu'on a en main ; un repas inutile ne prive pas du coup special
+	var o: Dictionary = p.actions.item(); var k: String = o.get("k", "")
+	return p.nourrit(o) if k in ["food", "heal"] else k == "drink" and p.thirst <= 97.0 and p.actions._water() > 0
 ## Remplace les gestes a pied. L'arc, l'arbalete et la bola gardent leurs clics ; un repas en main se mange du clic droit.
 func mains(dt: float) -> void:
 	var a: Node = p.actions; var k: String = a.item().get("k", ""); var g := Input.is_action_pressed("attaquer"); var gp := Input.is_action_just_pressed("attaquer"); var d := Input.is_action_pressed("utiliser"); var dp := Input.is_action_just_pressed("utiliser")
@@ -459,8 +462,7 @@ func mains(dt: float) -> void:
 		if gp and k == "build": a.say("Descends de ta monture pour construire")
 		elif gp and a.tool() == "rod": a.say("Descends de ta monture pour pêcher")
 		elif g and k != "build" and a.tool() != "rod": attaque("coup")
-		var repas: bool = p.nourrit(a.item()) if k in ["food", "heal"] else k == "drink" and p.thirst <= 97.0 and a._water() > 0 # un repas inutile ne prive pas du coup special
-		if dp and not repas: attaque("special")
+		if dp and not repas(): attaque("special")
 		elif dp and a.cd <= 0.0: a._start_eat()
 		if a._eat >= 0.0:
 			a._eat -= dt

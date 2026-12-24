@@ -19,9 +19,10 @@ Il faut une carte graphique compatible Vulkan. Sinon, le jeu passe en OpenGL.
 
 - **Un monde sans fin**, avec 660 biomes, la nuit, la météo et la mer où l'on peut nager.
 - **192 espèces** : dinosaures, reptiles volants, bêtes marines, oiseaux, poissons, insectes et mammifères. Les prédateurs attaquent dès qu'ils te voient.
+- **Des compagnons** : chaque espèce s'apprivoise, te suit et se bat pour toi. 105 d'entre elles se montent, sur terre, en mer et dans les airs.
 - **Une vraie ferme** : labourer, semer, arroser, récolter, cuisiner, vendre, remplir des commandes.
-- **Une construction complète** : 96 pièces, 4 matériaux, plans de maison, réparation, peinture, pièges et cloche d'alarme.
-- **Une progression** avec 46 compétences en 4 branches, des objectifs et un bestiaire.
+- **Une construction complète** : 97 pièces, 4 matériaux, plans de maison, réparation, peinture, pièges et cloche d'alarme.
+- **Une progression** avec 58 compétences en 5 branches, des objectifs et un bestiaire.
 - **Le multijoueur** sur le même réseau, ou par internet.
 
 | | |
@@ -43,6 +44,7 @@ Il faut une carte graphique compatible Vulkan. Sinon, le jeu passe en OpenGL.
 | Tab | sac et fabrication | K | arbre de compétences |
 | B | construire | J | objectifs et bestiaire |
 | M | carte | V | vue à la 3e personne |
+| L | compagnons | Clic molette | siffler, maintenir pour les ordres |
 
 Toutes les touches se changent dans Réglages > Touches.
 

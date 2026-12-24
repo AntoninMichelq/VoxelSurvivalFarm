@@ -12,20 +12,31 @@ func snapshot(with_personal := true) -> Dictionary:
 	if Game.world and Game.player: d.meta["biome"] = Game.world.biome_at(Game.player.global_position.x, Game.player.global_position.z).n
 	for k in _p: if with_personal or not _p[k][2]: if _p[k][0].is_valid(): d[k] = _p[k][0].call()
 	return d
-func write() -> bool:
+## fond : l'ecriture sur le disque se fait a cote du jeu, sans a-coup (enregistrement automatique).
+func write(fond := false) -> bool:
 	if Game.slot == "" or not Game.running: return false
+	_attend()
 	DirAccess.make_dir_recursive_absolute(DIR)
 	var bon: bool
 	if Game.slot == "invite": # chez un ami : seul son personnage est garde, meme si l'hote vient de partir
 		var mine := {}
 		for k in _p: if _p[k][2]: mine[k] = _p[k][0].call()
-		bon = _store(DIR + "invite_%d.dat" % Game.seed_, mine)
-	else: bon = _store(DIR + Game.slot + ".dat", snapshot())
-	if not bon: Game.toast.emit("La partie n'a pas pu être enregistrée. Le disque est peut-être plein.", "mal")
+		bon = _garde(DIR + "invite_%d.dat" % Game.seed_, mine, fond)
+	else: bon = _garde(DIR + Game.slot + ".dat", snapshot(), fond)
+	if not bon: _rate()
 	return bon
+func _rate() -> void: Game.toast.emit("La partie n'a pas pu être enregistrée. Le disque est peut-être plein.", "mal")
+var _tache := -1 ## ecriture en cours
+func _garde(p: String, d: Dictionary, fond: bool) -> bool:
+	var o := var_to_bytes(d)
+	if not fond: return _store(p, o)
+	_tache = WorkerThreadPool.add_task(func() -> void: if not _store(p, o): _rate.call_deferred()); return true
+func _attend() -> void: ## jamais deux ecritures a la fois, ni de lecture d'un fichier a moitie ecrit
+	if _tache >= 0: WorkerThreadPool.wait_for_task_completion(_tache); _tache = -1
+func _exit_tree() -> void: _attend()
 ## Fichier : taille, donnees (comme store_var), puis empreinte pour reconnaitre un fichier abime. L'ancien devient la copie de secours.
-func _store(p: String, d: Dictionary) -> bool:
-	var o := var_to_bytes(d); var f := FileAccess.open(p + ".tmp", FileAccess.WRITE)
+func _store(p: String, o: PackedByteArray) -> bool:
+	var f := FileAccess.open(p + ".tmp", FileAccess.WRITE)
 	if f == null: return false
 	f.store_32(o.size()); f.store_buffer(o); f.store_buffer(_empreinte(o)); f.close()
 	if _octets(p + ".tmp") != o: DirAccess.remove_absolute(p + ".tmp"); return false # ecriture incomplete : l'ancien fichier reste en place
@@ -40,7 +51,7 @@ func _octets(p: String) -> PackedByteArray: ## vide si le fichier manque ou est 
 	var c := o.slice(4, n + 4)
 	return c if o.size() == n + 4 or o.slice(n + 4) == _empreinte(c) else PackedByteArray() # avant la 0.3, pas d'empreinte
 func _lit(p: String) -> Dictionary:
-	var o := _octets(p); var d: Variant = bytes_to_var(o) if o else null
+	_attend(); var o := _octets(p); var d: Variant = bytes_to_var(o) if o else null
 	return d if d is Dictionary else {}
 var secours := false ## la derniere lecture vient de la copie de secours
 func read(slot: String) -> Dictionary:
@@ -61,4 +72,5 @@ func list() -> Array:
 	r.sort_custom(func(a, b): return str(a.meta.get("date", "")) > str(b.meta.get("date", "")))
 	return r
 func remove(slot: String) -> void:
+	_attend()
 	for e in [".dat", ".dat.bak", ".dat.tmp"]: if FileAccess.file_exists(DIR + slot + e): DirAccess.remove_absolute(DIR + slot + e)

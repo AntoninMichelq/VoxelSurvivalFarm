@@ -37,7 +37,7 @@ const SUJETS := {
 		["Plans", "Un plan bâtit une cabane ou une tour d'un seul bloc. Tu peux enregistrer tes propres constructions."]],
 	"Pièges et défenses": [
 		["Palissade et pieux", "La palissade arrête les petits et ralentit les grands. Les pieux blessent ce qui s'y frotte."],
-		["Piège à mâchoires", "Il blesse et retient la bête qui marche dessus, quelques secondes pour les petites, une seule pour un géant. Réarme-le avec {interagir}."],
+		["Piège à mâchoires", "Il blesse et retient la bête qui marche dessus, sans la tuer : dix secondes pour les petites, une seule pour un géant. De quoi la finir, ou la nourrir pour l'apprivoiser. Réarme-le avec {interagir}."],
 		["Cloche d'alarme", "Elle sonne quand un dinosaure en chasse approche à moins de 45 m."],
 		["Brasero", "Sa lumière tient les petits dinosaures à distance."],
 		["Baliste", "Elle tire toute seule jusqu'à 32 m. Garde-la chargée en flèches."],
