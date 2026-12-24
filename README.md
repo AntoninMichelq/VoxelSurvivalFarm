@@ -31,7 +31,9 @@ Il faut une carte graphique compatible Vulkan. Sinon, le jeu passe en OpenGL.
 | ![Des compagnons contre un carnotaure](docs/images/compagnons.jpg) | ![Savane](docs/images/savane.jpg) |
 | ![Jungle](docs/images/jungle.jpg) | ![Une maison](docs/images/maison.jpg) |
 | ![L'intérieur](docs/images/interieur.jpg) | ![Le sac et la fabrication](docs/images/sac.jpg) |
-| ![L'arbre de compétences](docs/images/arbre.jpg) | ![Quelques-uns des dinosaures](docs/images/creatures.jpg) |
+| ![L'arbre de compétences](docs/images/arbre.jpg) | ![L'écran des compagnons](docs/images/troupe.jpg) |
+
+![Quelques-uns des dinosaures](docs/images/creatures.jpg)
 
 ## Commandes (clavier AZERTY)
 
