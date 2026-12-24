@@ -7,6 +7,7 @@ const SUJETS := {
 		["Premières minutes", "Ramasse du bois, de la pierre et des fibres. Ouvre le sac ({inventaire}) et fabrique une hache, puis une lance."],
 		["Manger et boire", "Grille la viande sur un feu de camp. L'eau douce se boit, l'eau de mer non."],
 		["Froid et nuit", "Un feu, un toit et des vêtements te réchauffent. Dors dans un lit : la nuit passe, et tu y réapparais si tu meurs."],
+		["Argile et minerais", "L'argile se creuse à la pelle, au ras de l'eau. Une pioche en pierre suffit au cuivre et au charbon. Le fer demande une pioche en cuivre : cherche-le plus loin, dans les séquoias ou dans la plupart des taïgas et des landes."],
 		["Progresser", "Chaque niveau donne un point à dépenser dans l'arbre ({competences}). Beaucoup d'outils et de pièces s'y débloquent."],
 		["Si tu meurs", "Ton sac reste sur place. La carte ({carte}) montre où aller le chercher."],
 		["Objectifs", "Suis-les ({journal}) : ils mènent de ta première hache à ta ferme."]],
@@ -72,7 +73,7 @@ func _page() -> void:
 		return
 	var v := W.vb(22)
 	_zone = defiler(v, Rect2(352, 126, 860, 710))
-	_zone.focus_mode = FOCUS_ALL # le clavier fait defiler un sujet trop long
+	W.au_clavier(_zone)
 	for e in SUJETS[page]:
 		var g := W.vb(4)
 		g.add_child(El.txt(e[0], 22, So.ENCRE, 600))

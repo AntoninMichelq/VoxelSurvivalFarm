@@ -211,7 +211,7 @@ static func empeche(ref: Variant, s: Dictionary) -> String:
 				return "Elle est vide. Remplis-la à l'eau douce."
 			return "Tu n'as pas soif." if p.thirst > 97 else ""
 		"food":
-			return "Tu n'as plus faim." if p.hunger > 97 and p.thirst > 97 and p.hp >= p.max_hp and not it.has("buff") else ""
+			return "" if p.nourrit(it) else "Tu n'as plus faim."
 		"heal":
 			return "Tu es en pleine forme." if p.hp >= p.max_hp else ""
 	return ""
@@ -236,16 +236,16 @@ static func detail(id: String, s: Variant = null) -> Array:
 			if int(it.get("h", 0)) < 0:
 				l.append("À cuire avant de manger.")
 			if it.has("buff"):
-				l.append("%s pendant %s." % [W.BONUS.get(it.buff[0], [it.buff[0]])[0], W.duree(it.buff[1])])
+				l.append("%s pendant %s." % [W.BONUS.get(it.buff[0], [it.buff[0]])[0], W.duree(it.buff[1]).trim_suffix(" 00")])
 		"tool":
-			l.append(("Arme. " if it.tool in ARMES else "Outil. ") + GESTES.get(it.tool, ""))
+			l.append(("Arme. " if it.tool in ARMES else "Outil. ") + ("Lourd au corps à corps." if it.tool == "sword" and it.spd > .6 else GESTES.get(it.tool, "")))
 			if it.tool in ARMES + ["axe", "pick"]:
-				var v := 1.0 / maxf(.01, float(it.spd))
+				var v := 1.0 / maxf(.01, float(it.spd) + (.35 if id == "arc" else 0.0)) ## l'arc : encocher, puis tendre
 				l.append("Dégâts %d, %s coup%s par seconde." % [int(it.dmg), W.dec(v), "s" if v >= 2 else ""])
 			if it.has("cap"):
 				l.append("Eau : %d sur %d." % [eau, int(it.cap)] if s != null else "Contient %d doses d'eau." % int(it.cap))
 		"armor":
-			l.append("Équipement. " + PORTE.get(it.slot, ""))
+			l.append("Équipement. " + (PORTE.get(it.slot, "") if not it.has("breath") else "Se porte sur le visage, à la place d'une cape."))
 			var e := []
 			if it.get("def_", 0):
 				e.append("Protection %s\u00a0%%" % W.dec(it.def_ * 100))
@@ -284,7 +284,7 @@ static func _sert(id: String) -> String: ## a quoi sert une matiere
 			l.append(String(Data.item_name(r.out)).to_lower())
 	var bat := Data.builds.values().any(func(b): return b.get("cout", {}).has(id))
 	if l.is_empty():
-		return "Sert à construire." if bat else ""
+		return "Sert à construire." if bat else "À répandre sur une parcelle labourée : la culture pousse plus vite." if id == "compost" else "À vendre au comptoir."
 	return "Sert à faire : %s%s" % [", ".join(l.slice(0, 3)), "…" if l.size() > 3 or bat else "."]
 static func valeur(id: String) -> String:
 	var v := int(Data.items.get(id, {}).get("v", 0))

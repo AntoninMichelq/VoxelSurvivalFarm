@@ -3,6 +3,7 @@ extends "res://scripts/ui/sobre_ecran.gd"
 const Touches := preload("res://scripts/ui/sobre_touches.gd")
 const PAGES := ["Image", "Son", "Jeu", "Touches"]
 const HABILLAGES := [["sobre", "Sobre"], ["archipel", "Archipel voxel (ancienne interface)"]]
+const CONSIGNE := "Clique sur une touche, puis appuie sur la nouvelle."
 static var page := "Image"
 var _zone: Control
 var _btn: Button
@@ -95,10 +96,10 @@ func _touches() -> void:
 				l.add_child(b)
 				v.add_child(l)
 				v.add_child(El.trait_())
-	_note = El.txt("Clique sur une touche, puis appuie sur la nouvelle.", 19, So.DOUX)
+	_note = El.txt(CONSIGNE, 19, So.DOUX)
 	_zone.add_child(_note)
 	_note.position = Vector2(356, 800)
-	var o := El.btn("Rétablir les touches d'origine", func(): for a in Settings.KEYS: Settings.rebind(a, Settings.KEYS[a][1]); _relire(); _note.text = "Touches d'origine rétablies.")
+	var o := El.btn("Rétablir les touches d'origine", func(): Settings.touches_origine(); _relire(); _note.text = "Touches d'origine rétablies.")
 	_zone.add_child(o)
 	o.position = Vector2(1256, 788)
 	o.size = Vector2(280, 48)
@@ -121,18 +122,21 @@ func _input(e: InputEvent) -> void:
 		code = e.physical_keycode if e.physical_keycode else e.keycode
 	elif e is InputEventMouseButton and e.pressed and not e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		code = -e.button_index
+		var vise := get_viewport().gui_get_hovered_control()
+		if code == -MOUSE_BUTTON_LEFT and vise is Button and vise != _btn: # il a change d'avis : le clic va au bouton vise
+			_attend = ""
+			_relire()
+			_note.text = CONSIGNE
+			return
 	if code == 0:
 		return
 	get_viewport().set_input_as_handled()
-	_note.text = "Clique sur une touche, puis appuie sur la nouvelle."
+	_note.text = CONSIGNE
 	if code != KEY_ESCAPE:
-		var autre := ""
-		for k in Settings.KEYS:
-			if k != _attend and Settings.code_of(k) == code:
-				autre = k
-		if autre != "": # echange : deux actions ne partagent jamais une touche
-			Settings.rebind(autre, Settings.code_of(_attend))
+		var autre := Settings.attribuer(_attend, code)
+		if autre == "!":
+			_note.text = "Touche réservée : 1 à 9 pour les raccourcis, Entrée pour discuter à plusieurs."
+		elif autre != "": # echange : deux actions ne partagent jamais une touche
 			_note.text = "Échangée avec « %s », maintenant sur %s." % [Touches.nom(autre), Settings.key_name(autre)]
-		Settings.rebind(_attend, code)
 	set_deferred("_attend", "")
 	_relire()

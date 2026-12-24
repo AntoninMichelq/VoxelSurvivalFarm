@@ -59,7 +59,7 @@ var buffs := {} ## nom -> secondes restantes
 var dead := false; var death_why := ""; var spawn_point := Vector3.INF
 var slot := 0
 var prompt := ""; var target_info := {}
-var sheltered := false; var sleeping := false
+var sheltered := false; var sleeping := false; var _pluie := false; var _abri := 0.0; var _alerte := 0.0
 # mouvement
 var yaw := 0.0; var pitch := 0.0
 var third := false; var state := "repos" ## repos marche course accroupi saut nage plongee plane mort radeau assis
@@ -126,6 +126,8 @@ func held_id() -> String: return inv.slots[slot].id if inv.slots[slot] != null e
 
 # ------------------------------------------------------------------ mouvement
 static func ground(x: float, z: float) -> float: return Game.world.height(x, z) if Game.world else 0.0
+## Le bonus d'endurance (Endurant, Vigueur) rend tout effort moins couteux.
+func tire(n: float) -> void: stam = maxf(0, stam - n / (1.0 + progress.fx("stam") + (.4 if buffs.has("vigueur") else 0.0)))
 func speed_factor() -> float:
 	var f: float = 1.0 + progress.fx("speed") + (.2 if buffs.has("vitesse") else 0.0)
 	if hunger <= 0 or thirst <= 0: f *= .75
@@ -195,10 +197,10 @@ func _walk(dir: Vector3, want_jump: bool, _g: float, depth: float, dt: float) ->
 	else:
 		_air_t += dt; _peak = maxf(_peak, position.y)
 		velocity.y -= GRAVITY * dt * (.82 if want_jump and velocity.y > 0 else 1.15 if velocity.y > 0 else 1.0)
-		if gliding: velocity.y = maxf(velocity.y, lerpf(velocity.y, -1.7 - maxf(0, -pitch) * 3.5, 6 * dt)); _peak = position.y; stam -= 2.2 * dt
+		if gliding: velocity.y = maxf(velocity.y, lerpf(velocity.y, -1.7 - maxf(0, -pitch) * 3.5, 6 * dt)); _peak = position.y; tire(2.2 * dt)
 	velocity.y = maxf(velocity.y, -55)
 	if _jump_buf > 0 and (on_ground or _air_t < .12) and _breathless <= 0 and not dead:
-		_jump_buf = 0; _air_t = 1.0; on_ground = false; velocity.y = JUMP * (.9 if crouching else 1.0); stam -= 5; _calm = minf(_calm, 6)
+		_jump_buf = 0; _air_t = 1.0; on_ground = false; velocity.y = JUMP * (.9 if crouching else 1.0); tire(5); _calm = minf(_calm, 6)
 	_depen_slope(dt)
 
 ## Echelle : avancer vers elle fait monter, reculer fait descendre, sauter lache prise. En haut, on prend pied tout seul.
@@ -225,7 +227,7 @@ func _climb(iv: Vector2, dir: Vector3, dt: float) -> bool:
 	var but: Vector3 = e.axe; var v := (but - position) * 9.0; v.y = 0; v = v.limit_length(2.5)
 	if position.y >= e.haut - .06 and monte > 0: ## tout en haut : un pas sur le plancher
 		velocity = (e.vers as Vector3) * 2.6 + Vector3.UP * (1.6 if position.y < e.haut + .1 else -.4); on_ground = false; _air_t = 0; _peak = position.y; return true
-	velocity = Vector3(v.x, monte * CLIMB * (1.0 if stam > 5 else .6), v.z); on_ground = false; _air_t = 0; _peak = position.y; stam = maxf(0, stam - absf(monte) * dt * 1.5)
+	velocity = Vector3(v.x, monte * CLIMB * (1.0 if stam > 5 else .6), v.z); on_ground = false; _air_t = 0; _peak = position.y; tire(absf(monte) * dt * 1.5)
 	_step_d += absf(velocity.y) * dt
 	if _step_d > .8: _step_d = 0; Sfx.at("coup_bois", global_position, -20, randf_range(1.5, 1.8))
 	return true
@@ -414,9 +416,8 @@ func _survive(dt: float) -> void:
 	hunger = maxf(0, hunger - dt * .062 * need * effort * (1.3 if exposure < -.4 else 1.0))
 	thirst = maxf(0, thirst - dt * .085 * need * effort * (1.0 + maxf(0, exposure) * 1.5))
 	## endurance
-	var cap: float = 1.0 + progress.fx("stam") + (.4 if buffs.has("vigueur") else 0.0)
 	_breathless -= dt
-	if running: stam -= dt * (9.0 if swimming else 7.5) / cap; _calm = minf(_calm, 5)
+	if running: tire(dt * (9.0 if swimming else 7.5)); _calm = minf(_calm, 5)
 	elif _air_t < .2 and not gliding: stam += dt * (20.0 if hunger > 15 and thirst > 15 else 9.0) * (.6 if exposure < -.5 or swimming else 1.0) * (.5 if actions.guarding else 1.0) * (2.0 if assis else 1.0) * rest()
 	stam = clampf(stam, 0, 100)
 	if stam <= 0 and _breathless <= 0: _breathless = 1.6
@@ -444,10 +445,11 @@ func _temperature(dt: float) -> void:
 	var fire := 0.0
 	if Game.structures:
 		if Game.structures.has_method("heat_at"): fire = Game.structures.heat_at(global_position)
-		if fmod(_t, .5) < dt and Game.structures.has_method("sheltered"): sheltered = Game.structures.sheltered(global_position)
+		_abri -= dt
+		if _abri <= 0 and Game.structures.has_method("sheltered"): _abri = .5; sheltered = Game.structures.sheltered(global_position); _pluie = Game.world.local_weather(global_position) in ["pluie", "orage"]
 	if sheltered: t = lerpf(t, 18.0, .45)
 	if actions.torch_lit(): t += 3
-	wet = clampf(wet + (dt * .8 if swimming else (dt * .03 if Game.weather in ["pluie", "orage"] and not sheltered else -dt * (.02 + fire * .02))), 0, 1)
+	wet = clampf(wet + (dt * .8 if swimming else (dt * .03 if _pluie and not sheltered else -dt * (.02 + fire * .02))), 0, 1)
 	t -= wet * (12.0 if t < 26 else 8.0)
 	t += fire if t < 24 else 0.0
 	temp = lerpf(temp, t, 1 - exp(-dt * .5))
@@ -462,7 +464,7 @@ func _temperature(dt: float) -> void:
 func _bleed(d: float, why: String) -> void:
 	if dead: return
 	hp -= d
-	if fmod(_t, 2.0) < get_process_delta_time(): damaged.emit(d, Vector3.INF); shake(.1)
+	if _t >= _alerte: _alerte = _t + 2.0; damaged.emit(d, Vector3.INF); shake(.1)
 	if hp <= 0: _die(why)
 func heal(n: float) -> void:
 	if not dead: hp = minf(max_hp, hp + n); stats_changed.emit()
@@ -476,13 +478,14 @@ func hurt(dmg: float, from := Vector3.INF, knock := 0.0, why := "") -> void:
 		for e in inv.EQUIP: if inv.equip[e] != null and inv.equip[e].has("dur"): inv.wear(e)
 		var to := (from - global_position); to.y = 0
 		if actions.guarding and to.normalized().dot(-Basis(Vector3.UP, yaw).z) > .35 and stam > 8:
-			d *= .4; stam -= 14; knock *= .5; Sfx.play("coup_bois"); hand.recoil(.6)
+			d *= .4; tire(14); knock *= .5; Sfx.play("coup_bois"); hand.recoil(.6)
 		if knock > 0 and to.length() > .01:
 			velocity += -to.normalized() * knock + Vector3.UP * minf(5, knock * .45); on_ground = false; _air_t = .2
 		var a := Basis(Vector3.UP, -yaw) * to.normalized()
 		_kick += Vector2(a.x * .05, .04)
 	hp -= d; _calm = 0
 	if raft: actions.leave_raft()
+	if sleeping: Game.structures.wake() ## un coup reveille
 	shake(clampf(d / 45.0, .15, .8)); Sfx.play("blesse")
 	actions.interrupt()
 	damaged.emit(d, from); stats_changed.emit()
@@ -490,20 +493,26 @@ func hurt(dmg: float, from := Vector3.INF, knock := 0.0, why := "") -> void:
 
 func _die(why: String) -> void:
 	if dead: return
-	lever(); hp = 0; dead = true; death_why = why if why != "" else "Tes blessures"
+	lever()
+	hp = 0; dead = true; death_why = why if why != "" else "Tes blessures"
+	if raft: actions.leave_raft()
+	if sleeping: Game.structures.wake()
 	raft = 0; buffs.clear(); actions.cancel(); progress.stats.morts += 1
 	Sfx.play("mort_joueur"); shake(.8)
 	for q in progress.queue.duplicate(): progress.cancel(0)
 	if Settings.v.difficulte > 0:
 		var l := inv.dump()
-		if l: Game.players_root.drop_bag(global_position, l, "Sac de " + str(Settings.v.nom))
+		var nom := str(Net.players[Net.me()].nom)
+		if l: Game.players_root.drop_bag(global_position, l, ("Sac d'" if nom.left(1).to_lower() in "aeiouyàâéèêëîïôöùûüœ" else "Sac de ") + nom)
 	stats_changed.emit(); died.emit(death_why)
 ## Reapparition au lit, sinon au point de depart.
 func respawn() -> void:
 	if not dead: return
 	var bed: Variant = Game.structures.respawn_point() if Game.structures and Game.structures.has_method("respawn_point") else null
-	if bed is Vector3: spawn_point = bed
-	global_position = spawn_point if spawn_point != Vector3.INF else (Game.world.find_spawn() as Vector3)
+	if not bed is Vector3:
+		bed = Game.world.find_spawn()
+		if spawn_point != Vector3.INF and spawn_point.distance_to(bed) > 6.0: Game.toast.emit("Sans lit, tu repars du point de départ", "info")
+	spawn_point = bed; global_position = bed
 	position.y = maxf(position.y, ground(position.x, position.z))
 	_revived(max_hp); hunger = maxf(hunger, 55); thirst = maxf(thirst, 55)
 	if inv.slots.all(func(s): return s == null): inv.add("torche"); inv.add("baies", 3)
@@ -532,7 +541,9 @@ func receive(items: Dictionary, xp_ := 0, gold_ := 0) -> void:
 	for id in items:
 		var n := int(items[id])
 		if n > 0: give_or_drop(id, n, true)
-		elif n < 0: inv.remove(id, mini(-n, inv.count(id))) ## l'hote debite un achat, une pose, une graine
+		elif n < 0: ## l'hote debite un achat, une pose, une graine
+			inv.remove(id, mini(-n, inv.count(id)))
+			if Game.structures: Game.structures.solde(id, -n)
 	if gold_ != 0: progress.gold = maxi(0, progress.gold + gold_); progress.stats.or_gagne += maxi(0, gold_); if gold_ > 0: Sfx.play("argent")
 	progress.gain(xp_)
 	stats_changed.emit()
@@ -546,7 +557,7 @@ func give_or_drop(id: String, n: int, collect := false) -> void:
 	if collect:
 		Game.event.emit("collect", {"id": id, "n": n}); Sfx.play("ramasser", -8, randf_range(.95, 1.1))
 	if left > 0:
-		Game.toast.emit("Sac plein : %s posé à terre" % Data.item_name(id), "mal")
+		Game.toast.emit("Sac plein, posé à terre : %s" % Data.item_name(id), "mal")
 		var s := Inventory.make(id, left)
 		Game.players_root.drop_bag(global_position, [s], Data.item_name(id))
 func learn(id: String) -> bool: return progress.learn(id)
@@ -586,6 +597,8 @@ func use(ref: Variant = -1) -> bool:
 		inv.move(ref, f if f >= 0 and f < 9 else slot)
 	else: select(ref)
 	return true
+## Cet aliment apporterait-il quelque chose maintenant ?
+func nourrit(it: Dictionary) -> bool: return it.has("buff") or it.f > 0 and hunger <= 97 or it.w > 0 and thirst <= 97 or it.get("h", 0) > 0 and hp < max_hp
 func eat(ref: Variant = -1) -> bool:
 	if ref is int and ref < 0: ref = slot
 	var s = inv.at(ref)
@@ -598,18 +611,18 @@ func eat(ref: Variant = -1) -> bool:
 			s.data.eau -= 1; thirst = minf(100, thirst + 30); Sfx.play("boire"); inv.changed.emit(); stats_changed.emit()
 			return true
 		"food":
-			if hunger > 97 and thirst > 97 and hp >= max_hp and not it.has("buff"): Game.toast.emit("Tu n'as plus faim", "info"); return false
+			if not nourrit(it): Game.toast.emit("Tu n'as plus faim", "info"); return false
 			hunger = minf(100, hunger + float(it.f)); thirst = clampf(thirst + float(it.w), 0, 100)
 			var h := float(it.get("h", 0))
 			if h > 0: heal(h)
-			elif h < 0: hp = maxf(1, hp + h); shake(.15); Game.toast.emit("Cru, ça passe mal...", "mal")
+			elif h < 0: hp = maxf(1, hp + h); shake(.15); Game.toast.emit("Cru, ça passe mal…", "mal")
 		"heal":
 			if hp >= max_hp: Game.toast.emit("Tu es en pleine forme", "info"); return false
 			heal(float(it.h))
 		_: return false
 	if it.has("buff"): buffs[it.buff[0]] = maxf(buffs.get(it.buff[0], 0.0), float(it.buff[1]))
 	inv.take(ref, 1); Sfx.play("manger" if it.k == "food" else "ramasser")
-	if it.k == "food": Game.event.emit("eat", {"id": s.id})
+	Game.event.emit("eat", {"id": s.id}) ## referme aussi les plaies, voir CreatureFx
 	stats_changed.emit()
 	return true
 ## Equipe une case du sac, ou retire un equipement si on donne son nom.
@@ -627,13 +640,14 @@ func equip(ref: Variant) -> bool:
 func drop(ref: Variant, n := -1) -> void:
 	var s = inv.take(ref, n)
 	if s == null: return
+	if ref is int and ref == slot: actions.cancel() ## la ligne de peche ou l'arc tendu ne restent pas en l'air
 	var f := Basis(Vector3.UP, yaw) * Vector3.FORWARD
 	Game.players_root.drop_bag(global_position + f * 1.3 + Vector3.UP * .1, [s], Data.item_name(s.id))
 
 func to_save() -> Dictionary:
 	var pos := global_position if not dead else (spawn_point if spawn_point != Vector3.INF else global_position)
 	if assis: var q: Vector3 = Game.structures.meubles.sortie(); pos = q if q != Vector3.INF else pos
-	var d := {"pos": pos, "yaw": yaw, "pitch": pitch, "hp": hp if not dead else max_hp, "hunger": hunger, "thirst": thirst, "stam": stam, "exposure": exposure, "wet": wet, "buffs": buffs.duplicate(), "slot": slot, "spawn": spawn_point, "third": third, "inv": inv.to_save()}
+	var d := {"pos": pos, "yaw": yaw, "pitch": pitch, "hp": hp if not dead else max_hp, "hunger": hunger, "thirst": thirst, "stam": stam, "exposure": exposure, "wet": wet, "buffs": buffs.duplicate(), "slot": slot, "spawn": spawn_point, "third": third, "inv": inv.to_save(), "mort": dead}
 	d.merge(progress.to_save().duplicate(true))
 	return d
 func from_save(d: Dictionary) -> void:
@@ -642,4 +656,6 @@ func from_save(d: Dictionary) -> void:
 	global_position = d.get("pos", Vector3.ZERO); position.y = maxf(position.y, ground(position.x, position.z)); _peak = position.y
 	yaw = d.get("yaw", 0.0); pitch = d.get("pitch", 0.0); hp = clampf(d.get("hp", 100.0), 1, max_hp); hunger = d.get("hunger", 100.0); thirst = d.get("thirst", 100.0); stam = d.get("stam", 100.0)
 	exposure = d.get("exposure", 0.0); wet = d.get("wet", 0.0); buffs = d.get("buffs", {}).duplicate(); slot = d.get("slot", 0); spawn_point = d.get("spawn", global_position); third = d.get("third", false)
+	dead = d.get("mort", false)
+	if dead: respawn() ## quitter mort, puis revenir : on reapparait comme avec le bouton
 	stats_changed.emit(); slot_changed.emit(slot)

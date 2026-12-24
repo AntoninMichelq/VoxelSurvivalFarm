@@ -4,6 +4,7 @@ var world: Node3D; var gen: WorldGen
 var sun := DirectionalLight3D.new(); var fill := DirectionalLight3D.new(); var env := Environment.new(); var we := WorldEnvironment.new(); var sky_mat := ShaderMaterial.new()
 var water := MeshInstance3D.new(); var water_mat := ShaderMaterial.new(); var bruit: Texture2D
 var rain: GPUParticles3D; var snow: GPUParticles3D; var dust: GPUParticles3D; var ash: GPUParticles3D; var bubbles: GPUParticles3D; var flies: GPUParticles3D; var leaves: GPUParticles3D
+var toits := GPUParticlesCollisionHeightField3D.new(); var _tt := 0.0 ## arrete pluie, neige, sable et cendres sur les toits
 var clouds := Node3D.new(); var _cm: Array[MultiMeshInstance3D] = []; var _drift := 0.0
 var view_dist := 700.0; var q := 2; var compat := false
 var fog_c := Color("bcd3e2"); var fog_d := 1.0; var water_c := Color("23808c"); var aurora := 0.0
@@ -29,7 +30,7 @@ func setup(w: Node3D, noise: Texture2D) -> void:
 	water.material_override = water_mat; water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; water.extra_cull_margin = 100; add_child(water)
 	_particles(); _clouds()
 func configure(quality: int, dist: float, shadows: bool) -> void:
-	q = quality; view_dist = dist
+	q = quality; view_dist = dist; (water.mesh as PlaneMesh).size = Vector2.ONE * maxf(2400.0, dist * 2.0 + 200.0)
 	sun.shadow_enabled = shadows and q > 0; sun.directional_shadow_mode = [DirectionalLight3D.SHADOW_ORTHOGONAL, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS][q]
 	sun.directional_shadow_max_distance = [40.0, 70.0, 130.0, 220.0][q]; sun.directional_shadow_split_1 = .08; sun.directional_shadow_split_2 = .22; sun.directional_shadow_split_3 = .5
 	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 4096, 8192][q], q < 3)
@@ -45,7 +46,7 @@ func _emit(n: int, life: float, box: Vector3, size: Vector3, col: Color, dir: Ve
 	var p := GPUParticles3D.new(); p.amount = n; p.lifetime = life; p.preprocess = life; p.local_coords = false; p.emitting = false; p.visibility_aabb = AABB(-box * 2.5, box * 5.0); p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var m := ParticleProcessMaterial.new(); m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX; m.emission_box_extents = box; m.direction = dir; m.spread = 8; m.initial_velocity_min = spd.x; m.initial_velocity_max = spd.y; m.gravity = grav; m.scale_min = .6; m.scale_max = 1.3
 	if turb > 0.0: m.turbulence_enabled = true; m.turbulence_noise_strength = turb; m.turbulence_noise_scale = 3.0; m.turbulence_influence_min = .1; m.turbulence_influence_max = .3
-	p.process_material = m; var b := BoxMesh.new(); b.size = size; var s := StandardMaterial3D.new(); s.albedo_color = col; s.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; s.vertex_color_use_as_albedo = true; s.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER; s.distance_fade_min_distance = .5; s.distance_fade_max_distance = 1.8
+	p.process_material = m; var b := BoxMesh.new(); b.size = size; var s := StandardMaterial3D.new(); s.albedo_color = col; s.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; s.vertex_color_use_as_albedo = true; s.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER; s.distance_fade_min_distance = maxf(.5, minf(size.x, size.y) * 24.0); s.distance_fade_max_distance = s.distance_fade_min_distance + 1.3 # une bulle ou un flocon colle a l'oeil fait un gros disque blanc
 	if col.a < 1.0: s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	if lum > 0.0: s.emission_enabled = true; s.emission = col; s.emission_energy_multiplier = lum
 	b.material = s; p.draw_pass_1 = b; add_child(p); return p
@@ -57,6 +58,9 @@ func _particles() -> void:
 	bubbles = _emit(160, 4.0, Vector3(8, 4, 8), Vector3.ONE * .045, Color(.75, .93, 1.0, .6), Vector3.UP, Vector2(.4, 1.1), Vector3.ZERO, 0.0, .5)
 	flies = _emit(110, 7.0, Vector3(16, 1.6, 16), Vector3.ONE * .035, Color(.85, 1.0, .35), Vector3(1, .2, 0), Vector2(.1, .5), Vector3.ZERO, 5.0, 1.4)
 	leaves = _emit(130, 8.0, Vector3(18, 2, 18), Vector3(.07, .02, .07), Color.WHITE, Vector3(.6, -1, .3), Vector2(.7, 1.3), Vector3.ZERO, 0.0, 1.6)
+	for e in [rain, snow, dust, ash, leaves]: e.process_material.collision_mode = ParticleProcessMaterial.COLLISION_HIDE_ON_CONTACT
+	rain.fixed_fps = 60; rain.collision_base_size = .4 # une goutte avance de 40 cm par pas de calcul
+	toits.size = Vector3(48, 40, 48); toits.resolution = GPUParticlesCollisionHeightField3D.RESOLUTION_256; toits.visible = false; add_child(toits)
 func _clouds() -> void:
 	add_child(clouds); _g.seed = Game.seed_ + 77; var n := 0
 	for id in ["nuage_a", "nuage_b", "nuage_c"]:
@@ -115,13 +119,13 @@ func step(dt: float, focus: Vector3, cam: Vector3, b: Dictionary, meteo: String)
 		if env.volumetric_fog_enabled: env.volumetric_fog_density = .0022 * fog_d + misty * .012 + wet * .003; env.volumetric_fog_albedo = Color(.9, .93, 1.0); env.volumetric_fog_emission = hor * .02
 	# --- parametres partages
 	var bsky := clampf(misty * .75 + sandy * .95 + ashy * .55 + clampf((fog_d - 3.0) * .14, 0, .4), 0, 1)
-	for e in [["soleil", sd], ["lune", md], ["zenith", zen], ["horizon", hor], ["lueur", lue], ["teinte_soleil", sol], ["etoiles", night * (1.0 - cover)], ["aurore", aurora * night * (1.0 - cover)], ["voile", cover], ["eclair", flash], ["brume", bsky], ["nuit", night], ["phase", fposmod(Game.day * .125, 1.0) * 2.0 - 1.0]]: sky_mat.set_shader_parameter(e[0], e[1])
+	for e in [["soleil", sd], ["lune", md], ["zenith", zen], ["horizon", hor], ["lueur", lue], ["teinte_soleil", sol], ["etoiles", night * (1.0 - cover)], ["aurore", aurora * night * (1.0 - cover)], ["voile", cover], ["eclair", flash], ["brume", bsky], ["nuit", night], ["phase", fposmod((Game.day + int(Game.time > 12.0)) * .125, 1.0) * 2.0 - 1.0]]: sky_mat.set_shader_parameter(e[0], e[1])
 	var hl := hor.srgb_to_linear(); var zl := zen.srgb_to_linear(); var lum := (sun.light_color.srgb_to_linear() * sun.light_energy * .42 + env.ambient_light_color.srgb_to_linear() * env.ambient_light_energy * .75)
 	gset("w_centre", Vector4(focus.x, focus.y, focus.z, focus.y)); gset("w_soleil", Vector4(dir.x, dir.y, dir.z, day * (1.0 - gris * .6))); gset("w_meteo", Vector4(wet, snowy, wind, q))
 	gset("w_hor", Vector4(hl.r, hl.g, hl.b, 1)); gset("w_zen", Vector4(zl.r, zl.g, zl.b, 1)); gset("w_lum", Vector4(lum.r + flash, lum.g + flash, lum.b + flash * 1.2, 1)); water_mat.set_shader_parameter("couleur", water_c)
 	water.position = Vector3(snappedf(cam.x, 8), 0, snappedf(cam.z, 8))
 	# --- nuages
-	_drift += dt * (1.2 + wind * 3.0); clouds.position = Vector3(fposmod(_drift, 1800.0) - 900.0, 0, 0); clouds.visible = not underwater and sandy < .5 and misty < .6
+	_drift += dt * (1.2 + wind * 3.0); clouds.position = Vector3(fposmod(_drift, 1800.0) - 900.0, 0, 0); clouds.visible = not underwater and sandy < .5 and misty < .6 and ashy < .5
 	for i in _cm.size():
 		var m: ShaderMaterial = _cm[i].material_override; m.set_shader_parameter("clair", hor.lerp(Color.WHITE, .55 * day) * (.35 + .75 * day) * lerpf(.6, 1.0, noir) + lue * .3 + Color(.13, .16, .26) * night); m.set_shader_parameter("ombre", hor.lerp(zen, .55) * (.75 - .25 * cover) + Color(.035, .045, .10) * night); m.set_shader_parameter("centre", Vector2(cam.x, cam.z)); m.set_shader_parameter("horizon", hor); m.set_shader_parameter("couvert", cover)
 	# --- particules
@@ -129,6 +133,11 @@ func step(dt: float, focus: Vector3, cam: Vector3, b: Dictionary, meteo: String)
 	_on(flies, night > .6 and ab and wet < .2 and b.clim in ["tempere", "humide", "chaud"] and q > 0, focus + Vector3(0, 1.4, 0))
 	var pet: bool = b.fam in ["cerisiers", "automne", "sequoias"] and ab and q > 0; if pet: leaves.draw_pass_1.material.albedo_color = Color(bi.acc[1] if bi.acc[0] == 1 else "f4b0c8") * (.25 + .75 * day)
 	_on(leaves, pet, cam + Vector3(-2, 6, 0))
+	_tt -= dt
+	if _tt <= 0.0: # refaite seulement si l'on bouge ou si l'on batit
+		_tt = .5; toits.visible = ab and [rain, snow, dust, ash, leaves].any(func(e): return e.emitting) and Game.structures != null and Game.structures.near(cam, 16.0).size() > 0
+		var tp := Vector3(snappedf(cam.x, 4.0), snappedf(cam.y, 4.0) + (Game.structures.structures.size() % 50) * .01, snappedf(cam.z, 4.0)) if toits.visible else toits.position
+		if tp != toits.position: toits.position = tp
 	# --- orage
 	if meteo == "orage":
 		_bolt -= dt

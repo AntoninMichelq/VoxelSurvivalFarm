@@ -36,7 +36,7 @@ func gain(n: int) -> void:
 		xp -= xp_need(level); level += 1
 		var g := 2 if level % 5 == 0 else 1
 		points += g
-		p.hp = p.max_hp
+		if not p.dead: p.hp = p.max_hp
 		p.level_up.emit(level)
 		Game.toast.emit("Niveau %d ! +%d point%s de compétence" % [level, g, "s" if g > 1 else ""], "niveau")
 		Sfx.play("niveau")
@@ -134,13 +134,13 @@ func _on_event(n: String, d: Dictionary) -> void:
 			for t in range(1, tier + 1): counts["kill:tier%d" % t] = counts.get("kill:tier%d" % t, 0) + 1
 			if d.get("alpha", false): stats.alphas += 1; counts["kill:alpha"] = counts.get("kill:alpha", 0) + 1
 			if tier > stats.record_tier: stats.record_tier = tier; stats.record_kill = c.get("n", "")
-			if fx("leech") > 0 and tier > 0: p.heal(fx("leech"))
+			if fx("leech") > 0 and (tier > 0 or c.get("cat", "") == "dino"): p.heal(fx("leech"))
 		"collect", "craft": _add(n, d.get("id", ""), int(d.get("n", 1)))
 		"place": _add(n, d.get("b", ""))
 		"eat", "skill": _add(n, d.get("id", ""))
 		"till": _add(n, "")
 		"plant": _add(n, d.get("crop", ""))
-		"harvest": _add(n, d.get("crop", ""), int(d.get("n", 1))); stats.recoltes += int(d.get("n", 1))
+		"harvest": _add(n, d.get("crop", "")); stats.recoltes += int(d.get("n", 1))
 		"sell": _add(n, "", int(d.get("gold", 0)))
 		"fish": if d.get("state", "") == "pris": _add(n, d.get("id", "")) ## bestiaire
 func enter_biome(b: Dictionary) -> void:

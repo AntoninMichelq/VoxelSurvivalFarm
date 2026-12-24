@@ -48,7 +48,6 @@ func set_item(item: String) -> void:
 		var bb: AABB = m[0].get_aabb(); _len = bb.size.y * m[1]
 		_item.scale = Vector3.ONE * m[1]
 		if Data.items[item].k != "tool": _item.position = -bb.get_center() * m[1] + Vector3(0, .1, -.02)
-	light.visible = item == "torche"; _flame.emitting = light.visible
 	_flame.position = Vector3(0, _item.mesh.get_aabb().end.y * _item.scale.y * .8 if _item.mesh else .3, 0)
 
 func sway(rel: Vector2) -> void: _sway = (_sway + rel * .0005).limit_length(.06)
@@ -61,6 +60,7 @@ func impact(hard: bool) -> void: _freeze = .07 if hard else .035; _rec = minf(1.
 func _process(dt: float) -> void:
 	if p == null: return
 	if p.held_id() != id: set_item(p.held_id())
+	light.visible = p.actions.torch_lit(); _flame.emitting = light.visible ## l'eau l'eteint
 	if not visible: return
 	_t += dt
 	_equip = minf(1, _equip + dt * 4.5); _sway = _sway.lerp(Vector2.ZERO, 1 - exp(-9 * dt)); _rec = lerpf(_rec, 0, 1 - exp(-10 * dt))

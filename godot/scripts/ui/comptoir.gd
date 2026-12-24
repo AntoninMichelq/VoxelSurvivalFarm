@@ -27,6 +27,7 @@ func _construire() -> void:
 	_ren = W.txt("", 16, "doux")
 	corps.add_child(_ren)
 	Game.structures.market_changed.connect(func(): _sale = true)
+	Game.structures.removed.connect(func(i): if i == args.get("id", 0) and is_inside_tree(): fermer()) # demoli pendant qu'on commerce
 func maj() -> void:
 	_sale = true
 func _process(dt: float) -> void:

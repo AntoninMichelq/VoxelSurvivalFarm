@@ -4,6 +4,7 @@ const Player := preload("res://scripts/player/player.gd")
 const Avatar := preload("res://scripts/player/avatar.gd")
 const Projectile := preload("res://scripts/player/projectile.gd")
 const ViewModel := preload("res://scripts/player/viewmodel.gd")
+const Inventory := preload("res://scripts/player/inventory.gd")
 const VB := preload("res://scripts/player/voxbox.gd")
 const STATES: Array[String] = ["repos", "marche", "course", "accroupi", "saut", "nage", "plongee", "plane", "mort", "radeau", "assis"]
 const RATE := 1.0 / 15.0
@@ -16,7 +17,7 @@ func _ready() -> void:
 	_ids = Data.items.keys(); for i in _ids.size(): _index[_ids[i]] = i + 1
 	_bag_mesh = VB.build([[Vector3(0, .17, 0), Vector3(.44, .34, .36), "#8a6038"], [Vector3(0, .37, 0), Vector3(.32, .1, .26), "#7a5230"], [Vector3(0, .44, 0), Vector3(.16, .08, .14), "#8a6038"], [Vector3(0, .405, 0), Vector3(.2, .03, .18), "#d8c08a"], [Vector3(0, .16, -.19), Vector3(.18, .14, .03), "#5e3d22"], [Vector3(0, .2, -.21), Vector3(.04, .04, .02), "#e8c14a"]])
 	Net.register_op("bag_add", _bag_check, _bag_add)
-	Net.register_op("bag_take", func(o, _peer): return bags.has(o.id), _bag_take)
+	Net.register_op("bag_take", func(o, peer): return bags.has(o.id) and (not avatars.has(peer) or avatars[peer].pos.distance_to(bags[o.id].pos) < 9.0), _bag_take)
 	Net.register_op("bag_gone", func(_o, peer): return peer == Net.me(), func(o): _bag_free(o.id))
 	Save.register("bags", func(): return {"l": bags.duplicate(true), "next": _next}, _bags_set)
 	local = Player.new(); local.name = "Joueur"; Game.player = local; add_child(local)
@@ -25,13 +26,17 @@ func _ready() -> void:
 	if Net.online:
 		for p in Net.players: _joined(p)
 		if Net.is_host(): _ready_peers[1] = true
-		else: _im_ready.rpc_id(1)
+		else: _im_ready.rpc_id(1); get_tree().create_timer(15.0).timeout.connect(Net.patience.bind(1, true))
 
 # --- qui est pret a recevoir les positions
 @rpc("any_peer", "reliable") func _im_ready() -> void:
 	if not multiplayer.is_server(): return
-	_ready_peers[multiplayer.get_remote_sender_id()] = true
-	for p in _ready_peers: if p != 1: _peers.rpc_id(p, _ready_peers.keys())
+	var q := multiplayer.get_remote_sender_id()
+	if not Net.players.has(q): return
+	_ready_peers[q] = true; get_tree().create_timer(15.0).timeout.connect(Net.patience.bind(q, true)); Game._sync = 0.0 # son heure a pris du retard pendant le chargement
+	_annonce()
+func _annonce() -> void:
+	if Net.online: for p in _ready_peers: if p != 1: _peers.rpc_id(p, _ready_peers.keys())
 @rpc("authority", "reliable") func _peers(l: Array) -> void:
 	_ready_peers.clear(); for p in l: _ready_peers[p] = true
 func _joined(id: int) -> void:
@@ -42,7 +47,7 @@ func _joined(id: int) -> void:
 func _left(id: int) -> void:
 	_ready_peers.erase(id)
 	if avatars.has(id): Game.toast.emit("%s est parti" % avatars[id].nom, "info"); avatars[id].queue_free(); avatars.erase(id)
-	if Net.is_host(): for p in _ready_peers: if p != 1: _peers.rpc_id(p, _ready_peers.keys())
+	if Net.is_host(): _annonce.call_deferred() # si plusieurs partent ensemble, on les connait alors tous
 
 # --- etat des joueurs, ~15 fois par seconde
 func acted() -> void: _seq = (_seq + 1) % 256
@@ -71,7 +76,7 @@ func _pack() -> PackedByteArray:
 	if a == null or b.size() != 31: return
 	var s := StreamPeerBuffer.new(); s.data_array = b
 	var d := {"pos": Vector3(s.get_float(), s.get_float(), s.get_float())}
-	if not d.pos.is_finite(): return
+	if not d.pos.length() < 1e6: return
 	d.yaw = s.get_16() / 32000.0 * PI; d.pitch = s.get_8() / 127.0 * 1.6; d.state = STATES[clampi(s.get_u8(), 0, STATES.size() - 1)]; d.speed = s.get_u8() / 10.0
 	d.stealth = s.get_u8() / 100.0; d.seq = s.get_u8(); d.dead = s.get_u8() == 1; a.level = s.get_u8(); d.item = _name(s.get_u16())
 	d.equip = [_name(s.get_u16()), _name(s.get_u16()), _name(s.get_u16()), _name(s.get_u16())]
@@ -88,6 +93,8 @@ func stealth_of(peer: int) -> float:
 	if peer == Net.me(): return local.stealth() if local else 1.0
 	return avatars[peer].alpha_stealth if avatars.has(peer) else 1.0
 
+func silence(peer: int) -> float: ## secondes depuis la derniere nouvelle d'un joueur
+	return Time.get_ticks_msec() * .001 - avatars[peer].entendu if avatars.has(peer) and avatars[peer].visible else 0.0
 func level_of(peer: int) -> int: return avatars[peer].level if avatars.has(peer) else local.level if local else 1
 
 # --- relever un ami
@@ -100,14 +107,16 @@ func revive(peer: int) -> void: if avatars.has(peer): _revive.rpc_id(peer)
 func shoot(pos: Vector3, vel: Vector3, item: String, dmg: float, crit: float) -> void:
 	_arrow(pos, vel, item, dmg, crit, true); acted()
 	for p in _ready_peers: if p != Net.me(): _shot.rpc_id(p, pos, vel, item)
-@rpc("any_peer", "unreliable") func _shot(pos: Vector3, vel: Vector3, item: String) -> void: _arrow(pos, vel, item, 0, 0, false); Sfx.at("arc", pos)
+@rpc("any_peer", "unreliable") func _shot(pos: Vector3, vel: Vector3, item: String) -> void: if avatars.has(multiplayer.get_remote_sender_id()) and pos.length() < 1e6 and vel.length() < 200.0: _arrow(pos, vel, item, 0, 0, false); Sfx.at("arc", pos)
 func _arrow(pos: Vector3, vel: Vector3, item: String, dmg: float, crit: float, mine: bool) -> void:
 	var a := Projectile.new(); a.vel = vel; a.item = item; a.dmg = dmg; a.crit = crit; a.mine = mine; a.shooter = local; a.position = pos; add_child(a)
 
 # --- sacs et objets au sol (partages)
 func drop_bag(pos: Vector3, items: Array, nom: String) -> void: if items: Net.op("bag_add", {"pos": pos, "items": items, "n": nom})
-func _bag_check(o: Dictionary, _peer: int) -> bool:
-	if not o.get("items") is Array or o.items.size() > 40: return false
+func _bag_check(o: Dictionary, peer: int) -> bool:
+	o.items = o.items.slice(0, 40).map(Inventory.propre).filter(func(s): return s != null)
+	if o.items.is_empty(): return false
+	if avatars.has(peer) and avatars[peer].visible and o.pos.distance_to(avatars[peer].pos) > 40.0: o.pos = avatars[peer].pos
 	o.id = _next; _next += 1; o.t = Game.total_hours()
 	var g: float = Game.world.height(o.pos.x, o.pos.z); o.pos.y = maxf(maxf(g, -.05), o.pos.y if o.pos.y - g < 12 and _support(o.pos) else g)
 	return true

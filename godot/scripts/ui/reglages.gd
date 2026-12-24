@@ -5,6 +5,7 @@ const PAGES := [["Habillage", "pinceau"], ["Image", "ecran"], ["Son", "son"], ["
 var _zone: Control
 var _attend := ""
 var _btn: Button
+var _note: Label
 func _regler() -> void:
 	nom = "reglages"
 	titre = "Réglages"
@@ -65,7 +66,7 @@ func _page() -> void:
 			v.add_child(W.ligne("Champ de vision", W.glissiere(60, 110, 1, s.fov, func(x): return "%d°" % int(x), func(x): Settings.put("fov", int(x)))))
 			v.add_child(W.ligne("Plein écran", W.bascule(s.plein_ecran, func(x): Settings.put("plein_ecran", x))))
 			v.add_child(W.ligne("Synchronisation verticale", W.bascule(s.vsync, func(x): Settings.put("vsync", x)), "Évite les images déchirées"))
-			v.add_child(W.ligne("Taille de l'interface", W.choix(["80 %", "90 %", "100 %", "110 %", "120 %", "130 %"], roundi((s.interface - .8) * 10), func(i): Settings.put("interface", .8 + i * .1), 110)))
+			v.add_child(W.ligne("Taille de l'interface", W.choix(["80 %", "90 %", "100 %", "110 %", "120 %", "130 %", "140 %"], roundi((s.interface - .8) * 10), func(i): Settings.put("interface", .8 + i * .1), 110)))
 		"Son":
 			for e in [["Volume général", "volume"], ["Musique", "musique"], ["Effets", "effets"], ["Ambiance", "ambiance"]]:
 				v.add_child(W.ligne(e[0], W.glissiere(0, 1, .05, s.get(e[1], 1.0), pc, func(x): Settings.put(e[1], x))))
@@ -77,7 +78,8 @@ func _page() -> void:
 			v.add_child(W.ligne("Affichage discret", W.bascule(s.get("discret", true), func(x): Settings.put("discret", x)), "Le niveau, l'objectif et les chiffres n'apparaissent que quand ils servent"))
 			v.add_child(W.ligne("Afficher le viseur", W.bascule(s.get("viseur", true), func(x): Settings.put("viseur", x))))
 		"Touches":
-			v.add_child(W.para("Clique sur une touche, puis appuie sur la nouvelle. Échap annule.", 16, "doux"))
+			_note = W.para("Clique sur une touche, puis appuie sur la nouvelle. Échap annule.", 17, "doux")
+			v.add_child(_note)
 			var g := GridContainer.new()
 			g.columns = 2
 			g.add_theme_constant_override("h_separation", 30)
@@ -88,7 +90,7 @@ func _page() -> void:
 				b.custom_minimum_size.x = 142
 				b.pressed.connect(_ecoute.bind(a, b))
 				g.add_child(W.plein(W.ligne(Settings.KEYS[a][0], b), true, false))
-			v.add_child(W.btn("Rétablir les touches d'origine", func(): for a in Settings.KEYS: Settings.rebind(a, Settings.KEYS[a][1]); _page.call_deferred(), "croix"))
+			v.add_child(W.btn("Rétablir les touches d'origine", func(): Settings.touches_origine(); _page.call_deferred(), "croix"))
 func _ecoute(a: String, b: Button) -> void:
 	if _btn and is_instance_valid(_btn) and _attend != "":
 		_btn.text = Settings.key_name(_attend)
@@ -105,18 +107,20 @@ func _input(e: InputEvent) -> void:
 			code = Settings.code_of(_attend)
 	elif e is InputEventMouseButton and e.pressed and not e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		code = -e.button_index
+		var vise := get_viewport().gui_get_hovered_control()
+		if code == -MOUSE_BUTTON_LEFT and vise is Button and vise != _btn: # il a change d'avis : le clic va au bouton vise
+			_btn.text = Settings.key_name(_attend)
+			_attend = ""
+			return
 	if code == 0:
 		return
 	get_viewport().set_input_as_handled()
-	var autre := ""
-	for k in Settings.KEYS:
-		if k != _attend and Settings.code_of(k) == code:
-			autre = k
-	if autre != "": # echange : deux actions ne partagent jamais une touche
-		Settings.rebind(autre, Settings.code_of(_attend))
-	Settings.rebind(_attend, code)
+	if Settings.attribuer(_attend, code) == "!":
+		_btn.text = Settings.key_name(_attend)
+		_note.text = "Touche réservée : 1 à 9 pour les raccourcis, Entrée pour discuter à plusieurs."
+	else:
+		_page.call_deferred()
 	_attend = ""
-	_page.call_deferred()
 ## Apercu : chaque vignette est dessinee avec son propre habillage.
 func _apercu(b: Button, k: int) -> void:
 	var g := Peau.i

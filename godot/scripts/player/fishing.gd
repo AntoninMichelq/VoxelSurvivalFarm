@@ -44,7 +44,7 @@ func tick(dt: float, pressed: bool, held: bool) -> void:
 			var g: float = p.ground(b.x, b.z)
 			if b.y <= maxf(g, 0):
 				if g > -.25: b.y = g; _bob.global_position = b; Game.toast.emit("La ligne doit tomber dans l'eau", "mal"); stop(); return
-				b.y = 0; state = "attente"; _t = 0; _nib = randf_range(3.0, 9.0) * (.7 if Game.weather == "pluie" else 1.0)
+				b.y = 0; state = "attente"; _t = 0; _nib = randf_range(3.0, 9.0) * (.7 if p._pluie else 1.0)
 				Sfx.at("plouf", b, -10, 1.5); if Game.world.has_method("burst"): Game.world.burst(b, Color(.8, .92, 1), 6)
 				_send()
 		"attente":
@@ -75,7 +75,7 @@ func tick(dt: float, pressed: bool, held: bool) -> void:
 			if to.length() > 3.0 and ok: b += to.normalized() * dt * 1.6
 			_emit -= dt
 			if _emit <= 0: _emit = .05; _send()
-			if ten >= 1: Game.toast.emit("La ligne a cassé", "mal"); Sfx.play("casser", -6); p.inv.wear(p.slot, 5); stop("rate"); return
+			if ten >= 1: Game.toast.emit("La ligne a cassé", "mal"); Sfx.play("casser", -6); p.actions._wear(5); stop("rate"); return
 			if prog <= 0: Game.toast.emit("Le poisson s'est échappé", "mal"); stop("rate"); return
 			if prog >= 1: _catch(); return
 	_bob.global_position = b
@@ -93,5 +93,5 @@ func _catch() -> void:
 	Game.toast.emit("%s de %s kg !%s" % [c.n, str(_kg).replace(".", ","), " Nouveau record !" if record else ""], "bien")
 	p.receive({"poisson_cru": n}, 12 + int(_kg * 4), 0)
 	if randf() < .06: p.receive({["ambre", "cristal", "os", "cuir"].pick_random(): 1}, 5, 0); Game.toast.emit("Un trésor était pris dans la ligne !", "bien")
-	if p.inv.wear(p.slot): Game.toast.emit("Ta canne à pêche s'est brisée", "mal")
+	p.actions._wear(1)
 	stop("pris", {"id": _fish, "fish": c.n, "kg": _kg, "n": n})

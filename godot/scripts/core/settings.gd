@@ -13,7 +13,7 @@ const KEYS := {
 	"interagir": ["Interagir", KEY_E], "inventaire": ["Inventaire et fabrication", KEY_TAB], "competences": ["Arbre de compétences", KEY_K],
 	"carte": ["Carte et biomes", KEY_M], "construire": ["Construire", KEY_B], "tourner": ["Tourner la construction", KEY_R],
 	"journal": ["Objectifs", KEY_J], "vue": ["Changer de vue", KEY_V], "discuter": ["Discuter", KEY_T], "jeter": ["Jeter", KEY_G], "demolir": ["Démolir", KEY_X],
-	"marteau": ["Marteau (réparer, améliorer...)", KEY_H], "ameliorer": ["Marteau : améliorer la pièce", KEY_F], "deplacer": ["Marteau : déplacer la pièce", KEY_Q], "copier": ["Copier la pièce visée", KEY_C],
+	"marteau": ["Marteau (réparer, améliorer…)", KEY_H], "ameliorer": ["Marteau : améliorer la pièce", KEY_F], "deplacer": ["Marteau : déplacer la pièce", KEY_Q], "copier": ["Copier la pièce visée", KEY_C],
 	"peindre": ["Marteau : peindre", KEY_P], "reparer_tout": ["Marteau : tout réparer autour", KEY_U], "annuler": ["Chantier : annuler la pose", KEY_Z], "aimant": ["Chantier : aimant", KEY_N],
 }
 func _init() -> void:
@@ -21,9 +21,10 @@ func _init() -> void:
 	if c.load(PATH) == OK:
 		for k in v: v[k] = c.get_value("r", k, v[k])
 	else: v.qualite = {RenderingDevice.DEVICE_TYPE_DISCRETE_GPU: 2, RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU: 0}.get(RenderingServer.get_video_adapter_type(), 1) # premier lancement
-	if int(v.habillage_v) < 2: v.habillage = SOBRE; v.habillage_v = 2 # 0.2 : la nouvelle interface remplace l'ancienne
-	for a in KEYS: _bind(a, c.get_value("touches", a, KEYS[a][1]))
-	if code_of("carte") == KEY_M: _bind("carte", _lettre(KEY_M))
+	for a in KEYS: _bind(a, c.get_value("touches", a, origine(a)))
+	if int(v.habillage_v) < 2: # 0.2 : la nouvelle interface remplace l'ancienne, la carte suit la lettre M
+		v.habillage = SOBRE; v.habillage_v = 2
+		if code_of("carte") == KEY_M: _bind("carte", origine("carte"))
 	for i in 9: _bind("case_%d" % (i + 1), KEY_1 + i)
 	_bind("pause", KEY_ESCAPE)
 ## Position de la touche qui porte cette lettre (en AZERTY, le M n'est pas a sa place du QWERTY).
@@ -41,18 +42,31 @@ func _bind(a: String, code: int) -> void:
 		e = InputEventKey.new(); e.physical_keycode = code
 	InputMap.action_add_event(a, e)
 func rebind(a: String, code: int) -> void: _bind(a, code); save(); changed.emit()
+func origine(a: String) -> int: return _lettre(KEY_M) if a == "carte" else KEYS[a][1]
+func touches_origine() -> void:
+	for a in KEYS: _bind(a, origine(a))
+	save(); changed.emit()
+## Donne une touche a une action, sans jamais la partager : renvoie l'action qui l'avait (elle prend l'ancienne), « ! » si la touche est reservee, sinon rien.
+func attribuer(a: String, code: int) -> String:
+	if code == KEY_ENTER or code >= KEY_1 and code <= KEY_9: return "!"
+	var autre := ""
+	for k in KEYS: if k != a and code_of(k) == code: autre = k
+	if autre != "": _bind(autre, code_of(a))
+	rebind(a, code); return autre
 func code_of(a: String) -> int:
 	var e: InputEvent = InputMap.action_get_events(a)[0]
 	return -e.button_index if e is InputEventMouseButton else e.physical_keycode
 ## Nom affiche de la touche, selon la disposition reelle du clavier.
+const NOMS := {-1: "Clic gauche", -2: "Clic droit", -3: "Clic molette", -8: "Souris 4", -9: "Souris 5", KEY_SPACE: "Espace", KEY_SHIFT: "Maj", KEY_CTRL: "Ctrl", KEY_ALT: "Alt", KEY_TAB: "Tab", KEY_ESCAPE: "Échap", KEY_ENTER: "Entrée",
+	KEY_BACKSPACE: "Retour", KEY_DELETE: "Suppr", KEY_INSERT: "Inser", KEY_HOME: "Début", KEY_END: "Fin", KEY_PAGEUP: "Page haut", KEY_PAGEDOWN: "Page bas", KEY_UP: "Haut", KEY_DOWN: "Bas", KEY_LEFT: "Gauche", KEY_RIGHT: "Droite",
+	KEY_CAPSLOCK: "Verr. maj", KEY_NUMLOCK: "Verr. num", KEY_SCROLLLOCK: "Arrêt défil", KEY_PRINT: "Impr. écran", KEY_META: "Windows", KEY_KP_ENTER: "Pavé Entrée", KEY_KP_ADD: "Pavé +", KEY_KP_SUBTRACT: "Pavé -", KEY_KP_MULTIPLY: "Pavé *", KEY_KP_DIVIDE: "Pavé /", KEY_KP_PERIOD: "Pavé ,"}
 func key_name(a: String) -> String:
-	var c := code_of(a)
-	if c == -1: return "Clic gauche"
-	if c == -2: return "Clic droit"
-	if c < 0: return "Souris %d" % -c
-	var k := c
-	if DisplayServer.get_name() != "headless": k = DisplayServer.keyboard_get_keycode_from_physical(c)
-	return {KEY_SPACE: "Espace", KEY_SHIFT: "Maj", KEY_CTRL: "Ctrl", KEY_TAB: "Tab", KEY_ESCAPE: "Échap"}.get(k, OS.get_keycode_string(k))
+	var k := code_of(a)
+	if k > 0 and DisplayServer.get_name() != "headless": k = DisplayServer.keyboard_get_keycode_from_physical(k)
+	if NOMS.has(k): return NOMS[k]
+	if k < 0: return "Souris %d" % -k
+	if k >= KEY_KP_0 and k <= KEY_KP_9: return "Pavé %d" % (k - KEY_KP_0)
+	return char(k) if k > 32 and k < 256 else OS.get_keycode_string(k)
 func put(k: String, val: Variant) -> void: v[k] = val; save(); changed.emit()
 func save() -> void:
 	var c := ConfigFile.new()

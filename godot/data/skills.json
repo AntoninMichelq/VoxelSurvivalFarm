@@ -2,7 +2,7 @@
 "s_robuste": {
 "b": "survie",
 "n": "Robuste",
-"d": "+15 vie max par rang",
+"d": "+15 points de vie par rang",
 "pos": [
 0,
 0
@@ -18,7 +18,7 @@
 "s_endurant": {
 "b": "survie",
 "n": "Endurant",
-"d": "+12 % endurance par rang",
+"d": "+12 % d'endurance par rang",
 "pos": [
 1,
 0
@@ -34,7 +34,7 @@
 "s_estomac": {
 "b": "survie",
 "n": "Estomac solide",
-"d": "Faim et soif -8 % par rang",
+"d": "8 % de faim et de soif en moins par rang",
 "pos": [
 2,
 0

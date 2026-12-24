@@ -18,7 +18,11 @@ func _ready() -> void:
 	Net.register_op("harvest", _harvest_check, _harvest); Net.register_op("dig", _dig_check, _dig); Net.register_op("flatten", _flat_check, _flat); Net.register_op("regrow", func(_o, p): return p == 1, func(o): flora.regrow(o.ids))
 	Settings.changed.connect(_configure); Game.hour_passed.connect(_hour); _configure()
 func _exit_tree() -> void: jobs.flush()
-func _configure() -> void:
+var _cfg := []
+func _configure() -> void: ## refait seulement si un reglage d'image du monde a change (pas a chaque pas du curseur de volume)
+	var cf := [Settings.v.qualite, Settings.v.distance, Settings.v.ombres]
+	if cf == _cfg: return
+	_cfg = cf
 	var q := clampi(int(Settings.v.qualite), 0, 3); var d := clampf(float(Settings.v.distance), .4, 1.6); var view: float = [280.0, 440.0, 660.0, 820.0][q] * d; var sh: bool = Settings.v.ombres
 	terrain.configure(view, [.62, .9, 1.2, 1.6][q], sh and q > 0); flora.configure(q, d, sh); grass.configure(q); sky.configure(q, view, sh)
 static func _noise() -> ImageTexture:
@@ -68,16 +72,15 @@ func temperature(p: Vector3) -> float:
 	if p.y < -.6: t = lerpf(t, 9.0, .6)
 	return t
 ## meteo ressentie ici : la meteo globale s'adapte au climat local
-func local_weather(p: Vector3) -> String:
-	var w: String = Game.weather
+func local_weather(p: Vector3, w := Game.weather, heure := Game.time) -> String:
 	if w == "clair": return w
-	var b := biome_at(p.x, p.z); var cold: bool = b.temp + 5.0 * cos((Game.time - 14.5) / 24.0 * TAU) < 1.5
+	var b := biome_at(p.x, p.z); var cold: bool = b.temp + 5.0 * cos((heure - 14.5) / 24.0 * TAU) < 1.5
 	match w:
 		"pluie", "orage":
 			if b.clim == "volcan": return "cendres"
 			if cold: return "neige"
 			if b.clim == "sec": return "tempete_sable" if w == "orage" else "clair"
-		"neige": if not cold: return "brume" if b.clim == "sec" else "pluie"
+		"neige": if not cold: return {"sec": "brume", "volcan": "cendres"}.get(b.clim, "pluie")
 		"tempete_sable": if b.clim != "sec" and b.fam != "savane": return "clair"
 		"cendres": if b.clim != "volcan": return "brume"
 	return w
@@ -109,13 +112,15 @@ func find_spawn() -> Vector3:
 		if v > best: best = v; _spawn = Vector3(x, h, z)
 	if best < -1e8: _spawn = Vector3(0, maxf(gen.height(0, 0), 0), 0)
 	if not flora.gen: return _spawn
-	for e in flora.near(_spawn.x, _spawn.z, 2.0, true): _spawn += Vector3(2.5, 0, 0)
+	for i in 400: # hors des troncs et des rochers
+		var q := _spawn + Vector3(cos(i * 2.4), 0, sin(i * 2.4)) * sqrt(float(i)) * .7
+		if gen.height(q.x, q.z) > 1.2 and flora.near(q.x, q.z, 2.0, true).is_empty(): _spawn = q; break
 	_spawn.y = gen.height(_spawn.x, _spawn.z); return _spawn
 func hit_info(id: int) -> Dictionary: return flora.info(id)
 func resources_near(p: Vector3, r: float, solid := false) -> Array: return flora.near(p.x, p.z, r, solid)
-func ray(from: Vector3, dir: Vector3, dist: float) -> Dictionary:
+func ray(from: Vector3, dir: Vector3, dist: float, surface := true) -> Dictionary: ## surface : l'eau arrete le regard
 	dir = dir.normalized(); var hit := flora.ray(from, dir, dist) if dist < 80.0 else {}; var lim: float = hit.dist if hit else dist
-	if from.y > 0.0 and dir.y < -1e-4:
+	if surface and from.y > 0.0 and dir.y < -1e-4:
 		var t := -from.y / dir.y
 		if t < lim:
 			var q := from + dir * t
@@ -191,10 +196,13 @@ func _fall(i: Dictionary, a: float) -> void:
 	tw.tween_method(func(v: float): piv.basis = Basis(ax2, v), ang, ang - .07, .12); tw.tween_method(func(v: float): piv.basis = Basis(ax2, v), ang - .07, ang, .14)
 	tw.tween_interval(.35); tw.tween_property(mi, "scale", mi.scale * Vector3(.55, .02, .55), .25); tw.tween_callback(piv.queue_free)
 # --- creusage
+func creusable(x: float, z: float, d: float) -> bool: ## limites : 7 m sous le sol d'origine (d > 0), 7 m au-dessus (d < 0)
+	var e := height(x, z) - gen.natural(x, z); return e >= -7.0 if d > 0 else e <= 7.0
 func _dig_check(o: Dictionary, peer: int) -> bool:
 	o["r"] = clampf(float(o.get("r", .6)), .25, 3.0); o["d"] = clampf(float(o.get("d", .25)), -1.0, 1.0); var x := float(o.x); var z := float(o.z); var h := height(x, z); var n := gen.natural(x, z)
-	if o.d > 0 and n - h > 7.0: return false
-	if o.d < 0 and h - n > 7.0: return false
+	var pp: Dictionary = Game.players_root.positions() if Game.players_root and peer != Net.me() else {}
+	if pp.has(peer) and Vector2(pp[peer].x - x, pp[peer].z - z).length() > 9.0: return false
+	if not creusable(x, z, o.d): return false
 	if o.d > 0:
 		var b := biome_at(x, z); var dep := n - h; var k := "terre"; var nm := normal(x, z).y
 		if dep > 1.4 or nm < .62: k = "pierre"
@@ -233,7 +241,7 @@ func _edit(x: float, z: float, r: float, f: Callable) -> void: ## f(x,z,hauteur)
 					if a.is_empty(): a.resize(1089); a.fill(WorldGen.NONE)
 					ch[k] = a
 				ch[k][(e[1] - tz * 32) * 33 + e[0] - tx * 32] = e[2]
-	var ne := gen.edits.duplicate(); ne.merge(ch, true); gen.edits = ne
+	var av := flora.suit(x, z, r + .5, {}); var ne := gen.edits.duplicate(); ne.merge(ch, true); gen.edits = ne; flora.suit(x, z, r + .5, av)
 	terrain.dirty(x, z, r); grass.dirty(x, z, r)
 ## retire l'herbe decorative sous une parcelle ou une construction (local, a rappeler au chargement)
 func clear_grass(x: float, z: float, r: float) -> void:
@@ -251,14 +259,27 @@ func burst(pos: Vector3, color: Color, n: int) -> void:
 func _hour(_h: int) -> void:
 	if not Net.is_host(): return
 	var now := Game.total_hours(); var ids := []; var pp: Array = Game.players_root.positions().values() if Game.players_root and Game.players_root.has_method("positions") else []
-	for id: int in flora.gone:
+	for id: int in flora.gone.keys():
 		if flora.gone[id] > now: continue
 		var c := Flora.cell_of(id); var q := (Vector2(c) + Vector2(.5, .5)) * Flora.S; var ok := true
 		for p in pp: if Vector2(p.x, p.z).distance_to(q) < 26.0 and flora.gone[id] > now - 24.0: ok = false
-		if ok: ids.append(id)
+		if not ok: continue
+		var e := flora.absente(id)
+		if e.is_empty(): ids.append(id); continue # le monde a change : rien a rendre
+		for p in pp: if Vector2(p.x - e.pos.x, p.z - e.pos.z).length() < e.r + 3.0: ok = false
+		if ok and not _occupe(e.pos, e.r): ids.append(id)
+		else: flora.gone[id] = now + 12.0 # la place est prise : on reessaie plus tard
 	if ids: Net.op("regrow", {"ids": ids})
 	_wh -= 1.0
 	if _wh <= 0: next_weather()
+func _occupe(p: Vector3, r: float) -> bool: ## une construction ou un champ a pris la place
+	var s := Game.structures; r += .4
+	if s == null: return false
+	for id in s.near(p, 7.0 + r):
+		var st: Dictionary = s.structures[id]; var z: Array = s.def(st.b).size; var l := Basis(Vector3.UP, -st.rot) * (p - (st.pos as Vector3))
+		if absf(l.x) < z[0] * .5 + r and absf(l.z) < z[2] * .5 + r: return true
+	for x in range(floori(p.x - r), floori(p.x + r) + 1): for z in range(floori(p.z - r), floori(p.z + r) + 1): if s.ferme.plots.has(Vector2i(x, z)): return true
+	return false
 func next_weather() -> void: ## tirage selon le climat autour de l'hote
 	var b := biome_at(eye().x, eye().z); var w := {"clair": 10.0, "pluie": 2.6, "orage": 1.0, "brume": 1.2}
 	match b.clim:

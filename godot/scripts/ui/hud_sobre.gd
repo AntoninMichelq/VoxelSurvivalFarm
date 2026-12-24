@@ -469,22 +469,30 @@ func _d_bon(c: Control) -> void: ## a droite des jauges ; le nom du bonus s'affi
 		return
 	var ci := c.get_canvas_item()
 	var q := Vector2.ZERO
-	var wm := 0.0
+	var l := []
 	var libre := minf(c.size.x, size.x - MARGE - c.position.x)
-	for b in p.buffs:
-		var e: Array = W.BONUS.get(b, [b, "plus"])
-		var t := "%d:%02d" % [int(p.buffs[b] / 60), int(p.buffs[b]) % 60]
-		if _t - _bon_vus.get(b, _t) < 4:
-			t = "%s %s" % [e[0], t]
-		var r := [["picto", e[1]], ["t", t, So.ENCRE, 18, 600]]
-		var w := _larg_r(r, 32) + 22
-		if q.x > 0 and q.x + w > libre:
-			q = Vector2(0, q.y + 36)
-		So.pave(ci, Rect2(q, Vector2(w, 32)), So.FOND_JEU)
-		_rangee(ci, q + Vector2(10, 0), r, 32)
-		q.x += w + 6
-		wm = maxf(wm, q.x - 6)
-	_note("bonus", c, Rect2(0, 0, wm, q.y + 32))
+	for noms in [true, false]: # sans les noms s'il faudrait plus de deux rangs
+		q = Vector2.ZERO
+		l.clear()
+		for b in p.buffs:
+			var e: Array = W.BONUS.get(b, [b, "plus"])
+			var t := "%d:%02d" % [int(p.buffs[b] / 60), int(p.buffs[b]) % 60]
+			if noms and _t - _bon_vus.get(b, _t) < 4:
+				t = "%s %s" % [e[0], t]
+			var r := [["picto", e[1]], ["t", t, So.ENCRE, 18, 600]]
+			var w := _larg_r(r, 32) + 22
+			if q.x > 0 and q.x + w > libre:
+				q = Vector2(0, q.y + 36)
+			l.append([Rect2(q, Vector2(w, 32)), r])
+			q.x += w + 6
+		if q.y < 40:
+			break
+	var z := Rect2()
+	for e in l:
+		So.pave(ci, e[0], So.FOND_JEU)
+		_rangee(ci, e[0].position + Vector2(10, 0), e[1], 32)
+		z = z.merge(e[0])
+	_note("bonus", c, z)
 
 # ------------------------------------------------------------------ coin haut gauche : heure, jour, temps qu'il fait, objectif
 func _d_temps(c: Control) -> void:
@@ -498,7 +506,7 @@ func _d_temps(c: Control) -> void:
 		var a := Color(So.ENCRE, _lieu_a)
 		w += 16 + _ecrit_o(ci, Vector2(32 + w + 16, 27), "Jour %d" % Game.day, 18, a, 0, 500)
 		var ex: float = p.exposure
-		var t := "%d °C, %s" % [roundi(p.temp), String(METEO.get(Game.weather, "Clair")).to_lower()]
+		var t := "%d °C, %s" % [roundi(p.temp), String(METEO.get(Game.world.local_weather(p.global_position) if Game.world else Game.weather, "Clair")).to_lower()]
 		if absf(ex) > .45:
 			t = "%s, %d °C" % ["Tu gèles" if ex < 0 else "Tu as trop chaud", roundi(p.temp)]
 			a = Color(So.DANGER, _lieu_a)
@@ -710,9 +718,9 @@ func _lire(p: Node, i: Dictionary, ds: bool) -> Array:
 		if c == "":
 			titre = [["t", String(i.get("name", "Parcelle"))]]
 		else:
-			titre = [["objet", String(Data.crops[c].get("item", c)), 30.0], ["t", Data.crops[c].n + (" géant" if pl.get("big", false) else "")]]
+			titre = [["objet", String(Data.crops[c].get("item", c)), 30.0], ["t", Data.crops[c].n + (" " + Game.structures.ferme.accord(c, "géant") if pl.get("big", false) else "")]]
 			if pl.get("x", false):
-				titre.append(["t", "flétri", So.DANGER, 19, 500])
+				titre.append(["t", Game.structures.ferme.accord(c, "flétri"), So.DANGER, 19, 500])
 			elif pl.g >= 1.0:
 				titre.append(["t", "à point", So.DOUX, 19, 500])
 			else:
@@ -837,17 +845,17 @@ func _yeux(ci: RID) -> void:
 	if cam == null or Game.creatures == null:
 		return
 	var p := Game.player
-	var l := []
+	var l := PackedVector2Array() # distance, numero : le tri natif coute vingt fois moins, a chaque image
 	for id in _alertes:
 		var m = Game.creatures.list.get(id)
 		if m and not m.dead and (m.hunting or _t - _alertes[id].t < 2.5):
-			l.append([m.pos.distance_to(p.global_position), m])
-	l.sort_custom(func(a, b): return a[0] < b[0])
+			l.append(Vector2(m.pos.distance_to(p.global_position), id))
+	l.sort()
 	var demi := atan(tan(deg_to_rad(cam.fov) * .5) * size.x / size.y)
 	for e in l.slice(0, 8):
-		if e[0] > 90 or _oeils.size() >= 5:
+		if e.x > 90 or _oeils.size() >= 5:
 			break
-		var m = e[1]
+		var m = Game.creatures.list[int(e.y)]
 		var h: Vector3 = m.pos + Vector3(0, float(m.height) + .35, 0)
 		var d: Vector3 = m.pos - p.global_position
 		var a := wrapf(atan2(d.x, -d.z) + p.yaw, -PI, PI)
@@ -871,7 +879,7 @@ func _yeux(ci: RID) -> void:
 		_oeil(ci, o)
 		var u := o + Vector2(s * 35, 0)
 		Peau.remplir(ci, PackedVector2Array([u, u + Vector2(-s * 7, -7), u + Vector2(-s * 7, 7)]), So.DANGER)
-		_ecrit_o(ci, o + Vector2(0, 26), "%d m" % roundi(e[0]), 18, So.ENCRE, 1, 600)
+		_ecrit_o(ci, o + Vector2(0, 26), "%d m" % roundi(e.x), 18, So.ENCRE, 1, 600)
 		_oeils.append(r)
 func _oeil(ci: RID, o: Vector2) -> void:
 	Peau.disque(ci, o, 22, So.FOND_JEU)

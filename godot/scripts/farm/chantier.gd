@@ -20,12 +20,12 @@ var plan := {} ## plan choisi
 var porte := 0 ## piece en cours de deplacement
 var objet := "" ## ancienne piece tenue en main (0.1.0) : elle se pose sans materiaux
 var _teinte_pose := 0; var _piles := [] ## poses annulables : {ids, t} ou {id, retour, t}
-var _fant: Node3D; var _fant_b := ""; var _mat: ShaderMaterial; var _snap := {}; var _t := 0.0; var _cd := 0.0; var _demo := 0.0; var _dernier := {}; var _pose_prec := ""
+var _fant: Node3D; var _fant_z := AABB(); var _mat: ShaderMaterial; var _snap := {}; var _t := 0.0; var _cd := 0.0; var _demo := 0.0; var _dernier := {}; var _pose_prec := ""
 var _surb := 0; var _mat_surb: ShaderMaterial
 var _tot := {}; var _tot_t := 0; var _postes := []; var _postes_t := 0; var _sale := false; var _muet := 0.0
 var _recents := {} ## hote : joueur -> poses annulables
 
-const FANTOME := "shader_type spatial;render_mode unshaded,depth_prepass_alpha,shadows_disabled;uniform vec4 col:source_color=vec4(.3,.66,1.,.55);void fragment(){float l=dot(COLOR.rgb,vec3(.3,.59,.11));float f=pow(1.-abs(dot(normalize(NORMAL),normalize(VIEW))),2.);ALBEDO=col.rgb*(.42+min(l,.5)*1.5+f*.35);ALPHA=min(col.a+f*.25,1.);}"
+const FANTOME := "shader_type spatial;render_mode unshaded,depth_prepass_alpha,shadows_disabled;uniform vec4 col:source_color=vec4(.3,.66,1.,.55);uniform float dedans=0.;void fragment(){float l=dot(COLOR.rgb,vec3(.3,.59,.11));float f=pow(1.-abs(dot(normalize(NORMAL),normalize(VIEW))),2.);ALBEDO=col.rgb*(.42+min(l,.5)*1.5+f*.35);ALPHA=min(col.a+f*.25,1.)*mix(1.,.18,dedans)*smoothstep(.2,1.,length(VERTEX));}" ## dedans : la camera est dans le fantome, il s'efface pour ne pas teinter tout l'ecran
 const SURBRILLANCE := "shader_type spatial;render_mode unshaded,blend_mix,shadows_disabled,depth_draw_never;uniform vec4 col:source_color=vec4(1.);void fragment(){float f=pow(1.-abs(dot(normalize(NORMAL),normalize(VIEW))),1.5);ALBEDO=col.rgb;ALPHA=col.a*(.16+.5*f+.05*sin(TIME*4.));}"
 
 func _ready() -> void:
@@ -83,7 +83,7 @@ func annuler() -> void:
 	var now := Time.get_ticks_msec() / 1000.0
 	while _piles and now - _piles[-1].t > DELAI_ANNULER: _piles.clear()
 	if _piles.is_empty(): _dire("Rien à annuler"); return
-	Net.op("annule", {}); _piles.pop_back()
+	Net.op("annule", {}) # l'hote renvoie ce qui reste a annuler
 
 # ------------------------------------------------------------------ materiaux
 static func _entiers(c: Dictionary) -> Dictionary:
@@ -315,13 +315,16 @@ func _app_deplace_b(d: Dictionary) -> void:
 func _note(peer: int, e: Dictionary) -> void: ## hote : ce que chacun peut annuler
 	e.t = Time.get_ticks_msec() / 1000.0; var l: Array = _recents.get_or_add(peer, []); l.append(e)
 	if l.size() > 40: l.pop_front()
+	_envoie_pile(peer)
+func _envoie_pile(peer: int) -> void:
+	var l: Array = _recents.get(peer, []); var now := Time.get_ticks_msec() / 1000.0
 	if peer == Net.me(): _piles = l.duplicate()
-	else: _piles_de.rpc_id(peer, l.size())
-@rpc("authority", "reliable") func _piles_de(n: int) -> void:
-	while _piles.size() >= maxi(1, n): _piles.pop_front()
-	_piles.append({"t": Time.get_ticks_msec() / 1000.0})
+	else: _piles_de.rpc_id(peer, l.map(func(e): return now - e.t))
+@rpc("authority", "reliable") func _piles_de(ages: Array) -> void:
+	var now := Time.get_ticks_msec() / 1000.0; _piles = ages.map(func(a): return {"t": now - float(a)})
 func _chk_annule(d: Dictionary, peer: int) -> bool:
 	var l: Array = _recents.get(peer, []); var now := Time.get_ticks_msec() / 1000.0
+	_envoie_pile.call_deferred(peer)
 	while l:
 		var e: Dictionary = l.pop_back()
 		if now - e.t > DELAI_ANNULER: l.clear(); break
@@ -331,10 +334,11 @@ func _chk_annule(d: Dictionary, peer: int) -> bool:
 		var ids: Array = e.ids.filter(func(i): return s.structures.has(i))
 		if ids.is_empty(): continue
 		for i in ids: if s.structures[i].data.has("slots") and s.structures[i].data.slots.any(func(x): return x != null): s.dire(peer, "Retire d'abord ce qu'il y a dedans", "mal"); l.append(e); return false
-		var r := {}
-		for i in ids: var m: Dictionary = {s.structures[i].b: 1} if s.structures[i].data.get("obj", false) else s.materiaux(s.structures[i]); for k in m: r[k] = r.get(k, 0) + m[k]
+		d.ids = ids; d.chute = s._chute(ids)
+		var obj: Array = ids.filter(func(i): return s.structures[i].data.get("obj", false)); var r: Dictionary = s._recupere(ids.filter(func(i): return not i in obj), d.chute)
+		for i in obj: r[s.structures[i].b] = r.get(s.structures[i].b, 0) + 1
 		for k in r: s._rend(peer, {"id": k, "n": r[k]})
-		d.ids = ids; d.chute = s._chute(ids); return true
+		return true
 	s.dire(peer, "Rien à annuler", "mal"); return false
 func _run_retour(r: Dictionary, peer: int) -> void: if s.structures.has(r.id): Net._run("deplace_b", r, peer)
 func _app_annule(d: Dictionary) -> void: s.efface(d.ids, d.chute, false)
@@ -490,6 +494,7 @@ func _montre() -> void: ## refait le fantome quand la piece change
 	if b != "": var v: Node3D = s.fab.visuel(b); _fant.add_child(v)
 	elif actif and outil == "plan" and plan:
 		_fant.add_child(bib.fantome(plan))
+	_fant_z = s.fab._aabb(_fant, Transform3D.IDENTITY)
 	for m in _fant.find_children("*", "MeshInstance3D", true, false): m.material_override = _mat; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 func _vise() -> void:
 	var p := Game.player
@@ -509,6 +514,7 @@ func _vise() -> void:
 	if _snap:
 		_fant.visible = true; _fant.global_transform = Transform3D(Basis(Vector3.UP, _snap.rot), _snap.pos)
 		_mat.set_shader_parameter("col", ROUGE if not _snap.ok else ORANGE if apercu.solidite < 0.42 else BLEU)
+		var cam := get_viewport().get_camera_3d(); _mat.set_shader_parameter("dedans", 1.0 if cam and _fant_z.has_point(_fant.global_transform.affine_inverse() * cam.global_position) else 0.0)
 	_surligne(cible if actif and b == "" and outil != "plan" else 0)
 	if av[0] != apercu or av[1] != cible: change.emit()
 ## Essaie le point vise, puis d'autres points du rayon : on peut prolonger un plancher ou un toit dans le vide.

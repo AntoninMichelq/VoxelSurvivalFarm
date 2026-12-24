@@ -1,6 +1,6 @@
 extends "res://scripts/ui/fenetre.gd"
 ## Sac, equipement et fabrication. args.st : poste ouvert (liste filtree).
-const CATS := [["tout", "Tout", "sac"], ["outil", "Outils", "marteau"], ["arme", "Armes", "epee"], ["armure", "Tenues", "bouclier"], ["maison", "Bâtir", "maison"], ["repas", "Repas", "faim"], ["mat", "Matières", "pierre"]]
+const CATS := [["tout", "Tout", "sac"], ["outil", "Outils", "marteau"], ["arme", "Armes", "epee"], ["armure", "Tenues", "bouclier"], ["repas", "Repas", "faim"], ["mat", "Matières", "pierre"]]
 static var cat := "tout"
 static var faisable := false
 static var choisi := -1

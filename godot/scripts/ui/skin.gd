@@ -100,8 +100,8 @@ static func ico(n: String) -> Texture2D:
 	return _res(DIR + "icones/%s.svg" % n)
 static func voxel(n: String) -> Texture2D:
 	return _res(DIR + "voxel/%s.png" % n)
-static func px(n: float, titre := false) -> int:
-	return maxi(6, roundi(n * (s.ft if titre else s.fs)))
+static func px(n: float, titre := false) -> int: ## jamais sous 17 : on ne lirait plus
+	return maxi(17, roundi(n * (s.ft if titre else s.fs)))
 ## Icone d'objet telle que l'habillage la montre : silhouette au soleil, pixels d'ecran a cristaux, ou couleurs du jeu.
 static func objet_tex(id: String) -> Texture2D:
 	var t: Texture2D = Data.icon(id)

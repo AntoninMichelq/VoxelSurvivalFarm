@@ -15,6 +15,13 @@ static func make(id: String, n := 1) -> Dictionary:
 	if int(it.get("dur", 0)) > 0: s.dur = int(it.dur)
 	if it.has("cap"): s.data = {"eau": 0}
 	return s
+## Une case venue du reseau ou d'un fichier, remise en forme ; null si elle ne vaut rien.
+static func propre(s: Variant) -> Variant:
+	if not s is Dictionary or not s.get("id") is String or not Data.items.has(s.id) or not typeof(s.get("n")) in [TYPE_INT, TYPE_FLOAT] or not s.n >= 1: return null
+	var c := make(s.id, mini(int(s.n), 9999)); var u: Variant = s.get("dur"); var e: Variant = s.data.get("eau") if s.get("data") is Dictionary else null
+	if c.has("dur") and typeof(u) in [TYPE_INT, TYPE_FLOAT] and u > 0: c.dur = minf(u, c.dur)
+	if c.has("data") and typeof(e) in [TYPE_INT, TYPE_FLOAT]: c.data.eau = clampi(int(e), 0, int(Data.items[s.id].cap))
+	return c
 static func stack(id: String) -> int: return maxi(1, int(Data.items.get(id, {}).get("s", 99)))
 ## Deux cases se cumulent si elles n'ont ni usure ni donnees propres.
 static func mergeable(a: Dictionary, b: Dictionary) -> bool:
@@ -165,8 +172,8 @@ func from_save(d: Dictionary) -> void:
 	var l: Array = d.get("slots", [])
 	for i in SIZE:
 		var s = l[i] if i < l.size() else null
-		slots[i] = s if s != null and Data.items.has(s.id) else null
+		slots[i] = propre(s)
 	for e in EQUIP:
 		var s = d.get("equip", {}).get(e)
-		equip[e] = s if s != null and Data.items.has(s.id) else null
+		equip[e] = propre(s)
 	changed.emit()

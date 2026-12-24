@@ -66,6 +66,9 @@ func engage(id: String, n: int) -> void: ## reserve le temps de l'aller-retour (
 	if Net.is_host(): return
 	var t := Time.get_ticks_msec(); var l: Array = _reserve.get(id, []).filter(func(e): return e[1] > t)
 	l.append([n, t + 900]); _reserve[id] = l
+func solde(id: String, n: int) -> void: ## l'hote vient de debiter : la reserve ne compte plus en double
+	var l: Array = _reserve.get(id, [])
+	while n > 0 and l: n -= l.pop_front()[0]
 func give(peer: int, items: Dictionary, xp := 0, gold := 0) -> void: Net.give(peer, items, xp, gold)
 func touche(a: String) -> String: return "[%s]" % Settings.key_name(a)
 
@@ -118,7 +121,7 @@ func snap(b: String, pos: Vector3, rot: float) -> Dictionary: return grille.snap
 ## Pose un objet « construction » du sac (heritage de la 0.1.0). Les pieces payees en materiaux passent par chantier.poser().
 func place(b: String, pos: Vector3, rot: float) -> bool: return pose_objet(b, snap(b, pos, rot))
 func pose_objet(b: String, r: Dictionary) -> bool:
-	if have(b) <= 0: Game.toast.emit("Tu n'as plus de : %s" % Data.item_name(b), "mal"); return false
+	if have(b) <= 0: Game.toast.emit("Il te manque %s" % Data.nombre(b, 1), "mal"); return false
 	if not r.ok: Game.toast.emit(r.why, "mal"); return false
 	Game.player.inv.remove(b, 1); var d := {"b": b, "sk": comp("build"), "obj": true, "pay": {b: 1}}
 	for k in ["pos", "rot", "g", "c", "o", "sur"]: if r.has(k): d[k] = r[k]
@@ -234,21 +237,23 @@ func _chk_remove(d: Dictionary, peer: int) -> bool:
 	if st.is_empty() or st.b == "butin" or not a_portee(peer, st.pos): return false
 	if st.data.has("slots") and st.data.slots.any(func(e): return e != null): dire(peer, "Retire d'abord ce qu'il y a dedans", "mal"); return false
 	if st.data.get("crew", []).size() > 0: dire(peer, "Quelqu'un est à bord", "mal"); return false
-	d.chute = _chute([d.id]); var o := _rendu(st) # ce qui tombe avec est recupere a moitie
-	for i in d.chute:
-		var m := materiaux(structures[i], 0.5)
+	d.chute = _chute([d.id]); give(peer, _recupere([d.id], d.chute)); d.cause = "demolition"; return true
+func _recupere(ids: Array, chute: Array) -> Dictionary: ## ce que rendent des pieces retirees ; ce qui tombe avec est recupere a moitie
+	var o := {}
+	for i in ids + chute:
+		var m := _rendu(structures[i], 1.0 if i in ids else 0.5)
 		for k in m: o[k] = o.get(k, 0) + m[k]
-	give(peer, o); d.cause = "demolition"; return true
+	return o
 func materiaux(st: Dictionary, part := 1.0) -> Dictionary: ## ce que rend la piece : tout si elle est neuve, en proportion de ses points de vie sinon
 	var o := {}; var c: Dictionary = Data.builds[st.b].get("cout", {}) if Data.builds.has(st.b) else {}
 	var f: float = part * (1.0 if st.hp >= st.max - 0.5 else clampf(st.hp / st.max, 0.0, 1.0))
 	for k in c: var n := int(floorf(c[k] * f + 0.001)); if n > 0: o[k] = n
 	return o
-func _rendu(st: Dictionary) -> Dictionary: ## materiaux, plus ce que la piece contient
-	var o := materiaux(st)
+func _rendu(st: Dictionary, part := 1.0) -> Dictionary: ## materiaux, plus ce que la piece contient
+	var o := materiaux(st, part)
 	if st.data.get("mun", 0) > 0: o["fleche"] = o.get("fleche", 0) + st.data.mun
 	if st.data.get("oeufs", 0) > 0: o["oeuf"] = st.data.oeufs
-	if st.data.get("pret", 0) > 0: o["compost"] = st.data.pret
+	if st.data.has("pret") and compost_pret(st) > 0: o["compost"] = compost_pret(st)
 	return o
 ## Pieces qui s'ecroulent si celles de la liste disparaissent (hote) : par manque de support, posees dessus ou accrochees.
 func _chute(ids: Array) -> Array:
@@ -346,10 +351,10 @@ func _allume(st: Dictionary) -> void:
 	n.set_meta("on", on); fx.sale = true
 	for m in n.get_node("Modele").find_children("*", "MeshInstance3D", true, false): m.material_override = Models.mat if on else fab.mat_eteint
 func _pluie(_h: int) -> void: ## un feu sans toit brule deux fois plus vite sous la pluie
-	if not Net.is_host() or not Game.weather in ["pluie", "orage"]: return
+	if not Net.is_host() or not Game.weather in ["pluie", "orage", "neige"]: return
 	for id in structures.keys():
 		var st: Dictionary = structures[id]
-		if st.b == "feu_camp" and allume(st) and not sheltered(st.pos): set_data(id, {"fin": st.data.fin - 1.0})
+		if st.b == "feu_camp" and allume(st) and not sheltered(st.pos) and ferme.pleut(ferme.cle(st.pos), Game.weather, Game.total_hours()): set_data(id, {"fin": st.data.fin - 1.0})
 func allume(st: Dictionary) -> bool: return st.b != "feu_camp" or st.data.get("fin", 0.0) > Game.total_hours()
 
 # ------------------------------------------------------------------ portes, feu
@@ -378,8 +383,8 @@ func chest(id: int) -> Array: return structures[id].data.slots if structures.has
 ## Depose une pile deja RETIREE de l'inventaire par l'appelant. Le reste revient par rendre().
 func chest_store(id: int, it: Dictionary, case := -1) -> void: Net.op("store", {"id": id, "it": it.duplicate(true), "to": case})
 func _chk_store(d: Dictionary, peer: int) -> bool:
-	var it: Variant = d.get("it")
-	if not it is Dictionary or not Data.items.has(it.get("id", "")) or int(it.get("n", 0)) <= 0: return false
+	var it: Variant = Game.player.Inventory.propre(d.get("it"))
+	if it == null: return false
 	var st: Dictionary = structures.get(d.get("id", 0), {})
 	if st.is_empty() or not st.data.has("slots") or st.b == "butin" or not a_portee(peer, st.pos): _rend(peer, it); return false
 	var sl: Array = st.data.slots; var mx: int = int(Data.items[it.id].s); var n: int = int(it.n); var seul: bool = it.has("dur") or it.has("data") or mx <= 1
@@ -507,7 +512,9 @@ func respawn_point(peer := 0) -> Variant:
 	var n: String = nom(peer) if peer else nom(Net.me())
 	for id in structures:
 		var st: Dictionary = structures[id]
-		if st.data.get("a", {}).has(n): return st.pos + Basis(Vector3.UP, st.rot) * Vector3(def(st.b).size[0] * 0.5 + 0.55, 0.15, 0)
+		if st.data.get("a", {}).has(n):
+			var p: Vector3 = meubles.libre(st.pos, st.rot - PI / 2, [1.1, 1.4, 1.8]) # au bord du lit, jamais dans un mur
+			return p + Vector3.UP * 0.15 if p != Vector3.INF else st.pos + Vector3.UP * (def(st.b).size[1] + 0.05)
 	return null
 func peut_dormir() -> bool: return Game.time >= 19.0 or Game.time < 5.5
 func _chk_sleep(d: Dictionary, peer: int) -> bool:
@@ -523,18 +530,20 @@ func _app_sleep(d: Dictionary) -> void:
 	if Net.is_host():
 		var tot := _vivants(); var n := tot.filter(func(p): return _dorment.has(p)).size()
 		if n >= tot.size(): _reveil.call_deferred()
-		else: for p in tot: dire(p, "%s dort (%d/%d) — tout le monde doit se coucher" % [d.nom, n, tot.size()])
+		else: for p in tot: dire(p, "%s dort (%d/%d). Tout le monde doit se coucher." % [d.nom, n, tot.size()])
 func _vivants() -> Array:
 	if Game.players_root and Game.players_root.has_method("positions"): return Game.players_root.positions().keys()
 	return Net.players.keys()
 func _reveil() -> void:
 	if _dorment.is_empty(): return
-	_dorment.clear(); Game.skip_to(6.5); Net.op("slept", {}); ferme.rattrape()
-func wake() -> void: if _sleep_id: Net.op("wake", {})
+	_dorment.clear(); Game.skip_to(6.5); Net.op("slept", {"t": Game.time, "j": Game.day}); ferme.rattrape()
+func wake() -> void:
+	if _sleep_id: _sleep_id = 0; Game.event.emit("sleeping", {"on": false}); Net.op("wake", {})
 func _chk_wake(_d: Dictionary, peer: int) -> bool: return _dorment.erase(peer)
-func _app_wake(d: Dictionary) -> void: if moi(d): _sleep_id = 0; Game.event.emit("sleeping", {"on": false})
+func _app_wake(_d: Dictionary) -> void: pass
 func _chk_slept(_d: Dictionary, peer: int) -> bool: return Net.is_host() and peer == Net.me()
-func _app_slept(_d: Dictionary) -> void:
+func _app_slept(d: Dictionary) -> void:
+	if not Net.is_host(): Game.cale(d.t, d.j)
 	if _sleep_id: _sleep_id = 0; Game.event.emit("sleeping", {"on": false}); Game.event.emit("slept", {})
 	Game.toast.emit("Bonjour ! Jour %d" % Game.day, "bien")
 
@@ -548,10 +557,14 @@ func _chk_load(d: Dictionary, peer: int) -> bool:
 func _app_load(d: Dictionary) -> void: _app_bdata(d); if structures.has(d.id): son("poser", structures[d.id].pos)
 
 # ------------------------------------------------------------------ lecture pour les autres systemes
-func ray(from: Vector3, dir: Vector3, dist: float) -> Dictionary:
+func ray(from: Vector3, dir: Vector3, dist: float, sauf := 0) -> Dictionary: ## sauf : piece prise en main, que le regard traverse
 	dir = dir.normalized()
 	var r: Dictionary = {}
-	var q := PhysicsRayQueryParameters3D.create(from, from + dir * dist, 2 | fab.VISEE); var x := get_world_3d().direct_space_state.intersect_ray(q)
+	var ex: Array[RID] = []
+	if sauf and _noeuds.has(sauf):
+		ex.append(_noeuds[sauf].get_rid())
+		for v in _noeuds[sauf].get_meta("vantaux", []): ex.append(v[1].get_rid())
+	var q := PhysicsRayQueryParameters3D.create(from, from + dir * dist, 2 | fab.VISEE, ex); var x := get_world_3d().direct_space_state.intersect_ray(q)
 	if x and x.collider.has_meta("sid") and structures.has(x.collider.get_meta("sid")):
 		var id: int = x.collider.get_meta("sid")
 		r = {"kind": "structure", "id": id, "b": structures[id].b, "pos": x.position, "normal": x.normal, "dist": from.distance_to(x.position)}
@@ -573,9 +586,9 @@ func sheltered(pos: Vector3) -> bool: ## un toit ou un plancher au-dessus de la 
 	for id in near(pos, 4.4):
 		var st: Dictionary = structures[id]
 		if st.b == "serre": if dans_serre(pos, id): return true
-		if st.g == 0 or st.c.w in [1, 2, 3] or st.pos.y < pos.y + 0.9: continue
+		if st.g == 0 or st.c.w in [1, 2, 3]: continue
 		var l: Vector3 = Basis(Vector3.UP, -st.rot) * (pos - st.pos)
-		if absf(l.x) <= 1.55 and absf(l.z) <= 1.55: return true
+		if absf(l.x) <= 1.55 and absf(l.z) <= 1.55 and st.pos.y + fab.dessous(st, l.z) > pos.y + 0.9: return true # sous un toit pose a meme l'etage, c'est la pente qui compte
 	return false
 func scare_at(pos: Vector3) -> bool: ## epouvantail, ou feu allume tout pres
 	for id in near(pos, 22.0):
@@ -583,15 +596,32 @@ func scare_at(pos: Vector3) -> bool: ## epouvantail, ou feu allume tout pres
 		if d.has("scare") and pos.distance_to(st.pos) < d.scare: return true
 		if st.b == "feu_camp" and allume(st) and pos.distance_to(st.pos) < 7.0: return true
 	return false
-func blocked(from: Vector3, to: Vector3) -> int: ## premiere construction qui barre le chemin
+func blocked(from: Vector3, to: Vector3, coup := false) -> int: ## premiere construction qui barre le chemin ; un coup, lui, passe par-dessus une fondation
 	var up := Vector3.UP * 0.75; var ex: Array[RID] = []
 	for i in 4:
 		var q := PhysicsRayQueryParameters3D.create(from + up, to + up, 2, ex); var x := get_world_3d().direct_space_state.intersect_ray(q)
 		if x.is_empty(): return 0
-		var id: int = x.collider.get_meta("sid", 0)
-		if structures.has(id) and not (structures[id].g and structures[id].c.w == 0) and not structures[id].b in ["butin", "radeau"] and not (def(structures[id].b).has("siege") and meubles.occupe(id)): return id
+		var id: int = x.collider.get_meta("sid", 0); var st: Dictionary = structures.get(id, {})
+		if st and st.g and st.c.w == 0 and st.c.y == 0 and x.normal.y < 0.5: # flanc d'une fondation
+			if not coup: return id
+			from.y = st.pos.y + 0.2; to.y = from.y
+		elif st and not (st.g and st.c.w == 0) and not structures[id].b in ["butin", "radeau"] and not (def(structures[id].b).has("siege") and meubles.occupe(id)): return id
 		ex.append(x.rid)
 	return 0
+## Porte ouverte ou arche par ou une bete de rayon r peut passer de a jusqu'a b : le point a viser, ou INF. Elle se met d'abord en face, puis traverse.
+func ouverture(a: Vector3, b: Vector3, r: float) -> Vector3:
+	var best := Vector3.INF; var bl := a.distance_to(b) * 2.0 + 6.0
+	for id in near(b, 9.0):
+		var st: Dictionary = structures[id]; var d := def(st.b)
+		if d.snap != "wall" or (d.get("door", false) and not st.data.get("o", false)) or absf(st.pos.y - a.y) > 1.2: continue
+		var t: Rect2 = fab.trou(st.b); var jeu := t.size.x * 0.5 - r * 0.6
+		if t.size == Vector2.ZERO or t.position.y > 0.1 or jeu < 0.1: continue
+		var bs := Basis(Vector3.UP, st.rot); var o: Vector3 = st.pos + bs * Vector3(t.get_center().x, 0, 0); var l := a.distance_to(o) + o.distance_to(b)
+		if l >= bl: continue
+		var v := bs.inverse() * (a - o); var n := bs * Vector3(0, 0, 1.0 if v.z > 0 else -1.0)
+		if blocked(Vector3(o.x, b.y, o.z) - n * 0.6, b): continue # une autre piece
+		bl = l; best = o - n * 1.2 if absf(v.x) * 1.2 < jeu * (absf(v.z) + 1.2) else o + n * (1.1 + r)
+	return best
 func pousse_trappe(id: int) -> void: ## en montant a l'echelle, on ouvre la trappe d'un coup d'epaule
 	var t: Dictionary = structures.get(structures.get(id, {}).get("data", {}).get("sur", 0), {})
 	if t and def(t.b).snap == "floor" and def(t.b).get("door", false) and not t.data.get("o", false): Net.op("door", {"id": t.id})
@@ -634,6 +664,7 @@ func interact(cible: Variant) -> bool:
 		engage(d.turret.ammo, n); Net.op("load", {"id": id, "n": n}); return true
 	if d.get("compost", false):
 		if compost_pret(st) > 0: Net.op("compost_take", {"id": id}); return true
+		if Game.player and compost_add(id, Game.player.held_id(), 12): return true
 		for i in ["fibre", "os", "plume", "baies", "champignon", "viande_crue", "poisson_cru", "noix_coco"]: if have(i) > 0: return compost_add(id, i, 12)
 		Game.toast.emit("Apporte des fibres, des baies ou des restes", "mal"); return false
 	if st.b == "feu_camp" and st.data.fin - Game.total_hours() < 2.5 and have("bois") > 0:
@@ -673,7 +704,7 @@ func info(hit: Dictionary) -> String:
 	elif d.get("compost", false):
 		var p := compost_pret(st); var reste: int = int(st.data.pts) / PTS_COMPOST - (p - int(st.data.pret))
 		t += "\nCompost prêt : %d" % p
-		if reste > 0: t += " — en cours : %d (prochain dans %.1f h)" % [reste, H_COMPOST - fposmod(Game.total_hours() - st.data.t0, H_COMPOST)]
+		if reste > 0: t += " — en cours : %d (prochain dans %s)" % [reste, duree(H_COMPOST - fposmod(Game.total_hours() - st.data.t0, H_COMPOST))]
 		t += "\n%s %s" % [e, "Récolter le compost" if p > 0 else "Ajouter des déchets"]
 	elif st.b == "feu_camp":
 		var r: float = st.data.fin - Game.total_hours()
@@ -693,6 +724,8 @@ func _process(dt: float) -> void:
 	_t1 -= dt
 	if _t1 > 0: return
 	_t1 = 1.0
+	if _dorment and Net.is_host(): # celui qui veillait est parti, ou mort : la nuit passe
+		var tot := _vivants(); if tot and tot.all(func(p): return _dorment.has(p)): _reveil()
 	for id in structures: if structures[id].b == "feu_camp": _allume(structures[id])
 
 # ------------------------------------------------------------------ sauvegarde

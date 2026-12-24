@@ -5,15 +5,17 @@ const ACTS: Array[String] = ["cry", "roar", "bite", "claw", "headbutt", "wall", 
 const ALT_BLOOD := 1.35 ## une proie qui saigne se sent de loin
 const NET_DT := 1.0 / 12.0
 const Q := 0.02 ## pas de quantification des positions (m)
+const REPIT := 20.0 ## secondes pendant lesquelles les betes ignorent un joueur qui vient de reapparaitre
 var list := {} ## id -> Creature
 var fx: CreatureFx
 var spawner: CreatureSpawner
 # --- etat partage par les cerveaux (hote)
 var brains: Array[CreatureBrain] = []; var land: Array[CreatureBrain] = []
 var prey := {} ## peer -> CreaturePrey (vivants)
+var _morts := {}; var _repit := {} ## joueur -> lieu de sa mort ; joueur reapparu -> fin du repit : sans lui, la meute restee sur place le tue sans fin
 var eyes := {} ## peer -> derniere position connue, morts compris : qui voit quoi
 var alerted: Array = [] ## creatures entrees en chasse depuis la derniere lecture (statistiques, essais)
-var spits: Array = []; var clock := 0.0; var night := false; var has_builds := false; var difficulty := 1; var temper := 1.0; var sight := 1.0
+var spits: Array = []; var clock := 0.0; var night := false; var has_builds := false; var difficulty := 1; var temper := 1.0
 var cost_ms := 0.0 ## cout moyen de l'IA par image
 var _kinds: Array = []; var _kind_i := {}; var _next := 1; var _queue: Array = []; var _net_t := 0.0; var _tidy := 0.0; var _frame := 0; var _gone := {}; var _los_q := PhysicsRayQueryParameters3D.new()
 var _aim := [0, 0] ## derniere creature visee a la tete : [id, ms]
@@ -67,7 +69,6 @@ func _process(dt: float) -> void:
 func _host(dt: float) -> void:
 	_frame += 1; difficulty = clampi(int(Settings.v.difficulte), 0, 3); night = Game.is_night()
 	temper = [.6, 1.0, 1.2, 1.4][difficulty] * (1.15 if night else 1.0)
-	sight = {"brume": .55, "pluie": .85, "orage": .75, "neige": .85, "tempete_sable": .45, "cendres": .65}.get(Game.weather, 1.0)
 	has_builds = Game.structures != null and Game.structures.structures.size() > 0
 	_track(dt); spawner.tick(dt)
 	if _queue.size() > 0 and loaded(_queue[0].kind):
@@ -94,11 +95,11 @@ func _host(dt: float) -> void:
 		if _net_t <= 0.0: _net_t = NET_DT; _broadcast()
 ## Les plus proches sont animees a chaque image, les autres de moins en moins souvent : le cout reste borne quelle que soit la foule.
 func _ranks() -> void:
-	var l := []
-	for c: Creature in list.values(): l.append([c._cam_d / (1.0 + minf(c.height, 6.0) * .25) * (.6 if c.hunting else 1.0), c])
-	l.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var cs := list.values(); var l := PackedVector2Array() # score, indice : tri natif, sans lambda
+	for i in cs.size(): var c: Creature = cs[i]; l.append(Vector2(c._cam_d / (1.0 + minf(c.height, 6.0) * .25) * (.6 if c.hunting else 1.0), i))
+	l.sort()
 	for i in l.size():
-		var r := 0 if i < 9 else (1 if i < 20 else (2 if i < 44 else 3)); var c: Creature = l[i][1]; c._rank = r; c.rig.rank = r
+		var r := 0 if i < 9 else (1 if i < 20 else (2 if i < 44 else 3)); var c: Creature = cs[int(l[i].y)]; c._rank = r; c.rig.rank = r
 ## Vrai quand les modeles de l'espece sont en memoire ; sinon lance leur chargement en arriere-plan (jamais d'a-coup en jeu).
 func loaded(kind: String) -> bool:
 	if _res.has(kind): return true
@@ -116,10 +117,16 @@ func loaded(kind: String) -> bool:
 	_res[kind] = got; _wait.erase(kind); return true
 func _track(dt: float) -> void:
 	var ps: Dictionary = Game.players_root.positions() if Game.players_root else {}
-	for k in prey.keys(): if not ps.has(k): prey.erase(k)
+	for k in prey.keys(): if not ps.has(k): _morts[k] = prey[k].pos; prey.erase(k)
 	for k in eyes.keys(): if not Net.players.has(k): eyes.erase(k)
 	for k in ps:
 		eyes[k] = ps[k]
+		if _morts.has(k): # releve sur place par un ami : pas de repit
+			if ps[k].distance_to(_morts[k]) > .5: _repit[k] = clock + REPIT
+			_morts.erase(k)
+		if _repit.has(k):
+			if clock < _repit[k]: continue
+			_repit.erase(k)
 		var p: CreaturePrey = prey.get(k); var q: Vector3 = ps[k]
 		if p == null: p = CreaturePrey.new(); p.peer = k; p.pos = q; prey[k] = p
 		var dv := (q - p.pos) / maxf(dt, .001)
@@ -130,9 +137,11 @@ func _track(dt: float) -> void:
 		p.level = int(Game.players_root.level_of(k)) if Game.players_root.has_method("level_of") else (int(Game.player.level) if Game.player else 1)
 		if k == Net.me():
 			var cam := get_viewport().get_camera_3d(); p.forward = -cam.global_basis.z if cam else Vector3.ZERO
-		else: p.forward = p.vel.normalized() if v > 1.5 else Vector3.ZERO
+		elif Game.players_root.avatars.has(k): var av: Node3D = Game.players_root.avatars[k]; p.forward = -Basis.from_euler(Vector3(av.pitch, av.yaw, 0)).z
 		if p.held != 0 and not list.has(p.held): p.held = 0
-		if _frame % 20 == 0: p.sheltered = has_builds and Game.structures.sheltered(q + Vector3(0, 1, 0))
+		if _frame % 20 == 0:
+			p.sheltered = has_builds and Game.structures.sheltered(q + Vector3(0, 1, 0))
+			p.sight = {"brume": .55, "pluie": .85, "orage": .75, "neige": .85, "tempete_sable": .45, "cendres": .65}.get(Game.world.local_weather(q), 1.0)
 func _hunt_flags() -> void:
 	for p: CreaturePrey in prey.values(): p.hunters = 0; p.biters = 0
 	hunts = 0
@@ -218,10 +227,10 @@ func near_builds(p: Vector3, r: float) -> bool: return has_builds and (not Game.
 func scared(p: Vector3) -> bool: return has_builds and Game.structures.scare_at(p)
 func fire(p: Vector3) -> Array: return Game.structures.defenses.brasier(p) if has_builds and "defenses" in Game.structures else [] ## [centre, rayon] du brasero qui couvre ce point
 func hot(p: Vector3) -> bool: return has_builds and float(Game.structures.heat_at(p)) > 1.0
-func wall(a: Vector3, b: Vector3) -> bool: ## une construction coupe-t-elle ce trajet ?
+func wall(a: Vector3, b: Vector3, coup := false) -> bool: ## une construction coupe-t-elle ce trajet ? (coup : cette attaque)
 	if not has_builds: return false
 	b.y = maxf(b.y, h(b.x, b.z)) # blocked() sonde a 0,75 m du sol
-	return bool(Game.structures.blocked(a, b))
+	return bool(Game.structures.blocked(a, b, coup))
 func wall_dist(p: Vector3, dir: Vector3, l: float) -> float: ## distance au premier mur, INF si libre
 	if l <= 0.0 or not wall(p, p + dir * l): return INF
 	var a := 0.0; var b := l
@@ -333,7 +342,8 @@ var _pp := {}; var _pp_frame := -1
 func _hit_check(op: Dictionary, peer: int) -> bool:
 	var c: Creature = list.get(op.get("id", 0)); var dmg := float(op.get("dmg", 0))
 	if c == null or c.dead or dmg <= 0.0 or not is_finite(dmg): return false
-	if peer != Net.me() and (not prey.has(peer) or (prey[peer] as CreaturePrey).pos.distance_to(c.pos) > 140.0): return false
+	if peer != Net.me() and (not (prey.has(peer) or _repit.has(peer)) or eyes[peer].distance_to(c.pos) > 140.0): return false
+	if op.get("why", "joueur") == "joueur": _repit.erase(peer) # il attaque : le repit est fini
 	dmg = minf(dmg, 1000.0) * (.65 if c.alpha and c.variant == 3 and op.get("why", "") != "predateur" else 1.0) # l'alpha dore est cuirasse
 	if op.get("why", "") == "predateur" and peer != Net.me(): return false
 	if peer != Net.me(): op.erase("pour")

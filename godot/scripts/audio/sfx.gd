@@ -241,13 +241,11 @@ func _observe() -> void:
 	_sea = move_toward(_sea, _sea_to, 0.12)
 	t.mer = maxf(float(t.get("mer", 0.0)), _sea * 0.9)
 	if clim != "froid" and pos.y > 45.0: t.vent = maxf(float(t.get("vent", 0.0)), clampf((pos.y - 45.0) / 60.0, 0.0, 0.7))
-	match Game.weather:
+	var meteo: String = w.call("local_weather", pos) if is_instance_valid(w) and w.has_method("local_weather") else Game.weather ## celle d'ici : pas de pluie au desert
+	match meteo:
 		"pluie", "orage":
-			var k := 0.75 if Game.weather == "pluie" else 1.0
-			if clim == "froid": t.neige = 1.0
-			else:
-				t.pluie = k
-				for a in ["foret", "jungle", "nuit"]: if t.has(a): t[a] = float(t[a]) * 0.35 ## les betes se taisent
+			t.pluie = 0.75 if meteo == "pluie" else 1.0
+			for a in ["foret", "jungle", "nuit", "neige"]: if t.has(a): t[a] = float(t[a]) * 0.35 ## les betes se taisent
 		"neige": t.neige = 1.0
 		"tempete_sable": t.vent = 1.0; t.foret = 0.0
 		"cendres": t.volcan = maxf(float(t.get("volcan", 0.0)), 0.6)
@@ -282,10 +280,10 @@ func _sea_level(w: Node, pos: Vector3) -> float: ## 0..1 selon la distance a l'e
 
 func _near_fires(s: Node, pos: Vector3) -> void:
 	var near: Array[Vector3] = []
-	var all: Variant = s.get("structures") if is_instance_valid(s) else null
-	if all is Dictionary:
-		for e: Variant in all.values():
-			if e is Dictionary and str(e.get("b", "")) in ["feu", "feu_camp", "fourneau", "forge", "cheminee", "brasero"] and e.get("pos") is Vector3 and pos.distance_squared_to(e.pos) < 676.0: near.append(e.pos)
+	if is_instance_valid(s):
+		for id: int in s.near(pos, 26.0):
+			var e: Dictionary = s.structures[id]
+			if e.b in ["feu_camp", "fourneau", "cheminee", "brasero"] and s.allume(e) and pos.distance_squared_to(e.pos) < 676.0: near.append(e.pos)
 	near.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_squared_to(pos) < b.distance_squared_to(pos))
 	for i in _fires.size():
 		var p := _fires[i]
@@ -299,9 +297,9 @@ func _near_crops(s: Node, pos: Vector3) -> void: ## au moins quatre plants autou
 	var f: Variant = s.get("ferme") if is_instance_valid(s) else null
 	var plots: Variant = f.get("plots") if f is Node else null
 	if not plots is Dictionary: return
-	var n := 0
-	for k: Variant in plots:
-		if k is Vector2i and absf(k.x - pos.x) < 14.0 and absf(k.y - pos.z) < 14.0 and str(plots[k].get("c", "")) != "": n += 1
+	var n := 0; var c := Vector2i(floori(pos.x), floori(pos.z))
+	for x in range(c.x - 13, c.x + 14): for z in range(c.y - 13, c.y + 14):
+		if plots.get(Vector2i(x, z), {}).get("c", "") != "": n += 1
 		if n >= 4: _farm = maxf(_farm, 4.0); return
 
 func _hunted() -> void: ## creature en chasse, ou coup recu a l'instant

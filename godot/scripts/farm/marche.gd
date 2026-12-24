@@ -15,7 +15,8 @@ func inscrire() -> void:
 	Save.register("market", func(): return {"vendu": _vendu.duplicate(), "achats": _achats.duplicate(), "faites": _faites.duplicate(), "jour": _jour},
 		func(v): _vendu = v.vendu.duplicate(); _achats = v.achats.duplicate(); _faites = v.faites.duplicate(); _jour = v.jour)
 	if _jour == 0: _jour = Game.day
-	Game.day_passed.connect(func(j): if Net.is_host(): Net.op("market_day", {"j": j}))
+	Game.day_passed.connect(_minuit) # pas de fonction anonyme : sans rien du noeud, elle survivrait a la partie et compterait le jour deux fois
+func _minuit(j: int) -> void: if Net.is_host(): Net.op("market_day", {"j": j})
 func _app_market_day(d: Dictionary) -> void:
 	_jour = d.j; _achats.clear(); _faites.clear()
 	for i in _vendu.keys():
@@ -37,6 +38,7 @@ func price(id: String, sk := -1.0) -> int:
 	if v <= 0: return 0
 	if sk < 0: sk = s.comp("sell")
 	return maxi(1, roundi(v * cours(id) / (1.0 + _vendu.get(id, 0) / 80.0) * (1.0 + clampf(sk, 0.0, 0.3))))
+static func _pieces(n: int) -> String: return "%d pièce%s" % [n, "s" if n > 1 else ""]
 func _pres(peer: int) -> bool:
 	var q: Variant = s.pos_joueur(peer)
 	if q == null: return false
@@ -58,7 +60,7 @@ func orders() -> Array: ## trois commandes par jour
 		var or_ := roundi(Data.items[c.id].v * n * r.randf_range(1.7, 2.4) / 5.0) * 5 + 5
 		var bonus: Dictionary = {}
 		if r.randf() < 0.45: var b: Dictionary = cfg.bonus[r.randi() % cfg.bonus.size()]; if b.jour <= _jour: bonus = {b.id: int(b.n)}
-		l.append({"i": i, "who": qui, "id": c.id, "n": n, "gold": or_, "xp": 20 + or_ / 3, "bonus": bonus, "done": _faites.has(i), "txt": "%d × %s contre %d pièces" % [n, Data.item_name(c.id), or_]})
+		l.append({"i": i, "who": qui, "id": c.id, "n": n, "gold": or_, "xp": 20 + or_ / 3, "bonus": bonus, "done": _faites.has(i), "txt": "%d × %s contre %s" % [n, Data.item_name(c.id), _pieces(or_)]})
 	return l
 func stock() -> Array: ## articles a acheter aujourd'hui
 	var l := []
@@ -90,14 +92,14 @@ func sell(id: String, n: int) -> bool:
 	if n <= 0 or not _vendable(id) or price(id) <= 0: return false
 	s.engage(id, n); Net.op("sell", {"id": id, "n": n, "sk": s.comp("sell")}); return true
 func _chk_sell(d: Dictionary, peer: int) -> bool:
-	var id: String = d.get("id", ""); var n := clampi(int(d.get("n", 0)), 0, 999)
+	var id: String = d.get("id", ""); var n := clampi(int(d.get("n", 0)), 0, 9999)
 	if n <= 0 or not Data.items.has(id) or not _vendable(id) or not _pres(peer): return false
 	var p := price(id, float(d.get("sk", 0.0)))
 	if p <= 0: return false
 	d.n = n; d.gold = p * n; Net.give(peer, {id: -n}, maxi(1, d.gold / 8), d.gold); return true
 func _app_sell(d: Dictionary) -> void:
 	_vendu[d.id] = _vendu.get(d.id, 0) + d.n
-	if s.moi(d): Sfx.play("argent"); Game.toast.emit("Vendu : %d × %s pour %d pièces" % [d.n, Data.item_name(d.id), d.gold], "bien"); Game.event.emit("sell", {"gold": d.gold, "id": d.id, "n": d.n})
+	if s.moi(d): Sfx.play("argent"); Game.toast.emit("Vendu : %d × %s pour %s" % [d.n, Data.item_name(d.id), _pieces(d.gold)], "bien"); Game.event.emit("sell", {"gold": d.gold, "id": d.id, "n": d.n})
 	s.market_changed.emit()
 
 func _article(id: String) -> Dictionary:
@@ -142,5 +144,5 @@ func _chk_order(d: Dictionary, peer: int) -> bool:
 	d.gold = c.gold; d.who = c.who; Net.give(peer, o, c.xp, c.gold); return true
 func _app_order(d: Dictionary) -> void:
 	_faites[d.i] = true
-	if s.moi(d): Sfx.play("argent"); Game.toast.emit("%s te remercie : +%d pièces" % [d.who, d.gold], "bien"); Game.event.emit("sell", {"gold": d.gold}); Game.event.emit("order", {"gold": d.gold})
+	if s.moi(d): Sfx.play("argent"); Game.toast.emit("%s : « Merci ! » +%s" % [d.who, _pieces(d.gold)], "bien"); Game.event.emit("sell", {"gold": d.gold}); Game.event.emit("order", {"gold": d.gold})
 	s.market_changed.emit()

@@ -11,6 +11,8 @@ const CLIMAT := {
 	"froid": {"froid": 1.0, "tempere": 0.9, "humide": 0.7, "mer": 0.6, "cristal": 0.7, "chaud": 0.4, "sec": 0.35, "volcan": 0.2}}
 const SECHE := {"tempere": 1.0, "chaud": 1.35, "humide": 0.6, "froid": 0.75, "sec": 1.8, "volcan": 2.0, "mer": 0.9, "cristal": 1.0}
 const QUALITE := ["", "en argent", "en or"]
+const FEMININ := ["carotte", "pomme_terre", "fraise", "tomate", "citrouille"]
+const OCCUPE := "Quelque chose pousse déjà ici"
 const TAILLE := {"ble": 0.9, "mais": 1.5, "tomate": 1.2, "piment": 0.8, "fruit_ambre": 1.3}
 var s: Node3D
 ## Vector2i -> {w eau, c culture, g pousse, cs soin cumule, ct duree, f compost, wd herbes, dr secheresse, x fletri, gr bonus, big geante, t heure, v vide depuis}
@@ -19,7 +21,7 @@ var _grp: Array[Dictionary] = [] ## parcelles par groupe de mise a jour
 var _geo := {} ## Vector2i -> [position, base] : hauteur du terrain gardee en memoire
 var _blocs := {} ## Vector2i -> {n: Node3D, cles: Dictionary}
 var _sales := {}; var _couv := {}; var _bio := {}
-var _groupe := 0; var _att := 0.0; var _att2 := 0.0; var _raid := {}; var _rng := RandomNumberGenerator.new()
+var _groupe := 0; var _att := 0.0; var _att2 := 0.0; var _raid := {}; var _heure_vue := -1; var _muet := 0; var _deja := ""
 var _sol: ArrayMesh; var _sol_loin: ArrayMesh; var _hautes := {}; var _marques: MultiMeshInstance3D
 
 func inscrire() -> void:
@@ -67,6 +69,11 @@ func biome(k: Vector2i) -> Dictionary:
 		var b: Dictionary = Game.world.biome_at(k.x + 0.5, k.y + 0.5) if Game.world else {}
 		_bio[k] = {"clim": b.get("clim", "tempere"), "f": clampf(float(b.get("fertile", 0.6)), 0.0, 1.5), "n": b.get("n", "")}
 	return _bio[k]
+## Pleut-il sur cette parcelle ? Le temps qu'on y voit, pas celui de l'hote : meteo m et heures t viennent de lui, pour un meme resultat partout.
+func pleut(k: Vector2i, m: String, t: float) -> bool:
+	if not m in ["pluie", "orage", "neige"] or couvert(k).s: return false
+	if Game.world and Game.world.has_method("local_weather"): m = Game.world.local_weather(Vector3(k.x + 0.5, 0, k.y + 0.5), m, fmod(t, 24.0))
+	return m in ["pluie", "orage"]
 func climat(crop: String, k: Vector2i) -> float:
 	if couvert(k).s: return 1.15
 	var c: String = Data.crops[crop].clim
@@ -90,13 +97,14 @@ func ray(from: Vector3, dir: Vector3, dist: float) -> Dictionary:
 			if p.c != "":
 				var c := Vector2(q.x - k.x - 0.5, q.z - k.y - 0.5).length()
 				if c < (0.38 if not p.big else 0.9): ht = maxf(0.12, TAILLE.get(p.c, 0.7) * clampf(p.g, 0.2, 1.0) * (2.0 if p.big else 1.0))
-			if q.y < y + ht: return {"kind": "culture", "x": k.x, "z": k.y, "pos": q, "dist": t, "ripe": mure(p), "crop": p.c, "water": p.w, "growth": minf(p.g, 1.0), "dead": p.x, "weeds": p.wd}
+			if q.y < y + ht: return {"kind": "culture", "x": k.x, "z": k.y, "pos": q, "dist": t, "ripe": mure(p), "crop": p.c, "water": p.w, "growth": minf(p.g, 1.0), "dead": p.x, "weeds": p.wd, "riche": p.f}
 		t += 0.12
 	return {}
 func qualite_prevue(p: Dictionary) -> float: ## 0..1
 	return clampf(p.cs / maxf(p.ct, 0.1), 0.0, 1.0) if p.ct > 0 else 0.7
 func reste(k: Vector2i) -> float: ## heures de jeu avant maturite, si la terre reste humide
 	var p: Dictionary = plots[k]; return maxf(0.0, 1.0 - p.g) * Data.crops[p.c].days * 24.0 / maxf(0.05, _vitesse(k, p))
+static func accord(crop: String, m: String) -> String: return m + "e" if crop in FEMININ else m ## « carotte flétrie », « blé flétri »
 func info(hit: Dictionary) -> String:
 	var k := Vector2i(hit.x, hit.z); var p: Dictionary = plots.get(k, {}); var e: String = s.touche("interagir")
 	if p.is_empty(): return ""
@@ -104,7 +112,7 @@ func info(hit: Dictionary) -> String:
 	if p.c == "":
 		return "Parcelle labourée%s\n%s%s" % [" et enrichie" if p.f else "", eau, "\n%s Arracher les mauvaises herbes" % e if p.wd > 0.3 else "\nPlante des graines"]
 	var t: String = Data.crops[p.c].n + (" (spécimen géant !)" if p.big else "")
-	if p.x: return t + " — flétri\n%s Arracher" % e
+	if p.x: return t + " — %s\n%s Arracher" % [accord(p.c, "flétri"), e]
 	if p.g >= 1.0: return t + " — à point\n%s Récolter" % e
 	t += " — %d %%" % int(p.g * 100) + (" · compost" if p.f else "")
 	t += "\n%s" % (eau if p.dr < 12.0 else "A très soif, arrose vite !")
@@ -115,18 +123,21 @@ func info(hit: Dictionary) -> String:
 	return t
 
 # ------------------------------------------------------------------ actions du joueur local
+func _dit(t: String, muet := false) -> bool: ## un refus, dit une fois tant que le clic reste enfonce ; muet : l'action a reussi, ce refus-la ne lui repondra pas
+	var now := Time.get_ticks_msec()
+	if t != "" and not muet and (t != _deja or now > _muet): Game.toast.emit(t, "mal")
+	_deja = t; _muet = now + 900; return t == ""
 func till(x: int, z: int) -> bool:
-	var w := peut_labourer(Vector2i(x, z))
-	if w != "": Game.toast.emit(w, "mal"); return false
+	if not _dit(peut_labourer(Vector2i(x, z))): return false
 	Net.op("till", {"x": x, "z": z}); return true
 func plant(x: int, z: int, graine: String) -> bool:
 	var crop: String = Data.items.get(graine, {}).get("crop", graine if Data.crops.has(graine) else ""); var p: Dictionary = plots.get(Vector2i(x, z), {})
 	if crop == "" or p.is_empty(): return false
-	if p.c != "": Game.toast.emit("Quelque chose pousse déjà ici", "mal"); return false
+	if p.c != "": return _dit(OCCUPE)
 	var c: Dictionary = Data.crops[crop]
-	if Game.player and "level" in Game.player and Game.player.level < c.level: Game.toast.emit("%s : niveau %d requis" % [c.n, c.level], "mal"); return false
+	if Game.player and "level" in Game.player and Game.player.level < c.level: return _dit("%s : niveau %d requis" % [c.n, c.level])
 	if s.have(c.seed) <= 0: return false
-	s.engage(c.seed, 1); Net.op("plant", {"x": x, "z": z, "crop": crop, "sk": s.comp("grow")}); return true
+	_dit(OCCUPE, true); s.engage(c.seed, 1); Net.op("plant", {"x": x, "z": z, "crop": crop, "sk": s.comp("grow")}); return true
 func water(x: int, z: int, grand := false) -> bool:
 	var ok := false
 	for k in _zone(Vector2i(x, z), grand): if plots.has(k) and plots[k].w < 0.9: ok = true
@@ -155,6 +166,7 @@ func use_item(hit: Dictionary, item: String) -> String:
 		if outil == "hoe": return "weed" if weed(k.x, k.y) else ("harvest" if harvest(k.x, k.y) else "")
 		return ""
 	if hit.get("kind") == "sol" and outil == "hoe": return "till" if till(k.x, k.y) else ""
+	if hit.get("kind") == "sol" and it.get("k") == "seed": _dit("Laboure d'abord la terre avec une houe")
 	return ""
 
 # ------------------------------------------------------------------ operations
@@ -178,10 +190,10 @@ func _k(d: Dictionary, peer: int) -> Variant:
 func _chk_till(d: Dictionary, peer: int) -> bool:
 	var k: Variant = _k(d, peer)
 	if k == null or peut_labourer(k) != "": return false
-	Net.give(peer, {}, 3); d.t = Game.total_hours(); return true
+	Net.give(peer, {}, 3); d.t = Game.total_hours(); d.w = 1.0 if pleut(k, Game.weather, d.t) else 0.0; return true
 func _app_till(d: Dictionary) -> void:
 	var k := Vector2i(d.x, d.z)
-	_ajoute(k, {"w": 1.0 if Game.weather in ["pluie", "orage"] else 0.0, "c": "", "g": 0.0, "cs": 0.0, "ct": 0.0, "f": false, "wd": 0.0, "dr": 0.0, "x": false, "gr": 0.0, "big": false, "t": d.t, "v": 0.0})
+	_ajoute(k, {"w": d.w, "c": "", "g": 0.0, "cs": 0.0, "ct": 0.0, "f": false, "wd": 0.0, "dr": 0.0, "x": false, "gr": 0.0, "big": false, "t": d.t, "v": 0.0})
 	s.degage(centre(k), 0.6); s.son("labourer", centre(k)); _eclats(k, Color(.3, .19, .1), 10)
 	if s.moi(d): Game.event.emit("till", {"x": d.x, "z": d.z})
 func _chk_plant(d: Dictionary, peer: int) -> bool:
@@ -267,9 +279,13 @@ func _process(dt: float) -> void:
 	_att -= dt
 	if _att <= 0 and plots: _att = 0.4; tique(_groupe); _groupe = (_groupe + 1) % GROUPES
 	_raids(dt)
-func tique(g: int) -> void: Net.op("farm_tick", {"t": Game.total_hours(), "r": Game.weather in ["pluie", "orage"], "g": g})
+func tique(g: int) -> void: Net.op("farm_tick", {"t": Game.total_hours(), "m": Game.weather, "g": g})
 func rattrape() -> void: for g in GROUPES: tique(g)
-func _heure(_h: int) -> void: if Net.is_host() and plots: _tente_corbeaux()
+func _heure(_h: int) -> void:
+	var h := int(Game.total_hours())
+	if h == _heure_vue: return # au reveil, la meme heure sonne plusieurs fois
+	_heure_vue = h
+	if Net.is_host() and plots: _tente_corbeaux()
 func _chk_farm_tick(_d: Dictionary, peer: int) -> bool: return Net.is_host() and peer == Net.me()
 func _app_farm_tick(d: Dictionary) -> void:
 	var l: Dictionary = _grp[d.g]
@@ -279,7 +295,8 @@ func _app_farm_tick(d: Dictionary) -> void:
 		var dt := clampf(d.t - p.t, 0.0, 120.0); p.t = d.t
 		if dt <= 0.0: continue
 		var avant := _aspect(p)
-		while dt > 0.0: avance(k, p, minf(dt, 2.0), d.r); dt -= 2.0
+		var pluie := pleut(k, d.m, d.t)
+		while dt > 0.0: avance(k, p, minf(dt, 2.0), pluie); dt -= 2.0
 		if p.c == "" and p.v > 150.0: _enleve(k); continue
 		if _aspect(p) != avant: _salit(k)
 func _aspect(p: Dictionary) -> int: return stade(p) + 10 * int(p.w * 4.99) + 100 * int(p.wd * 5.0) + (1000 if p.x else 0) + (2000 if p.big else 0) + 5000 * int(p.dr / 8.0) + (0 if p.c == "" else 100000 * int(p.g * 12.0))
@@ -289,7 +306,7 @@ func _vitesse(k: Vector2i, p: Dictionary) -> float:
 ## Une tranche de temps (heures). Tout est deterministe.
 func avance(k: Vector2i, p: Dictionary, dt: float, pluie: bool) -> void:
 	var cv := couvert(k); var evap: float = 0.04 * SECHE.get(biome(k).clim, 1.0) * (0.6 if cv.s else 1.0)
-	if cv.a or (pluie and not cv.s): p.w = 1.0
+	if cv.a or pluie: p.w = 1.0
 	var hum := minf(dt, p.w / evap); p.w = maxf(0.0, p.w - evap * dt)
 	if cv.a: p.w = maxf(p.w, 0.8)
 	if not cv.s and hum > 0: p.wd = minf(1.0, p.wd + dt * 0.011 * (_hz(k, int(p.t / 24.0)) if p.c != "" else 0.6))
@@ -315,8 +332,8 @@ func _vulnerable(k: Vector2i) -> bool:
 func _tente_corbeaux() -> void:
 	if _raid or Game.time < 6.5 or Game.time > 19.0 or randf() > 0.3: return
 	var l := []
-	for q in s.positions(): # seulement les champs proches d'un joueur
-		for k in plots: if absf(k.x - q.x) < 60 and absf(k.y - q.z) < 60 and _vulnerable(k): l.append(k)
+	var pos: Array = s.positions() # seulement les champs proches d'un joueur
+	for k in plots: if pos.any(func(q): return absf(k.x - q.x) < 60 and absf(k.y - q.z) < 60) and _vulnerable(k): l.append(k)
 	if l.size() < 4: return
 	var c: Vector2i = l.pick_random(); var cs := [c]
 	for k in l: if k != c and (k - c).length() < 4.0 and cs.size() < 4: cs.append(k)

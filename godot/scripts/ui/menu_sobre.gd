@@ -51,6 +51,8 @@ func refaire_liens() -> void:
 		rester = [["Nouvelle partie", menu.ouvrir.bind("partie")], ["Mes parties", menu.ouvrir.bind("parties")]]
 	else:
 		premier = _lien("Nouvelle partie", "Un monde tout neuf t'attend", 356, menu.ouvrir.bind("partie"), true)
+		if Save.abimees:
+			rester = [["Mes parties", menu.ouvrir.bind("parties")]]
 	rester += [["Multijoueur", menu.ouvrir.bind("multi")], ["Réglages", menu.ouvrir.bind("reglages")], ["Aide", menu.ouvrir.bind("aide")], ["Quitter", func(): get_tree().quit()]]
 	var y := 452.0
 	var dernier := premier

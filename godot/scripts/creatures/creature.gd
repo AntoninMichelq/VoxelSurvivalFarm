@@ -73,6 +73,7 @@ func apply_pose() -> void:
 	transform = Transform3D(Basis.from_euler(Vector3(pitch, yaw, roll)), position)
 # --- rendu commun a tous
 func _process(dt: float) -> void:
+	if Game.world == null: return # partie quittee pendant cette image
 	if dead: _dying(dt); return
 	if brain == null: _interp(dt)
 	_vis_t -= dt; _glide += dt
@@ -95,14 +96,14 @@ func _rig_state() -> String:
 		St.GUET: return "alert"
 		St.CHASSE: return "run"
 		St.NAGE: return "swim"
-		St.PIQUE: return "glide"
+		St.PIQUE: return "dive"
 		St.DORT: return "sleep"
 		St.CHARGE: return "charge"
 		St.BROUTE: return "eat"
 		St.ETOURDI: return "stagger"
 		St.AFFUT: return "ambush"
 		St.SOUFFLE: return "breath"
-		St.VOL: return "glide" if height > .6 and fmod(_glide, 7.0) > 4.5 else "fly"
+		St.VOL: return "glide" if height > .6 and pitch < .12 and fmod(_glide, 7.0) > 4.5 else "fly" # il bat des ailes pour monter
 	return "idle"
 func _steps() -> void:
 	_step += Vector2(position.x - _last.x, position.z - _last.z).length()
@@ -169,12 +170,13 @@ func die() -> void:
 	if _bar: _bar.ping(0)
 func _dying(dt: float) -> void:
 	_death += dt
-	var g: float = Game.world.height(position.x, position.z) if Game.world else 0.0
-	if def.k in ["fly", "bird"] or position.y > g + .05: # tombe du ciel
-		_fall += 14.0 * dt; position.y = maxf(position.y - _fall * dt, g)
-		if position.y <= g: _fall = 0.0
-	elif def.k in ["swim", "fish"]: position.y = minf(position.y + dt * .4, -.2)
-	var wait := 1.2 if height < .7 else 2.8
+	var g: float = Game.world.height(position.x, position.z) if Game.world else 0.0; var wait := 1.2 if height < .7 else 2.8
+	if g < -.2: g = maxf(g, minf(position.y, -.15)) # l'eau porte les cadavres
+	if def.k in ["swim", "fish"]: position.y = maxf(minf(position.y + dt * .4, -.2), g)
+	elif position.y > g + .05: # tombe du ciel, et ne se defait qu'une fois a terre
+		_fall += 14.0 * dt; position.y = maxf(position.y - _fall * dt, g); _death = minf(_death, wait - .8)
+	else: _fall = 0.0; position.y = g
+	if not def.k in ["biped", "quad"]: pitch = lerpf(pitch, 0.0, minf(dt * 5, 1)); roll = lerpf(roll, 0.0, minf(dt * 5, 1)); apply_pose()
 	if _death > wait:
 		mgr.fx.dissolve(self); Sfx.at("casser", position, -4.0, .7); queue_free()
 # --- invites

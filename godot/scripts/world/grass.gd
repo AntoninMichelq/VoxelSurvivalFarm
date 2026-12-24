@@ -25,7 +25,9 @@ static func _tuft(blades: int, seg: int, w: float, hh: float) -> ArrayMesh: ## b
 	st.index(); return st.commit()
 func configure(q: int) -> void:
 	radius = [0.0, 22.0, 38.0, 56.0][q]; dens = [0.0, 3.0, 5.5, 8.5][q]; near = [0.0, 6.0, 12.0, 20.0][q]; mat.set_shader_parameter("portee", radius)
-	for t: Patch in _t.values(): if not t.busy: _build(t)
+	for t: Patch in _t.values():
+		if t.busy: t.dirty = true
+		else: _build(t)
 	_p = Vector2(1e9, 0)
 func update(c: Vector3) -> void:
 	var p := Vector2(c.x, c.z)
@@ -51,7 +53,7 @@ func _lod(t: Patch, l: float) -> void:
 func _build(t: Patch) -> void:
 	t.busy = true; t.dirty = false; var k := t.k; var b := {}
 	for j in 8: for i in 8: var c := Vector2i(k.x * 8 + i, k.y * 8 + j); if bare.has(c): b[c] = true
-	jobs.add(_make.bind(k, dens, b, gen.edits.has(k)), _done.bind(t), (Vector2(k) * S - _p).length() + 8.0)
+	jobs.add(_make.bind(k, dens, b, gen.edits.has(k)), _done.bind(t), (Vector2(k) * S - _p).length() + 8.0, func() -> bool: return t.stamp < _stamp - 2)
 func _make(k: Vector2i, d: float, no: Dictionary, ed: bool) -> Array:
 	var o := PackedFloat32Array(); var n := int(S * S * d); var r := RandomNumberGenerator.new(); r.seed = hash([k, gen.seed_]); var x0 := k.x * S; var z0 := k.y * S; var lo := 1e9; var hi := -1e9; var c := 0
 	for i in n:
@@ -68,8 +70,13 @@ func _make(k: Vector2i, d: float, no: Dictionary, ed: bool) -> Array:
 	return [o, c, lo, hi]
 func _done(r: Variant, t: Patch) -> void:
 	t.busy = false
-	if _t.get(t.k) != t or r == null: return
+	if _t.get(t.k) != t: return
+	if r == null: # trop loin avant d'etre calculee
+		_t.erase(t.k)
+		if t.mi: t.mi.visible = false; _pool.append(t.mi)
+		return
 	t.n = r[1]
+	if t.dirty: _build(t)
 	if t.n == 0:
 		if t.mi: t.mi.visible = false
 		return
@@ -78,7 +85,6 @@ func _done(r: Variant, t: Patch) -> void:
 		else: t.mi = MultiMeshInstance3D.new(); t.mi.material_override = mat; t.mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(t.mi)
 	var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = true; m.use_custom_data = true; m.instance_count = t.n; m.buffer = r[0]; m.mesh = _m[1]; t.mi.multimesh = m; t.mi.position = Vector3(t.k.x * S, 0, t.k.y * S); t.mi.visible = true
 	t.mi.custom_aabb = AABB(Vector3(-.5, r[2] - .3, -.5), Vector3(S + 1, r[3] - r[2] + 2, S + 1)); _lod(t, ((Vector2(t.k) + Vector2(.5, .5)) * S - _p).length() - S * .7)
-	if t.dirty: _build(t)
 func dirty(x: float, z: float, r: float) -> void:
 	for j in range(floori((z - r) / S), floori((z + r) / S) + 1):
 		for i in range(floori((x - r) / S), floori((x + r) / S) + 1):

@@ -60,6 +60,7 @@ func _batir() -> void:
 func repeindre() -> void:
 	var o := ouvert
 	var a := _args
+	vue.fermer_saisie()
 	_batir()
 	if o != "":
 		_fermer_panneau()
@@ -206,15 +207,16 @@ func fermer() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 func _arret() -> void:
 	get_tree().paused = not Net.online and ouvert in ["pause", "reglages", "aide"]
-func quitter(jeu: bool) -> void:
+func quitter(jeu: bool) -> bool: ## faux si la partie n'a pas pu etre enregistree : un second appel quitte quand meme
+	var m := get_tree().get_first_node_in_group("main")
+	if m == null or not m.enregistre():
+		return false
 	get_tree().paused = false
-	Save.write()
 	if jeu:
 		get_tree().quit()
-		return
-	var m := get_tree().get_first_node_in_group("main")
-	if m:
-		m.stop.call_deferred()
+	else:
+		m.stop.call_deferred(false)
+	return true
 func message(t: String) -> void:
 	Game.toast.emit(t, "info")
 func _input(e: InputEvent) -> void:

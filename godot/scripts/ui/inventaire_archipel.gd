@@ -43,6 +43,7 @@ func _construire() -> void:
 			c.num = str(i + 1)
 		poser(c, Rect2(438 + (i % 9) * 77 + (38 if y % 2 else 0), 116 + y * 106, 74, 92))
 	poser(A.bouton(W.btn("Trier", func(): p.inv.sort()), 21), Rect2(1060, 40, 84, 38)).focus_mode = FOCUS_NONE
+	_planche("Retour au jeu", fermer, Vector2(1570 - A.larg("Retour au jeu", 19) - 30, coin_onglets.y))
 	# fabrication
 	poser(A.bouton(W.btn("Fabriquer", _fabriquer.bind(1)), 30, "Rouge"), Rect2(916, 790, 212, 56))
 	_bf = scene.get_child(-1)
@@ -84,6 +85,11 @@ func _case(ref: Variant, z: float) -> Control:
 	c.ombre = OMBRE
 	c.actif = func(): return ref is int and typeof(_vu_ref) == typeof(ref) and _vu_ref == ref or ref is String and _vu_ref is String and _vu_ref == ref
 	return c
+func premier_choix() -> Control: ## la case choisie
+	for c in _cases:
+		if c.actif.call():
+			return c
+	return _cases[0]
 func choisir_case(c: Control) -> void: ## clic simple
 	if c.contenu() != null:
 		_choisir_ref(c.ref)
@@ -171,7 +177,7 @@ func _volet_recettes() -> Control:
 	v.add_child(W.defile(_liste))
 	return v
 static func _exact(l: Label, z: int) -> Label:
-	l.add_theme_font_size_override("font_size", z)
+	l.add_theme_font_size_override("font_size", maxi(17, z))
 	return l
 func _choisir(i: int) -> void:
 	super(i)

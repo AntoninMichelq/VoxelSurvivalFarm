@@ -14,7 +14,9 @@ func _construire() -> void:
 func _liste() -> void:
 	W.vider(_v)
 	var l := Save.list()
-	if l.is_empty():
+	for s in Save.abimees:
+		_v.add_child(W.para("« %s » : le fichier est abîmé, impossible d'ouvrir cette partie." % s, 18, "doux"))
+	if l.is_empty() and Save.abimees.is_empty():
 		_v.add_child(W.para("Aucune partie pour l'instant.", 18, "doux"))
 		return
 	for i in l.size():

@@ -93,6 +93,7 @@ func corps(st: Dictionary) -> Node3D:
 		c.set_meta("vantaux", l)
 	if st.g != 0 and st.c.y == 0 and st.c.w == 0:
 		var m := MeshInstance3D.new(); m.mesh = fondation(st.b); m.material_override = Models.mat; m.visibility_range_end = 420.0; c.add_child(m)
+		_ajoute(c, _boite(Vector3(0, -0.95, 0), Vector3(2.98, 1.9, 2.98))) # pleine : rien ne se glisse sous le plancher au bord de l'eau
 	peint(c, st)
 	if s.def(st.b).get("ecrit", false): ecriteau(c, st)
 	return c
@@ -139,12 +140,45 @@ func formes(b: String) -> Array:
 			for zz in [-3.0, 3.0]: for x in [Vector2(k * 3.0, 2.0), Vector2(0, 3.25)]: for dy in [0.15, 0.0]: q.append(Vector3(x.x, x.y + dy, zz))
 			var c := ConvexPolygonShape3D.new(); c.points = q; r.append([c, Transform3D.IDENTITY])
 		r.append(_boite(Vector3(0, 1.4, 2.92), Vector3(6, 2.8, 0.16))); r.append(_boite(Vector3(0, 2.75, -2.92), Vector3(1.7, 0.75, 0.16)))
-	elif b == "comptoir": r.append(_boite(Vector3(0, 0.55, 0), Vector3(z.x, 1.1, z.z)))
 	elif b == "feu_camp": r.append(_boite(Vector3(0, 0.15, 0), Vector3(0.9, 0.3, 0.9)))
-	elif b == "epouvantail": r.append(_boite(Vector3(0, z.y / 2, 0), Vector3(0.45, z.y, 0.35)))
+	elif d.snap == "free" and not d.get("plat", false) and not d.get("raft", false) and b != "butin" and b != "pieux" and Models.has(modele(b)): r = _tranches(b, z)
 	else: r.append(_boite(Vector3(0, z.y / 2, 0), z))
 	_formes[b] = r
 	return r
+
+## Boites serrees autour du modele : par tranche de hauteur, une par morceau (pied, poteau, plateau), prolongee tant que l'emprise ne change pas.
+func _tranches(b: String, z: Vector3) -> Array:
+	const P := 0.1
+	var n: Node3D = Models.scene(modele(b)).instantiate(); var l := []; var cadre := Rect2(-z.x / 2, -z.z / 2, z.x, z.z)
+	for i in ceili(z.y / P): l.append([])
+	for m in ([n] if n is MeshInstance3D else []) + n.find_children("*", "MeshInstance3D", true, false):
+		var t := Transform3D.IDENTITY; var q: Node = m
+		while q != n and q is Node3D: t = q.transform * t; q = q.get_parent()
+		var f: PackedVector3Array = t * m.mesh.get_faces()
+		for i in range(0, f.size(), 3):
+			var a := AABB(f[i], Vector3.ZERO).expand(f[i + 1]).expand(f[i + 2])
+			for k in range(maxi(floori((a.position.y + 0.01) / P), 0), mini(ceili((a.end.y - 0.01) / P), l.size())): _morceau(l[k], Rect2(a.position.x, a.position.z, a.size.x, a.size.z))
+	n.free()
+	var r := []; var piles := [] # piles : [emprise, bas, haut]
+	for k in l.size():
+		for e: Rect2 in l[k]:
+			e = e.intersection(cadre)
+			if e.size.x * e.size.y < 0.002: continue
+			var pris := false
+			for p in piles:
+				var v: Vector2 = (p[0].position - e.position).abs().max((p[0].end - e.end).abs())
+				if p[2] == k and not pris and maxf(v.x, v.y) < 0.13: p[0] = p[0].merge(e); p[2] = k + 1; pris = true
+			if not pris: piles.append([e, k, k + 1])
+	for p in piles:
+		var c: Vector2 = p[0].get_center(); var u: Vector2 = p[0].size.max(Vector2.ONE * (0.12 if piles.size() > 4 else 0.24)); var y1 := minf(p[2] * P, z.y)
+		r.append(_boite(Vector3(c.x, (p[1] * P + y1) / 2, c.y), Vector3(u.x, y1 - p[1] * P, u.y)))
+	return r if r else [_boite(Vector3(0, z.y / 2, 0), z)]
+static func _morceau(l: Array, e: Rect2) -> void: ## ajoute une emprise, fondue avec celles qu'elle touche
+	var i := 0
+	while i < l.size():
+		if l[i].grow(0.02).intersects(e, true): e = e.merge(l[i]); l.remove_at(i); i = 0
+		else: i += 1
+	l.append(e)
 
 ## Ouverture d'un mur (x, y, largeur, hauteur) ; vide si le mur est plein. Le vantail du modele donne la porte.
 func trou(b: String) -> Rect2:
@@ -207,7 +241,7 @@ func profil(b: String) -> Dictionary:
 
 func _pente(b: String, z: Vector3) -> Array:
 	var p := profil(b); var h: Array = p.h; var n := h.size(); var r := []; var L: float = z.z if p.axe == "z" else z.x; var W: float = z.x if p.axe == "z" else z.z
-	var e := 0.22 if s.def(b).snap == "roof" else 0.3
+	var e := 0.22 if s.def(b).snap == "roof" else 0.3 if matiere(b) in ["bois", "fer"] else 0.8 # marches de pierre et de brique : pleines dessous
 	# points de la ligne de crete : extrapoles aux bords
 	var pts := PackedVector2Array(); var mono: bool = absf(h[0] - h[-1]) > z.y * 0.4
 	if mono:
@@ -217,7 +251,8 @@ func _pente(b: String, z: Vector3) -> Array:
 	for i in pts.size() - 1:
 		var q := PackedVector3Array()
 		for a: Vector2 in [pts[i], pts[i + 1]]: for w in [-W / 2, W / 2]: for dy in [0.0, -e]:
-			q.append(Vector3(w, a.y + dy, a.x) if p.axe == "z" else Vector3(a.x, a.y + dy, w))
+			var y: float = a.y + dy if e == 0.22 else maxf(a.y + dy, minf(a.y, 0.0))
+			q.append(Vector3(w, y, a.x) if p.axe == "z" else Vector3(a.x, y, w))
 		var c := ConvexPolygonShape3D.new(); c.points = q; r.append([c, Transform3D.IDENTITY])
 	return r
 

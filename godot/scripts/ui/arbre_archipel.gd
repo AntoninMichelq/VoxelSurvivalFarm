@@ -77,6 +77,8 @@ func _place(id: String) -> Vector2:
 		y = 64.0 + (2 - rang) * 112.0
 	y += [0.0, 30.0 * u.y][int(s.pos[1]) % 2] # en quinconce : les noms voisins ne se touchent pas
 	return Vector2(MOYEU.x + u.x * x, MOYEU.y + u.y * y).round()
+func premier_choix() -> Control:
+	return _n[choisi]
 func _choisir(id: String) -> void:
 	choisi = id
 	_maj_detail()
@@ -132,7 +134,7 @@ func _maj_detail() -> void:
 				var ci := t.get_canvas_item(); A.cube_(ci, Rect2(0, 5, 22, 22), "vert" if e[1] else "rouge", 4)
 				if e[1]: A.coche(ci, Vector2(4, 10))
 				else: A.croix(ci, Vector2(5, 10), Color.WHITE)
-				var w := A.ecrit(ci, Vector2(34, 6), e[0], A.tient(e[0], 17, 180, false), A.BRUN, 0, false)
+				var w := A.ecrit(ci, Vector2(28, 6), e[0], 17, A.BRUN, 0, false)
 				if w < 108: A.ecrit(ci, Vector2(216, 6), e[2] if e[1] else e[3], 16, A.BRUN if e[1] else Color("#b02a1c"), 2, false)))
 	_b.text = "Rang maximum" if rg >= int(s.max) else "Débloquer" if rg == 0 else "Rang suivant"
 	_b.disabled = not p.can_learn(choisi)
@@ -142,7 +144,7 @@ func _lab(t: String, z: int, c := "encre", titre_ := false) -> void:
 	var l := W.para(t, z, c)
 	if titre_:
 		l.add_theme_font_override("font", Peau.police(true))
-	l.add_theme_font_size_override("font_size", z)
+	l.add_theme_font_size_override("font_size", maxi(17, z))
 	_corps.add_child(l)
 func _apprendre() -> void:
 	if not Game.player.learn(choisi):
@@ -278,9 +280,9 @@ func _planches(t: Control) -> void:
 	var ci := t.get_canvas_item()
 	var p := Game.player
 	A.panneau(ci, Rect2(24, 28, 470, 54), true)
-	A.ecrit(ci, Vector2(44, 40), "Arbre de progression", 30)
-	A.ecrit(ci, Vector2(306, 43), "Niveau %d" % p.level, 25, A.JAUNE)
-	A.ecrit(ci, Vector2(482, 47), "%d / %d" % [p.xp, p.xp_need()], 15, A.CREME, 2, false)
+	A.ecrit(ci, Vector2(44, 43), "Arbre de progression", 25)
+	A.ecrit(ci, Vector2(268, 44), "Niveau %d" % p.level, 23, A.JAUNE)
+	A.ecrit(ci, Vector2(484, 47), "%d / %d" % [p.xp, p.xp_need()], 17, A.CREME, 2, false)
 	A.planche(ci, Rect2(520, 26, 246, 56), "jaune", 12)
 	A.ecrit(ci, Vector2(536, 32), "%d point%s" % [p.points, "s" if p.points > 1 else ""], 30, A.BRUN)
 	A.ecrit(ci, Vector2(536, 60), "à dépenser", 15, A.BRUN, 0, false)

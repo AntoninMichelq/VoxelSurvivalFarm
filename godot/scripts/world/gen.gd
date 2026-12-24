@@ -17,8 +17,10 @@ class Block:
 var seed_: int
 var bio: Biomes
 var _blocks := {}; var _cells := {}; var _mx := Mutex.new()
-var _lk := Vector2i(1 << 30, 0); var _lb: Block ## dernier bloc lu par le fil principal
-var edits := {} ## tuile 8 m -> PackedFloat32Array 33x33 hauteurs absolues (pas 0,25 m), NONE = naturel
+var _main := OS.get_main_thread_id(); var _lk := Vector2i(1 << 30, 0); var _lb: Block ## dernier bloc lu, reserve au fil principal
+## tuile 8 m -> PackedFloat32Array 33x33 hauteurs absolues (pas 0,25 m), NONE = naturel. Remplace en entier par le fil principal ; les autres fils lisent sous _mx
+var edits := {}: set = _set_edits
+func _set_edits(v: Dictionary) -> void: _mx.lock(); edits = v; _mx.unlock()
 var _nc := FastNoiseLite.new(); var _nt := FastNoiseLite.new(); var _nh := FastNoiseLite.new(); var _nw := FastNoiseLite.new()
 var _nx := FastNoiseLite.new(); var _nl := FastNoiseLite.new(); var _nr := FastNoiseLite.new(); var _nk := FastNoiseLite.new()
 var _nb := FastNoiseLite.new(); var _ng := FastNoiseLite.new(); var _nv := FastNoiseLite.new(); var _np := FastNoiseLite.new(); var _nd := FastNoiseLite.new()
@@ -163,8 +165,11 @@ func shape(x: float, z: float, a: Vector4, b: Vector4, c: Vector4) -> float:
 ## hauteur naturelle (sans les creusages)
 func natural(x: float, z: float) -> float:
 	var u := x / U; var v := z / U; var iu := floori(u + .5); var iv := floori(v + .5)
-	var k := Vector2i(floori(float(iu) / BN), floori(float(iv) / BN)); var r := _lb
-	if k != _lk or r == null: r = block(k); if OS.get_thread_caller_id() == OS.get_main_thread_id(): _lk = k; _lb = r
+	var k := Vector2i(floori(float(iu) / BN), floori(float(iv) / BN)); var r: Block
+	if OS.get_thread_caller_id() != _main: r = block(k)
+	else:
+		if k != _lk or _lb == null: _lb = block(k); _lk = k
+		r = _lb
 	var tx := u - iu; var tz := v - iv; var i := (iv - k.y * BN) * BW + iu - k.x * BN
 	var x0 := .5 * (.5 - tx) * (.5 - tx); var x1 := .75 - tx * tx; var x2 := .5 * (.5 + tx) * (.5 + tx)
 	var z0 := .5 * (.5 - tz) * (.5 - tz); var z1 := .75 - tz * tz; var z2 := .5 * (.5 + tz) * (.5 + tz)
@@ -173,11 +178,13 @@ func natural(x: float, z: float) -> float:
 		(a[i] * x0 + a[i + 1] * x1 + a[i + 2] * x2) * z0 + (a[j] * x0 + a[j + 1] * x1 + a[j + 2] * x2) * z1 + (a[l] * x0 + a[l + 1] * x1 + a[l + 2] * x2) * z2,
 		(b[i] * x0 + b[i + 1] * x1 + b[i + 2] * x2) * z0 + (b[j] * x0 + b[j + 1] * x1 + b[j + 2] * x2) * z1 + (b[l] * x0 + b[l + 1] * x1 + b[l + 2] * x2) * z2,
 		(c[i] * x0 + c[i + 1] * x1 + c[i + 2] * x2) * z0 + (c[j] * x0 + c[j + 1] * x1 + c[j + 2] * x2) * z1 + (c[l] * x0 + c[l + 1] * x1 + c[l + 2] * x2) * z2)
-func height(x: float, z: float) -> float:
-	if edits.is_empty(): return natural(x, z)
-	var e = edits.get(Vector2i(floori(x / 8.0), floori(z / 8.0)))
-	if e == null: return natural(x, z)
-	return _edited(e, x, z, NAN)
+func height(x: float, z: float, n := NAN) -> float: ## n = hauteur naturelle si deja connue
+	var ed: Dictionary
+	if OS.get_thread_caller_id() == _main: ed = edits
+	else: _mx.lock(); ed = edits; _mx.unlock()
+	var e = null if ed.is_empty() else ed.get(Vector2i(floori(x / 8.0), floori(z / 8.0)))
+	if e == null: return natural(x, z) if is_nan(n) else n
+	return _edited(e, x, z, n)
 ## hauteur creusee : bilineaire sur un pas de 0,25 m ; n = hauteur naturelle si deja connue
 func _edited(e: PackedFloat32Array, x: float, z: float, n: float) -> float:
 	var u := fposmod(x, 8.0) * 4.0; var v := fposmod(z, 8.0) * 4.0; var i := mini(int(u), 31); var j := mini(int(v), 31); var o := j * 33 + i
@@ -193,8 +200,11 @@ func _edited(e: PackedFloat32Array, x: float, z: float, n: float) -> float:
 	return lerpf(lerpf(a, b, u), lerpf(c, d, u), v)
 func info(x: float, z: float) -> Dictionary:
 	var iu := floori(x / U + .5); var iv := floori(z / U + .5); var k := Vector2i(floori(float(iu) / BN), floori(float(iv) / BN))
-	var r := _lb
-	if k != _lk or r == null: r = block(k); if OS.get_thread_caller_id() == OS.get_main_thread_id(): _lk = k; _lb = r
+	var r: Block
+	if OS.get_thread_caller_id() != _main: r = block(k)
+	else:
+		if k != _lk or _lb == null: _lb = block(k); _lk = k
+		r = _lb
 	return r.info[(iv - k.y * BN + 1) * BW + iu - k.x * BN + 1]
 ## Grille n x n d'echantillons au centre de cellules cs, marge de 2 cellules. ed : creusages (copie). Rend [RG32F hauteur + profondeur creusee, min, max]
 func grid(ox: float, oz: float, cs: float, n: int, ed: Dictionary) -> Array:

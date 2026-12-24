@@ -2,7 +2,7 @@ class_name BrainFly extends CreatureBrain
 ## Pterosaures et grands insectes : cercles en altitude, cri, pique sur la proie, remontee. projette : souleve sa proie et la lache.
 enum Mode {CERCLE, APPROCHE, PIQUE, REMONTE}
 var mode := Mode.CERCLE; var v := Vector3.ZERO; var want := Vector3.ZERO
-var ang := randf() * TAU; var alt := 18.0; var rad := 22.0; var way := 1.0; var lost := 0.0; var hit := false; var t := 0.0; var low := false; var shy := false ## ras : vole au ras du sol ; shy : inoffensif
+var ang := randf() * TAU; var alt := 18.0; var rad := 22.0; var way := 1.0; var lost := 0.0; var hit := false; var t := 0.0; var low := false; var bas := .7; var shy := false ## ras : vole au ras du sol ; shy : inoffensif
 func init() -> void:
 	shy = d.get("passive", false)
 	way = 1.0 if randf() < .5 else -1.0; low = d.get("ras", false); alt = randf_range(3, 7) if low else randf_range(14, 24) + float(d.h); rad = randf_range(6, 12) if low else randf_range(16, 30)
@@ -63,7 +63,7 @@ func update(dt: float) -> void:
 				if not hit and l < reach() + .5:
 					hit = true
 					if not (m.has_builds and m.wall(c.pos, p.pos)): hurt(p, 1.0, 8.0)
-				if hit or t > 4.0 or (l < 3.5 and to.dot(v) < 0) or c.pos.y < g + .8: mode = Mode.REMONTE; t = 0.0; want = Vector3(v.x, 0, v.z).normalized() * sp * .7 + Vector3(0, sp * .7, 0)
+				if hit or t > 4.0 or (l < 3.5 and to.dot(v) < 0) or c.pos.y < g + bas + .1: mode = Mode.REMONTE; t = 0.0; want = Vector3(v.x, 0, v.z).normalized() * sp * .7 + Vector3(0, sp * .7, 0)
 			else: mode = Mode.CERCLE
 		Mode.REMONTE:
 			sp = vmax * 1.05; want = Vector3(v.x, 0, v.z).normalized() * sp * .75 + Vector3(0, sp * .55, 0)
@@ -71,7 +71,8 @@ func update(dt: float) -> void:
 				mode = Mode.APPROCHE if p else Mode.CERCLE; cd = float(d.cd) * randf_range(.7, 1.3) / m.temper
 				ang = atan2(c.pos.z - (p.pos.z if p else herd.home.z), c.pos.x - (p.pos.x if p else herd.home.x))
 	if want.length() > .01: v = v.move_toward(want.normalized() * sp, vmax * (3.2 if mode == Mode.PIQUE else 1.3) * dt)
-	kb *= maxf(0.0, 1.0 - 4.0 * dt); c.pos += (v + kb) * dt; c.pos.y = maxf(c.pos.y, g + .7)
+	kb *= maxf(0.0, 1.0 - 4.0 * dt); c.pos += (v + kb) * dt
+	bas = .7 + absf(sin(c.pitch)) * c.rig._size * c.size_ * .5; c.pos.y = maxf(c.pos.y, maxf(m.h(c.pos.x, c.pos.z), 0.0) + bas) # en piquant, le bec passe bien plus bas que les pattes
 	var y0 := c.yaw
 	if flat(v).length() > .3: c.yaw = rotate_toward(c.yaw, yaw_of(v), 3.5 * dt)
 	c.pitch = lerpf(c.pitch, clampf(atan2(v.y, flat(v).length()), -1.1, .8), minf(dt * 5, 1)); c.roll = lerpf(c.roll, clampf(wrapf(c.yaw - y0, -PI, PI) / maxf(dt, .001) * .45, -.9, .9), minf(dt * 3, 1))

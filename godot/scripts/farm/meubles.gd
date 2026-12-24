@@ -63,15 +63,20 @@ func place(peer := 0) -> Transform3D:
 func sortie(vers := Vector3.ZERO) -> Vector3:
 	var t := place()
 	if t == Transform3D.IDENTITY: return Vector3.INF
-	var a0 := atan2(-vers.x, -vers.z) if vers.length() > 0.1 else t.basis.get_euler().y
+	var p := libre(t.origin, atan2(-vers.x, -vers.z) if vers.length() > 0.1 else t.basis.get_euler().y, [0.62, 0.9, 1.25])
+	return p if p != Vector3.INF else t.origin + Vector3.UP * (s.def(s.structures[assis[Net.me()].id].b).size[1] + 0.05)
+## Une place ou tenir debout autour de o, d'abord du cote a0, sans mur entre les deux ; INF s'il n'y en a pas.
+func libre(o: Vector3, a0: float, rayons: Array) -> Vector3:
+	var e: PhysicsDirectSpaceState3D = s.get_world_3d().direct_space_state
 	var q := PhysicsShapeQueryParameters3D.new(); var cap := CapsuleShape3D.new(); cap.radius = 0.31; cap.height = 1.7; q.shape = cap; q.collision_mask = 2 | s.FORMES_ARBRE
-	for r: float in [0.62, 0.9, 1.25]:
+	for r: float in rayons:
 		for a: float in [0.0, 0.5, -0.5, 1.0, -1.0, 1.57, -1.57, 2.2, -2.2, PI]:
-			var p := t.origin + Vector3(-sin(a0 + a), 0, -cos(a0 + a)) * r; p.y = _sol(p)
-			if absf(p.y - t.origin.y) > 0.7: continue
+			var p := o + Vector3(-sin(a0 + a), 0, -cos(a0 + a)) * r; p.y = _sol(p)
+			if absf(p.y - o.y) > 0.7: continue
 			q.transform = Transform3D(Basis(), p + Vector3.UP * 0.9)
-			if s.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty(): return p
-	return t.origin + Vector3.UP * (s.def(s.structures[assis[Net.me()].id].b).size[1] + 0.05)
+			var mur := PhysicsRayQueryParameters3D.create(o + Vector3.UP * 1.1, p + Vector3.UP * 1.1, 2)
+			if e.intersect_shape(q, 1).is_empty() and e.intersect_ray(mur).is_empty(): return p
+	return Vector3.INF
 func _sol(p: Vector3) -> float:
 	var x: Dictionary = s.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP, p + Vector3.DOWN * 0.9, 2))
 	return maxf(s.h(p.x, p.z), x.position.y if x else -1e9)

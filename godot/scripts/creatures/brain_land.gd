@@ -10,8 +10,8 @@ var free := INF ## distance libre devant (mur)
 var yr := 0.0; var air := false; var air_u := 0.0; var air_v := Vector3.ZERO; var air_h := 0.0; var air_y0 := 0.0
 var swims := false; var passive := false; var wade := 0.5; var shore := false; var sep := Vector3.ZERO
 var turn := 3.0; var accel := 8.0; var tilt_t := 0.0; var want_pitch := 0.0; var want_roll := 0.0; var gy := 0.0; var slope := 0.0
-var searcher := 0; var stuck := 0.0; var fear := Vector3.ZERO; var clear := true; var tier := 0; var flank := 0.0; var engaged := false; var calm_t := 0.0
-var siege := 0.0; var by_wall := false
+var searcher := 0; var stuck := 0.0; var ledge := 0.0; var fear := Vector3.ZERO; var clear := true; var tier := 0; var flank := 0.0; var engaged := false; var calm_t := 0.0
+var siege := 0.0; var by_wall := false; var detour := 0.0 ## temps passe a chercher l'entree
 var hide := ""; var lair := Vector3.ZERO; var rustle := 0.0; var patience := 0.0; var boost := 0.0; var sprung := false ## affut
 var perched := false; var perch := {} ## arbre occupe
 var foe: Creature; var quarry: BrainLand; var hunger := randf_range(20, 80) ## vie entre betes
@@ -222,7 +222,9 @@ func _think_passive(_dt: float) -> float:
 	if mode_t <= 0:
 		if randf() < .5: set_mode(Mode.REPOS, randf_range(2, 7)); want_spd = 0.0
 		else: set_mode(Mode.ERRANCE, randf_range(4, 9)); _roam()
-	if mode == Mode.ERRANCE: _go(dest, vmax * .3); if flat(dest - c.pos).length() < 1.2: mode_t = 0.0
+	if mode == Mode.ERRANCE:
+		_go(dest, vmax * .3)
+		if flat(dest - c.pos).length() < 1.2: mode_t = 0.0
 	else: want_spd = 0.0
 	return .4
 # --- poursuite
@@ -254,7 +256,7 @@ func _hunt(dt: float) -> float:
 	var goal := p.pos if lost < 3.0 else last_seen
 	if dist < best_d - .5: best_d = dist; no_progress = 0.0
 	else:
-		no_progress += dt; best_d += dt * .4
+		no_progress += dt; best_d += maxf(flat(p.vel).dot(flat(p.pos - c.pos)) / maxf(dist, .1), 0.0) * dt # seule la fuite de la proie excuse le retard
 	var k := 1.0 + (.06 if m.night else 0.0) + (.08 if c.alpha else 0.0) + (.25 if boost > 0.0 else 0.0)
 	if tier <= 1:
 		if m.scared(c.pos): k *= .72
@@ -262,6 +264,11 @@ func _hunt(dt: float) -> float:
 	var run := vmax * k * (.8 if lost >= 3.0 else 1.0)
 	var ring: bool = d.get("meute", false) and lost < 1.0 and not shore and not sprung and _ring(p, dist)
 	if ring: return .12 # la meute se place d'abord, puis tout le monde attaque
+	# un mur entre nous, mais une porte ouverte : les petits entrent par la plutot que de gratter le mur
+	if by_wall and tier <= 2 and detour >= 0.0 and m.wall(c.pos, p.pos):
+		var o: Vector3 = Game.structures.ouverture(c.pos, p.pos, c.radius * (.6 if d.k == "biped" else 1.0))
+		if o != Vector3.INF: detour = detour + dt if detour < 8.0 else -6.0; _go(o, minf(run, 2.0 + flat(o - c.pos).length() * 2.5)); return .1
+	else: detour = move_toward(detour, 0.0, dt)
 	if _pick_attack(p, dist): return .1
 	roar_t -= dt
 	if roar_t <= 0 and d.get("roar", false) and dist > reach() * 1.4 and dist < 45.0 and visible:
@@ -284,10 +291,11 @@ func _hunt(dt: float) -> float:
 	if dist < reach() * .65 + .3 and absf(p.pos.y - c.pos.y) < c.height + 1.0: # au contact : pivote face a la proie
 		want_spd = 0.0; want_yaw = yaw_of(p.pos - c.pos); clear = true
 	else: _go(goal, run)
-	if shore: # proie dans l'eau : longe la rive en grondant
+	var perdu := no_progress > 45.0 and siege <= 0.0 and dist > reach() + 4.0
+	if shore or perdu: # proie dans l'eau ou en haut d'une falaise : longe l'obstacle en grondant, puis se lasse
 		if lost < 3: lost = 0.0
-		if no_progress > 3.0 and randf() < dt * .4: want_yaw = yaw_of(p.pos - c.pos); begin("cry", 0.0, .8, p.pos)
-		if no_progress > 45.0: set_mode(Mode.ERRANCE, 15.0); aware = 0.0; herd.home = c.pos - flat(p.pos - c.pos).normalized() * 25.0; herd.t = 0.0; _roam()
+		if no_progress > 3.0 and randf() < dt * .15: want_yaw = yaw_of(p.pos - c.pos); begin("cry", 0.0, .8, p.pos)
+		if perdu: set_mode(Mode.ERRANCE, 15.0); aware = 0.0; herd.home = c.pos - flat(p.pos - c.pos).normalized() * 25.0; herd.t = 0.0; _roam()
 	return .14 if dist < 30 else .24
 func _small() -> bool: return tier <= 1 and not c.alpha
 ## Brasero : les petits n'osent pas entrer dans sa lumiere. Ils rodent au bord en grondant, puis se lassent.
@@ -333,7 +341,7 @@ func herd_center() -> Vector3:
 func _pick_attack(p: CreaturePrey, dist: float) -> bool:
 	var to := flat(p.pos - c.pos); var ang := wrapf(yaw_of(to) - c.yaw, -PI, PI); var dy := p.pos.y - c.pos.y; var r := reach()
 	# un mur entre nous ?
-	var w := m.wall(c.pos, c.pos + to.normalized() * minf(dist, r + c.radius)) if m.has_builds else false
+	var w := m.wall(c.pos, c.pos + to.normalized() * minf(dist, r + c.radius), true) if m.has_builds else false
 	if w or (dist < r and dy > c.height + 1.2):
 		siege += .14
 		if w and cd > 0 and siege >= .6 and randf() > .03: want_spd = 0.0; want_yaw = yaw_of(to); return true # s'acharne sur le meme pan
@@ -385,7 +393,7 @@ func _go(to: Vector3, v: float) -> void:
 	if chase and tier >= 3 or (chase and no_progress > 4.0): walls = false # fonce : le mur est attaque, pas contourne
 	for i in FAN.size():
 		var q := dir.rotated(Vector3.UP, FAN[i] * side)
-		if _open(q, look if i < 3 else look * .75, walls):
+		if _open(q, look if i < 3 else look * .75, walls, 0.0 if chase and i == 0 and look >= dl else c.radius): # un mur juste derriere le but ne gene pas
 			if i > 0:
 				clear = false
 				if i % 2 == 0 and i < 7: side = -side
@@ -396,13 +404,16 @@ func _go(to: Vector3, v: float) -> void:
 	if shore: want_spd = 0.0; want_yaw = yaw_of(dir); return
 	if by_wall: free = m.wall_dist(c.pos, dir, look + 2.0) - c.radius * .6
 	want_yaw = yaw_of(dir); clear = false # coince : force droit devant
-func _open(q: Vector3, look: float, walls: bool) -> bool:
+func _open(q: Vector3, look: float, walls: bool, marge: float) -> bool:
 	var a := c.pos + q * look * .5; var b := c.pos + q * look; var y0 := c.pos.y; var ya := m.h(a.x, a.z); var yb := m.h(b.x, b.z)
 	if not swims and (ya < -wade or yb < -wade) and yb < y0: shore = true; return false
+	var z := c.pos + q * minf(look * .25, 1.4); var yz := m.h(z.x, z.z) # juste devant : chenal etroit ou ressaut que les sondes lointaines enjambent
+	if not swims and yz < -wade and yz < y0: shore = true; return false
+	if yz - y0 > 2.0: return false
 	var lim := look * (.95 if mode == Mode.CHASSE else .6)
 	if ya - y0 > lim * .5 + .5 or yb - y0 > lim + .5: return false
 	if mode != Mode.CHASSE and y0 - yb > look * 1.2: return false
-	if walls and m.wall(c.pos, b + q * c.radius): return false
+	if walls and m.wall(c.pos, b + q * marge): return false
 	if mode != Mode.CHASSE and tier <= 1 and m.scared(b) and not m.scared(c.pos): return false
 	if _small() and m.fire(b) and not m.fire(c.pos): return false
 	return not m.tree(c.pos + Vector3(0, minf(c.height * .4, 1.0), 0), q, look, c.radius)
@@ -595,14 +606,15 @@ func _move(dt: float) -> void:
 			spd = minf(spd, 1.0); st = sep * dt * .5 if not m.wall(p, p + sep * dt) else Vector3.ZERO
 		var n := p + st; var g2 := m.h_exact(n.x, n.z) if c.far < 38.0 else m.h(n.x, n.z); var ok := true
 		if not swims and g2 < -wade and g2 < gy: ok = false; shore = true
-		elif g2 - gy > maxf(st.length() * 3.2, .12) + .25: ok = false # falaise
-		if ok: p = n; gy = g2
-		else: spd *= .5; stuck += dt
+		elif g2 - gy > maxf(st.length() * 3.2, .12) + maxf(.25, c.height * .3) + (1.3 if ledge > .4 else 0.0): ok = false # falaise ; un simple ressaut s'enjambe, ou se franchit d'un bond apres un instant
+		if ok: p = n; gy = g2; ledge = 0.0
+		else: spd *= .5; stuck += dt; ledge += dt
+	tilt_t -= dt
+	if tilt_t <= 0.0: gy = m.h_exact(p.x, p.z) if c.far < 38.0 else m.h(p.x, p.z) # sol creuse, ou hauteur approchee prise de loin : sinon chaque pas parait une falaise
 	var y := gy; var wet := gy < -.12
 	if swims and stealthy and gy < -.3: y = maxf(gy, -c.height * .9)
 	elif swims and gy < -c.height * .55: y = -c.height * .55; if want_spd > vmax * .75: spd = minf(spd, vmax * .75)
-	p.y = lerpf(p.y, y, minf(dt * 14.0, 1.0)); c.pos = p
-	tilt_t -= dt
+	p.y = move_toward(lerpf(p.y, y, minf(dt * 14.0, 1.0)), y, spd * dt * minf(1.0 / c.height, 1.0)); c.pos = p # dans une pente, les petites rapides s'enfoncaient jusqu'au dos
 	if tilt_t <= 0: # assiette suivant le terrain
 		tilt_t = .12; var f := c.fwd(); var r := c.radius * .8; var rt := Vector3(-f.z, 0, f.x)
 		var a := m.h(p.x + f.x * r, p.z + f.z * r); var b := m.h(p.x - f.x * r, p.z - f.z * r); slope = clampf((a - b) / (2.0 * r), -1.2, 1.5)

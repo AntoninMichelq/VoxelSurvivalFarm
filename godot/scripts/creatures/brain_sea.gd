@@ -38,7 +38,7 @@ func think(dt: float) -> float:
 		for p: CreaturePrey in m.prey.values():
 			if not p.in_water: continue
 			var l := c.pos.distance_to(p.pos)
-			if l < float(d.see) * lerpf(.5, 1.0, p.stealth) * m.sight:
+			if l < float(d.see) * lerpf(.5, 1.0, p.stealth) * p.sight:
 				aware += dt * (1.0 + 3.0 * (1.0 - l / float(d.see)) + (1.0 if p.vel.length() > 2.0 else 0.0)) * m.temper
 				if aware >= 1.0: _spot(p.peer)
 		if aware < 1.0: aware = maxf(aware - dt * .1, 0)
@@ -94,10 +94,13 @@ func update(dt: float) -> void:
 		var l1 := c.pos + f.rotated(Vector3.UP, .9) * look; var r1 := c.pos + f.rotated(Vector3.UP, -.9) * look
 		var s := 1.0 if m.h(l1.x, l1.z) < m.h(r1.x, r1.z) else -1.0
 		dir = (f.rotated(Vector3.UP, s * 1.9) + Vector3(0, .1, 0)).normalized(); sp = minf(sp, vmax * .6)
-	v = v.move_toward(dir * sp, vmax * 1.5 * dt); kb *= maxf(0.0, 1.0 - 4.0 * dt)
+	# elle vire dans l'axe du corps, en ralentissant dans les virages serres, au lieu de deraper de travers
+	var h := flat(v); var cap := yaw_of(h) if h.length() > .3 else c.yaw; var vers := yaw_of(dir) if flat(dir).length() > .05 else cap; cap = rotate_toward(cap, vers, 2.8 * dt)
+	h = dir_of(cap) * move_toward(h.length(), flat(dir).length() * sp * lerpf(1.0, .35, clampf(absf(wrapf(vers - cap, -PI, PI)) / 1.5, 0.0, 1.0)), vmax * 2.0 * dt)
+	v = Vector3(h.x, move_toward(v.y, dir.y * sp, vmax * 1.5 * dt), h.z); kb *= maxf(0.0, 1.0 - 4.0 * dt)
 	var n := c.pos + (v + kb) * dt
 	if m.h(n.x, n.z) > -thick * 1.6: v = -v * .4; n = c.pos
 	n.y = _clamp_y(n, n.y); c.pos = n; var y0 := c.yaw
-	if flat(v).length() > .2: c.yaw = rotate_toward(c.yaw, yaw_of(v), 2.6 * dt)
-	c.pitch = lerpf(c.pitch, clampf(atan2(v.y, flat(v).length() + .1), -.7, .7), minf(dt * 4, 1)); c.roll = lerpf(c.roll, clampf(wrapf(c.yaw - y0, -PI, PI) / maxf(dt, .001) * .2, -.5, .5), minf(dt * 3, 1))
+	if flat(v).length() > .2: c.yaw = rotate_toward(c.yaw, yaw_of(v), 3.2 * dt)
+	c.pitch = trim(lerpf(c.pitch, clampf(atan2(v.y, flat(v).length() + .1), -.7, .7), minf(dt * 4, 1)), thick * .4); c.roll = lerpf(c.roll, clampf(wrapf(c.yaw - y0, -PI, PI) / maxf(dt, .001) * .2, -.5, .5), minf(dt * 3, 1))
 	c.speed = v.length(); c.st = Creature.St.AFFUT if stealthy else Creature.St.NAGE; c.apply_pose()

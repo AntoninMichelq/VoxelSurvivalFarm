@@ -117,9 +117,9 @@ static func _pastille(ci: RID, o: Vector2, on: bool) -> void:
 static func _effet(k: String, v: float) -> String:
 	match k:
 		"hp":
-			return "%+d vie" % roundi(v)
+			return "%+d points de vie" % roundi(v)
 		"leech":
-			return "%d vie par proie" % roundi(v)
+			return "%d points de vie par proie" % roundi(v)
 		"regen":
 			return "régénération ×%d" % roundi(1 + v)
 	return "%+d %% %s" % [roundi(v * 100), {"stam": "d'endurance", "need": "de faim et de soif", "stealth": "de distance de repérage", "breath": "de souffle", "speed": "de vitesse", "dmg": "de dégâts", "crit": "de coups critiques", "bow": "de dégâts à l'arc", "loot": "de butin", "alpha": "contre les alphas", "harvest": "de récolte", "grow": "de vitesse de pousse", "sell": "au prix de vente", "gather": "de ressources", "wear": "d'usure", "build": "de solidité", "craft": "de vitesse de fabrication"}.get(k, "")]

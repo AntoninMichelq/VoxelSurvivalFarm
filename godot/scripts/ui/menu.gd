@@ -39,6 +39,9 @@ func _ready() -> void:
 	if get_tree().has_meta("menu_msg"):
 		message(get_tree().get_meta("menu_msg"))
 		get_tree().remove_meta("menu_msg")
+	elif Save.abimees and not get_tree().has_meta("abimees_dit"): # une fois par lancement du jeu
+		get_tree().set_meta("abimees_dit", true)
+		message("La partie « %s » est abîmée : impossible de l'ouvrir." % Save.abimees[0] if Save.abimees.size() == 1 else "%d parties sont abîmées : impossible de les ouvrir." % Save.abimees.size())
 func _exit_tree() -> void:
 	Net.search(false)
 func _batir() -> void:
@@ -87,7 +90,7 @@ func _batir() -> void:
 		var d: Dictionary = l[0]
 		_bouton("Continuer", "%s, jour %d, niveau %d" % [d.slot, int(d.meta.day), int(d.niveau)], "fleche", func(): charger(d.slot))
 	_bouton("Nouvelle partie", "", "pousse", ouvrir.bind("partie"))
-	if l:
+	if l or Save.abimees:
 		_bouton("Parties sauvegardées", "", "sac", ouvrir.bind("parties"))
 	_bouton("Multijoueur", "", "groupe", ouvrir.bind("multi"))
 	_bouton("Réglages", "", "roue", ouvrir.bind("reglages"))
@@ -186,15 +189,19 @@ func _dessine_msg(t: Control) -> void:
 	var ci := t.get_canvas_item()
 	if Peau.s.id == "sobre":
 		var So := Peau.So()
-		var b := Rect2(0, 28, minf(So.larg(_msg, 19) + 48, t.size.x - 40), 55)
+		var li := W.couper(_msg, 19, t.size.x - 88, So)
+		var b := Rect2(0, 28, Array(li).reduce(func(m, e): return maxf(m, So.larg(e, 19)), 0.0) + 48, 31 + li.size() * 24)
 		b.position.x = (t.size.x - b.size.x) * .5
 		So.pave(ci, b, Color(So.PETITE, .94 * minf(1, _msg_t * 2)))
-		So.ecrit(ci, Vector2(t.size.x * .5, 44), So.court(_msg, 19, b.size.x - 32), 19, Color(So.ENCRE, minf(1, _msg_t * 2)), 1)
+		for i in li.size():
+			So.ecrit(ci, Vector2(t.size.x * .5, 44 + i * 24), li[i], 19, Color(So.ENCRE, minf(1, _msg_t * 2)), 1)
 		return
-	var w := minf(Peau.largeur(_msg, 19) + 76, t.size.x - 40)
-	var r := Rect2((t.size.x - w) * .5, 24, w, 58)
+	var l := W.couper(_msg, 19, t.size.x - 116)
+	var w: float = Array(l).reduce(func(m, e): return maxf(m, Peau.largeur(e, 19)), 0.0) + 76
+	var r := Rect2((t.size.x - w) * .5, 24, w, 34 + l.size() * 24)
 	Peau.boite(ci, r, "hud")
-	Peau.texte(ci, Vector2(t.size.x * .5, 59), _msg, 19, Peau.col("hud"), 1)
+	for i in l.size():
+		Peau.texte(ci, Vector2(t.size.x * .5, 59 + i * 24), l[i], 19, Peau.col("hud"), 1)
 ## Appele par main.gd (connexion perdue, version differente...).
 func message(t: String) -> void:
 	_msg = t
@@ -235,10 +242,13 @@ func _ferme() -> void:
 	if _ecran:
 		_ecran.queue_free()
 		_ecran = null
+	var etait := ouvert
 	ouvert = ""
 	_col.visible = true
 	if joint != "":
 		annuler_connexion()
+	if etait == "parties" and Peau.s.id != "sobre": # « Continuer » suit les parties supprimees
+		_batir()
 	if _arch and _arch.has_method("reprendre"):
 		_arch.reprendre()
 	elif _col.get_child_count():
@@ -269,11 +279,13 @@ func _main() -> Node:
 	return get_tree().get_first_node_in_group("main")
 func nouvelle(nom: String, graine: int, diff: int, amis: bool) -> void:
 	var base := nom.strip_edges().validate_filename().replace(".", " ").strip_edges().left(28)
-	if base == "" or base.begins_with("invite_") or base == "invite":
+	if base == "" or base.to_lower().begins_with("invite_") or base.to_lower() == "invite":
 		base = "Ma ferme"
+	if base.to_upper() in ["CON", "PRN", "AUX", "NUL"] or (base.length() == 4 and base.left(3).to_upper() in ["COM", "LPT"] and base.right(1).is_valid_int()): # noms interdits par Windows
+		base = "Ferme " + base
 	var s := base
 	var n := 2
-	var pris := Save.list().map(func(e): return String(e.slot).to_lower())
+	var pris := Save.list().map(func(e): return String(e.slot).to_lower()) + Save.abimees.map(func(e): return e.to_lower())
 	while s.to_lower() in pris:
 		s = "%s %d" % [base, n]
 		n += 1

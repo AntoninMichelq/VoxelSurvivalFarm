@@ -120,7 +120,7 @@ func _souffrir(dt: float) -> void:
 				if n == "brule" and bool(p.get("swimming")): etats.erase(n); continue
 				if hard > 0.0: p.call("_bleed", dt * float(e[1]) * hard, SUITES[n][4])
 				if n == "venin": p.set("_slow", maxf(p.get("_slow"), .16)); p.call("kick", sin(clockf() * 2.3) * dt * .05, cos(clockf() * 1.7) * dt * .035)
-			"gel": p.set("_slow", maxf(p.get("_slow"), .42)); p.set("exposure", maxf(float(p.get("exposure")) - dt * .06, -.8))
+			"gel": p.set("_slow", maxf(p.get("_slow"), .42)); p.set("exposure", maxf(float(p.get("exposure")) - dt * .12, -.8))
 			"effroi": p.set("_slow", maxf(p.get("_slow"), .45)); if randf() < dt * 7.0: shake(.12)
 			"choc": p.set("stun", maxf(p.get("stun"), .1)); if randf() < dt * 12.0: shake(.15)
 			"grippe": _tenu(p, int(e[1]))

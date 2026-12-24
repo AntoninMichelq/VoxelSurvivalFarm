@@ -56,7 +56,7 @@ func deposer(d: Dictionary, c: Control) -> void:
 	elif d.src == "coffre" and c.src == "inv":
 		Game.structures.chest_take(id, d.ref)
 	elif d.src == "coffre":
-		pass
+		Game.structures.chest_move(id, d.ref, c.ref)
 	else:
 		super(d, c)
 func rapide(c: Control) -> void:

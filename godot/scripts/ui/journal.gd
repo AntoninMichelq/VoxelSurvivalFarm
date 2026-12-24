@@ -15,7 +15,7 @@ func _construire() -> void:
 	var h := W.hb(20)
 	corps.add_child(W.plein(h))
 	_obj = W.vb(6)
-	_defil = W.defile(_obj)
+	_defil = W.au_clavier(W.defile(_obj))
 	_defil.size_flags_stretch_ratio = 1.35
 	h.add_child(_defil)
 	var d := W.vb(14)
@@ -23,7 +23,8 @@ func _construire() -> void:
 	_st = W.vb(3)
 	d.add_child(W.carte(_st, "Statistiques", "horloge"))
 	_ch = HFlowContainer.new()
-	d.add_child(W.plein(W.carte(W.defile(_ch), "Tableau de chasse", "patte")))
+	d.add_child(W.plein(W.carte(W.au_clavier(W.defile(_ch)), "Tableau de chasse", "patte")))
+	premier_focus(_defil)
 func maj() -> void:
 	var p := Game.player
 	if p == null:

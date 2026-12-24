@@ -31,7 +31,7 @@ func _construire() -> void:
 			t.flat = true
 			for e in ["normal", "hover", "pressed", "disabled", "focus", "hover_pressed"]:
 				t.add_theme_stylebox_override(e, StyleBoxEmpty.new())
-			t.custom_minimum_size = Vector2(113, 134)
+			t.custom_minimum_size = Vector2(118, 146)
 			t.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 			t.draw.connect(_dessine.bind(t, b))
 			t.pressed.connect(_clic.bind(b))
@@ -66,11 +66,9 @@ func _dessine(t: Button, b: String) -> void:
 		Peau.icone(ci, "cadenas", Rect2(76, 66, 24, 24), c0, .5 if not Peau.s.clair else 0.0)
 	elif ch.permis(b) == "" and ch.manque(b).is_empty():
 		Peau.icone(ci, "plus", Rect2(78, 68, 22, 22), Peau.col("bien"), .5)
-	var no := Data.item_name(b)
-	var z := 15.0
-	while Peau.largeur(no, z) > t.size.x + 4 and z > 10:
-		z -= .5
-	Peau.texte(ci, Vector2(c.x * .5, 121), no, z, Peau.col("encre" if su else "doux"), 1)
+	var no := W.couper(Data.item_name(b), 17, t.size.x + 4)
+	for i in no.size():
+		Peau.texte(ci, Vector2(c.x * .5, 121 + i * 19), no[i], 17, Peau.col("encre" if su else "doux"), 1)
 	if t.has_focus():
 		Peau.boite(ci, Rect2(9, 0, 100, 100), "focus")
 func _clic(b: String) -> void:

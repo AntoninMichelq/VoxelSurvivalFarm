@@ -9,6 +9,7 @@ var in_water := false ## nage ou flotte (pas de fond sous les pieds)
 var level := 1
 var forward := Vector3.ZERO ## direction du regard si connue
 var sheltered := false
+var sight := 1.0 ## ce que le temps qu'il fait autour de lui laisse voir (1 = clair)
 var ground := 0.0
 var hunters := 0 ## creatures terrestres en chasse
 var biters := 0 ## creatures engagees au corps a corps

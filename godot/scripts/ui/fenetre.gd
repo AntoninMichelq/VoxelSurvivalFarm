@@ -249,28 +249,30 @@ func _placer() -> void:
 			_tabs.position = Vector2(r.position.x - _tabs.size.x - 14, r.position.y + 54)
 		"droite":
 			_tabs.position = Vector2(r.end.x + 6, r.position.y + 54)
+func _planche(t: String, f: Callable, p: Vector2) -> Button: ## petit bouton de bois, sous les panneaux
+	var b := W.btn(t, f, "", "Onglet")
+	b.focus_mode = FOCUS_NONE
+	b.add_theme_font_size_override("font_size", 19)
+	for e in ["normal", "hover", "pressed", "hover_pressed"]:
+		var st: StyleBox = theme.get_stylebox(e, "Onglet").duplicate()
+		st.genre = "onglet"
+		st.etat = {"normal": 0, "hover": 1}.get(e, 2)
+		st.content_margin_top = 4
+		st.content_margin_bottom = 0
+		b.add_theme_stylebox_override(e, st)
+	poser(b, Rect2(p, Vector2(Peau.A().larg(t, 19) + 30, 30)))
+	b.clip_text = true
+	return b
 func _onglets() -> void:
 	if plein_cadre: # petites planches dans un coin libre
 		var x := coin_onglets.x
 		for o in ONGLETS:
 			var t: String = {"inventaire": "Sac", "competences": "Arbre"}.get(o[0], o[1])
-			var b := W.btn(t, func(): if o[0] != nom and hud: hud.ouvrir(o[0]), "", "Onglet")
+			var b := _planche(t, func(): if o[0] != nom and hud: hud.ouvrir(o[0]), Vector2(x, coin_onglets.y))
 			b.toggle_mode = true
 			b.button_pressed = o[0] == nom
-			b.focus_mode = FOCUS_NONE
-			b.add_theme_font_size_override("font_size", 19)
-			for e in ["normal", "hover", "pressed", "hover_pressed"]:
-				var st: StyleBox = theme.get_stylebox(e, "Onglet").duplicate()
-				st.genre = "onglet"
-				st.etat = {"normal": 0, "hover": 1}.get(e, 2)
-				st.content_margin_top = 4
-				st.content_margin_bottom = 0
-				b.add_theme_stylebox_override(e, st)
-			var w: float = Peau.A().larg(t, 19) + 30
 			b.pressed.connect(func(): b.button_pressed = o[0] == nom)
-			poser(b, Rect2(x, coin_onglets.y, w, 30))
-			b.clip_text = true
-			x += w + 8
+			x += b.size.x + 8
 		return
 	var haut: bool = Peau.s.onglets == "haut"
 	_tabs = W.hb(8) if haut else W.vb(10)
@@ -297,6 +299,24 @@ func fermer() -> void:
 func premier_focus(c: Control) -> void:
 	if is_instance_valid(c):
 		c.grab_focus.call_deferred()
+## Ancienne interface au clavier seul : la premiere fleche (ou Entree) prend le focus. Le Sobre a ses propres regles.
+func _unhandled_input(e: InputEvent) -> void:
+	if Peau.s.id == "sobre" or not e.is_pressed() or get_viewport().gui_get_focus_owner() != null:
+		return
+	for a in ["ui_left", "ui_right", "ui_up", "ui_down", "ui_accept"]:
+		if e.is_action_pressed(a):
+			var c := premier_choix()
+			if c:
+				c.grab_focus()
+				get_viewport().set_input_as_handled()
+			return
+func premier_choix() -> Control: ## ou commence le clavier
+	if _cases:
+		return _cases[0]
+	for c: Control in corps.find_children("*", "Control", true, false):
+		if c.focus_mode == FOCUS_ALL and c.is_visible_in_tree() and not (tete and tete.is_ancestor_of(c)) and not (c is BaseButton and c.disabled):
+			return c
+	return null
 
 # --- info-bulle
 func bulle(de: Control, l: Array) -> void:
@@ -393,7 +413,10 @@ func rapide(c: Control) -> void: ## Maj-clic : equiper, ou passer du sac a la ba
 			return
 func diviser(c: Control) -> void:
 	if c.src == "inv" and c.ref is int and not Game.player.inv.split(c.ref):
-		utiliser_droit(c)
+		if c.contenu() != null and c.contenu().n > 1: # sac plein : on voulait diviser, pas manger
+			Sfx.play("clic", -8, .7)
+		else:
+			utiliser_droit(c)
 func utiliser_droit(c: Control) -> void:
 	var s = c.contenu()
 	if s != null and Data.items[s.id].k in ["food", "drink", "heal", "armor"]:

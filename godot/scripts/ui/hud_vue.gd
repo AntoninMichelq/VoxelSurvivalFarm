@@ -72,7 +72,7 @@ func _ready() -> void:
 	_bous = _pose(Vector2(180, 180) if Peau.s.bous[4] == "cadran" else Vector2(560, 70), _d_boussole)
 	_heure = _pose(Vector2(hz[0], hz[1]), _d_heure)
 	_but = _pose(Vector2(236, 196) if Peau.s.hot[4] == "arc" else Vector2(310, 116), _d_but)
-	_bonus = _pose(Vector2(300, 44), _d_bonus)
+	_bonus = _pose(Vector2(480, 44), _d_bonus) # cinq repas et potions à la fois
 	_annonce = _pose(Vector2(900, 130), _d_annonce)
 	_alerte = _pose(P.alerte_taille(), _d_alerte)
 	_equipe = _pose(Vector2(200, 34 * 8) if not _arch else Vector2(400, 110), _d_equipe)
@@ -88,7 +88,7 @@ func _ready() -> void:
 	_msgs = W.vb(3)
 	_msgs.mouse_filter = MOUSE_FILTER_IGNORE
 	_disc.add_child(_msgs)
-	_saisie = W.champ("", "Écris un message, Entrée pour envoyer", Callable(), 420)
+	_saisie = W.champ("", "Ton message, puis Entrée", Callable(), 420)
 	_saisie.max_length = 200
 	_saisie.visible = false
 	_saisie.text_submitted.connect(func(t): Net.say(t); fermer_saisie())
@@ -136,11 +136,13 @@ func _placer() -> void:
 		_niv.position = _hot.position + Vector2(0, -74)
 		_notif.size = Vector2(380, 260)
 		_ancre(_notif, Peau.s.notif)
-		_disc.size = Vector2(430, 220)
+		_notif.position.y = minf(_notif.position.y, _niv.position.y - 24 - _notif.size.y) # au-dessus des points a depenser
+		_saisie.custom_minimum_size.x = minf(420, size.x * .5 - 250) # ecran etroit : l'invite du milieu garde sa place
+		_disc.size = Vector2(minf(430, size.x * .5 - 240), 220)
 		_disc.position = Vector2(26, size.y - 190 - _disc.size.y)
 		_joueurs.position = Vector2(size.x * .5 - 130, 150)
 		_annonce.position = Vector2(size.x * .5 - 450, size.y * .14)
-		_bonus.position = Vector2(size.x * .5 - 150, size.y - 66)
+		_bonus.position = Vector2(size.x * .5 - 240, size.y - 66)
 		_equipe.position = Vector2(size.x - _equipe.size.x, 0)
 		_vit.scale = Vector2.ONE
 		if _hot.position.x < 330: # grande interface sur petit ecran : les jauges se serrent
@@ -166,9 +168,9 @@ func _placer() -> void:
 	_joueurs.position = Vector2(size.x * .5 - 130, 150)
 	_annonce.position = Vector2(size.x * .5 - 450, size.y * .24)
 	if Peau.s.hot[4] == "h": # au-dessus de la barre rapide, et du niveau quand il la surmonte
-		_bonus.position = Vector2(_hot.position.x + _hot.size.x * .5 - 150, (_niv.position.y - (62 if Peau.s.id in ["archipel", "balise"] else 48)) if Peau.s.niv == [] and _niv.position.y < _hot.position.y else _hot.position.y - 62)
+		_bonus.position = Vector2(_hot.position.x + _hot.size.x * .5 - 240, (_niv.position.y - (62 if Peau.s.id in ["archipel", "balise"] else 48)) if Peau.s.niv == [] and _niv.position.y < _hot.position.y else _hot.position.y - 62)
 	else:
-		_bonus.position = Vector2(size.x * .5 - 150, size.y - 118)
+		_bonus.position = Vector2(size.x * .5 - 240, size.y - 118)
 	_equipe.position = Vector2(18, maxf(_but.position.y + 128 if _but.position.y < size.y * .4 and _but.position.x < 200 else size.y * .3, _vit.position.y + _vit.size.y + 10 if Peau.s.vit[1] == 0 else 0.0))
 func _serrer(c: Control, a: Array, marge: float) -> void: ## reduit un bloc du bas s'il toucherait la barre rapide
 	c.scale = Vector2.ONE
@@ -350,7 +352,8 @@ func _d_heure(c: Control) -> void:
 		return
 	var d := _etat()
 	var ex: float = p.exposure if p.get("exposure") != null else 0.0
-	d.merge({"h": W.heure(Game.time), "t": Game.time, "jour": Game.day, "biome": _biome.get("n", "") if _biome else "", "temp": roundi(_temp), "meteo": Game.weather if METEO.has(Game.weather) else "clair", "meteo_n": METEO.get(Game.weather, "Clair"), "nuit": Game.is_night(), "etat": "" if absf(ex) < .3 else "tu gèles" if ex < 0 else "tu as trop chaud"}, true)
+	var meteo: String = Game.world.local_weather(p.global_position) if Game.world else Game.weather
+	d.merge({"h": W.heure(Game.time), "t": Game.time, "jour": Game.day, "biome": _biome.get("n", "") if _biome else "", "temp": roundi(_temp), "meteo": meteo if METEO.has(meteo) else "clair", "meteo_n": METEO.get(meteo, "Clair"), "nuit": Game.is_night(), "etat": "" if absf(ex) < .3 else "tu gèles" if ex < 0 else "tu as trop chaud"}, true)
 	if _arch:
 		A.heure_(c.get_canvas_item(), d, _lieu_a)
 		return
@@ -392,7 +395,7 @@ func _tetes(ci: RID, w: float) -> void:
 		elif v < .97:
 			A.jauge_plate(ci, Rect2(x if t else x - 4, 66, 42, 10), v, Color("#ff5b45") if v < .4 else Color("#7cc930"))
 		if _noms_t > 0 or not Settings.v.discret or _saisie.visible:
-			A.ecrit(ci, Vector2(x + 20, 80), String(Net.players[id].nom).left(8), 16, Color(1, 1, 1, minf(1, _noms_t) if _noms_t > 0 else 1.0), 1, true, true)
+			A.ecrit(ci, Vector2(x + 20, 80 if j % 2 == 1 else 98), A.court(Net.players[id].nom, 17, 86), 17, Color(1, 1, 1, minf(1, _noms_t) if _noms_t > 0 else 1.0), 1, true, true) # sur deux rangs, un nom sur deux
 		j += 1
 		x -= 46
 func _arc(o: Vector2, q: float) -> PackedVector2Array:
@@ -400,17 +403,6 @@ func _arc(o: Vector2, q: float) -> PackedVector2Array:
 	for j in 19:
 		p.append(o + Vector2.from_angle(PI + PI * j / 18.0) * q)
 	return p
-func _couper(t: String, z: float, w: float) -> PackedStringArray:
-	var l := PackedStringArray()
-	var c := ""
-	for m in t.split(" "):
-		if c != "" and Peau.largeur(c + " " + m, z) > w:
-			l.append(c)
-			c = m
-		else:
-			c = (c + " " + m).strip_edges()
-	l.append(c)
-	return l
 func _d_but(c: Control) -> void:
 	var p := Game.player
 	if p == null:
@@ -421,7 +413,7 @@ func _d_but(c: Control) -> void:
 	var ci := c.get_canvas_item()
 	var n: int = p.quest_progress()
 	if _arch:
-		var la := _couper(q.txt, 17, 300)
+		var la := W.couper(q.txt, 22, 252, A)
 		Peau.icone(ci, "drapeau", Rect2(28, 6, 22, 22), Peau.A().JAUNE, .8)
 		for i in la.size():
 			A.ecrit(ci, Vector2(58, 6 + i * 23), la[i], 22, Color.WHITE, 0, true, true)
@@ -433,7 +425,7 @@ func _d_but(c: Control) -> void:
 		return
 	var ha := Peau.col("accent") if Peau.s.id not in ["cyanotype", "lignes"] else Peau.col("hud")
 	if Peau.s.hot[4] == "arc": # au coeur du rondin
-		var lr := _couper(q.txt, 16, 178)
+		var lr := W.couper(q.txt, 16, 178)
 		var yr := 84.0 - lr.size() * 10
 		Peau.icone(ci, "drapeau", Rect2(105, yr - 44, 26, 26), ha)
 		for i in lr.size():
@@ -441,7 +433,7 @@ func _d_but(c: Control) -> void:
 		Peau.jauge(ci, Rect2(58, yr + lr.size() * 20, 120, 9), n / float(q.n), Peau.col("barre"))
 		Peau.texte(ci, Vector2(118, yr + lr.size() * 20 + 32), "%d / %d" % [n, int(q.n)], 20, Peau.col("hud"), 1, true)
 		return
-	var l := _couper(q.txt, 17, 212)
+	var l := W.couper(q.txt, 17, 212)
 	var h := 52.0 + l.size() * 21
 	var y0 := c.size.y - h - 4 if Peau.s.but[1] == 1 else 0.0
 	Peau.boite(ci, Rect2(4, y0 + 4, 302, h), "hud")
@@ -456,7 +448,7 @@ func _d_bonus(c: Control) -> void:
 	if p == null or p.buffs.is_empty():
 		return
 	var ci := c.get_canvas_item()
-	var x: float = 150.0 - p.buffs.size() * 48.0
+	var x: float = 240.0 - p.buffs.size() * 48.0
 	for b in p.buffs:
 		var e: Array = W.BONUS.get(b, [b, "plus"])
 		if _arch:
@@ -663,7 +655,7 @@ func _aide_sobre(ci: RID, o: Vector2, p: Node) -> void:
 	var l := []
 	for li in String(p.prompt).split("\n"):
 		if li.strip_edges() != "":
-			l.append(li.strip_edges())
+			l.append(li.strip_edges().replace(" — ", ", ").replace(" · ", ", "))
 	var i: Dictionary = p.target_info
 	if i.get("kind", "") != "culture":
 		var y := o.y + 58
@@ -683,7 +675,7 @@ func _aide_sobre(ci: RID, o: Vector2, p: Node) -> void:
 	if c != "":
 		var j: int = int(Data.crops[c].days)
 		A.objet(ci, c if ResourceLoader.exists("res://icons/%s.png" % c) else "graine_" + c, Rect2(q, Vector2(40, 40)))
-		t = "Flétri" if pl.get("x", false) else "À point" if pl.g >= 1.0 else "%d / %d jours" % [int(pl.g * j), j]
+		t = Game.structures.ferme.accord(c, "Flétri") if pl.get("x", false) else "À point" if pl.g >= 1.0 else "%d / %d jours" % [int(pl.g * j), j]
 	else:
 		Peau.icone(ci, "pousse", Rect2(q + Vector2(6, 6), Vector2(28, 28)), Color("#b4f060"), .8)
 		t = "Parcelle prête" if pl.get("w", 0.0) > 0 else "Parcelle sèche"
@@ -794,7 +786,7 @@ func _cible(ci: RID) -> void:
 	Peau.texte(ci, Vector2(x, y + 14), i.name, 23 if cr else 18, Color.WHITE, 1, cr, 7)
 	Peau.jauge(ci, Rect2(x - w * .5, y + 23, w, 13 if cr else 9), i.hp / maxf(1, i.max), Peau.col("vie") if cr else Peau.col("bien"))
 	if cr:
-		Peau.texte(ci, Vector2(x, y + 53), "%d/%d" % [maxi(0, ceili(i.hp)), int(i.max)], 15, Color.WHITE, 1, false, 6)
+		Peau.texte(ci, Vector2(x, y + 53), "%d/%d" % [maxi(0, ceili(i.hp)), int(i.max)], 17, Color.WHITE, 1, false, 6)
 ## Texte d'aide : les [Touche] deviennent de vraies touches dessinees.
 func _aide(ci: RID, o: Vector2, t: String) -> void:
 	for li in t.split("\n"):
@@ -843,15 +835,21 @@ func _pecher(ci: RID, o: Vector2) -> void:
 			Peau.jauge(ci, Rect2(r.position.x, y + 34, w, 11), _peche.progress, Peau.col("accent"))
 func _d_joueurs(c: Control) -> void:
 	var ci := c.get_canvas_item()
-	var y := 34.0
-	Peau.boite(ci, Rect2(0, 0, 260, 46 + Net.players.size() * 25), "hud")
-	Peau.texte(ci, Vector2(130, y - 4), "Joueurs : %d/%d" % [Net.players.size(), Net.MAX], 20, Peau.col("accent"), 1, true)
+	var y := 50.0
+	var o := c.size.x * .5
+	var l := {}
+	var w := 260.0
 	for id in Net.players:
+		l[id] = String(Net.players[id].nom) + (" (hôte)" if id == 1 else "")
+		w = maxf(w, Peau.largeur(l[id], 17) + 84)
+	Peau.boite(ci, Rect2(o - w * .5, 0, w, 72 + l.size() * 25), "hud")
+	Peau.texte(ci, Vector2(o, y - 4), "Joueurs : %d/%d" % [l.size(), Net.MAX], 20, Peau.col("accent"), 1, true)
+	for id in l:
 		y += 25
-		Peau.icone(ci, "groupe", Rect2(18, y - 15, 18, 18), Peau.col("hud"))
-		Peau.texte(ci, Vector2(44, y), Net.players[id].nom + (" (hôte)" if id == 1 else ""), 17, Peau.col("hud"))
+		Peau.icone(ci, "groupe", Rect2(o - w * .5 + 28, y - 15, 18, 18), Peau.col("hud"))
+		Peau.texte(ci, Vector2(o - w * .5 + 54, y), l[id], 17, Peau.col("hud"))
 func _d_annonce(c: Control) -> void:
-	if _ann_t <= 0:
+	if _ann_t <= 0 or _joueurs.visible:
 		return
 	var ci := c.get_canvas_item()
 	var a := clampf(minf((4.2 - _ann_t) * 3, _ann_t * 1.6), 0, 1)
@@ -889,7 +887,7 @@ func _evenement(n: String, d: Dictionary) -> void:
 		"kill":
 			_alertes.erase(d.get("id", -1))
 			if Data.creatures.has(d.get("kind", "")) and int(d.get("tier", 0)) > 0:
-				_toast("%s abattu%s" % [Data.creatures[d.kind].n, " (alpha !)" if d.get("alpha", false) else ""], "bien")
+				_toast("%s abattu%s%s" % [Data.creatures[d.kind].n, "e" if Data.creatures[d.kind].get("f", false) else "", " (alpha !)" if d.get("alpha", false) else ""], "bien")
 		"collect":
 			_ramasse(d.get("id", ""), int(d.get("n", 1)))
 func _blesse(_d: float, de: Vector3) -> void:
@@ -913,7 +911,7 @@ func _ligne(t: String, ic: String, objet := "", c := "hud") -> Control:
 		_notif.remove_child(v)
 		v.queue_free()
 	if _arch: # sans cadre : l'objet et son nom, au ras du bord droit
-		var ll := _couper(t, 20, 340) if objet == "" else PackedStringArray([t])
+		var ll := W.couper(t, 22, 340, A) if objet == "" else PackedStringArray([t])
 		var lh := 8 + ll.size() * 24.0
 		var la := W.toile(Vector2(380, maxf(34, lh)), func(x: Control):
 			var ci := x.get_canvas_item(); var tx := ll if objet == "" else PackedStringArray([str(x.get_meta("t"))])
@@ -925,7 +923,7 @@ func _ligne(t: String, ic: String, objet := "", c := "hud") -> Control:
 		la.modulate.a = 0
 		_notif.add_child(la)
 		return la
-	var li := _couper(t, 17, 300) if objet == "" else PackedStringArray([t])
+	var li := W.couper(t, 17, 300) if objet == "" else PackedStringArray([t])
 	var h := 20 + li.size() * 21.0
 	var l := W.toile(Vector2(380, h), func(x: Control):
 		var ci := x.get_canvas_item(); var tx := li if objet == "" else PackedStringArray([str(x.get_meta("t"))]); var w := 0.0; for e in tx: w = maxf(w, Peau.largeur(e, 17))
@@ -966,7 +964,7 @@ func _message(de: String, t: String) -> void:
 	l.add_theme_color_override("font_color", Color.WHITE)
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, .8))
 	l.add_theme_constant_override("outline_size", 6)
-	l.custom_minimum_size.x = 420
+	l.custom_minimum_size.x = minf(420, size.x * .5 - 250)
 	_msgs.add_child(l)
 	Sfx.play("clic", -12, 1.3)
 	var tw := l.create_tween()

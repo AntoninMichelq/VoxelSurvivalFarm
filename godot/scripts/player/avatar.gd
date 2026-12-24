@@ -8,7 +8,7 @@ const TINTS := {"cuir": ["#7a4d2b", "#4e2f1a"], "os": ["#d8cfb4", "#8f8468"], "e
 var local := false; var peer := 0; var nom := ""
 var rig: Node3D; var held := "?"; var dead := false; var alpha_stealth := 1.0
 var state := "repos"; var speed := 0.0; var yaw := 0.0; var pitch := 0.0; var pos := Vector3.ZERO
-var level := 1; var _snap: Array = []; var _label: Label3D; var _item: MeshInstance3D; var _light: OmniLight3D; var _flame: CPUParticles3D
+var level := 1; var entendu := 0.0; var _snap: Array = []; var _label: Label3D; var _item: MeshInstance3D; var _light: OmniLight3D; var _flame: CPUParticles3D
 var _worn := {}; var _eq: Array = ["", "", "", ""]; var _shadow := false; var _seq := -1; var _step := 0.0; var _dead_shown := false; var _hold: Node3D
 func _ready() -> void:
 	_make()
@@ -101,6 +101,8 @@ func _anim(dt: float) -> void:
 	rig.position.y = lerpf(rig.position.y, (.38 if speed > .8 else .1) if state == "nage" else 0.0, minf(1, dt * 5))
 	var f := global_position + Vector3.UP * 1.6 + Basis.from_euler(Vector3(pitch, yaw, 0)) * Vector3.FORWARD * 6
 	rig.look = f if not dead else Vector3.ZERO
+	var feu: bool = held == "torche" and state != "plongee" ## l'eau eteint la torche
+	if feu != _flame.emitting: _flame.emitting = feu; _light.visible = feu and not local
 	if state == "assis" and Game.structures: ## le corps reste face a l'avant du siege, seule la tete tourne
 		var t: Transform3D = Game.structures.meubles.place(Net.me() if local else peer)
 		if t != Transform3D.IDENTITY: rotation.y = t.basis.get_euler().y
@@ -116,6 +118,7 @@ static func equip_of(inv: RefCounted) -> Array: return inv.EQUIP.map(func(e): re
 
 # --- avatar distant
 func push(t: float, d: Dictionary) -> void:
+	entendu = t
 	_snap.append([t, d.pos, d.yaw, d.pitch]); if _snap.size() > 8: _snap.pop_front()
 	if _snap.size() == 1: pos = d.pos; global_position = pos
 	state = d.state; speed = d.speed; dead = d.dead; alpha_stealth = d.stealth

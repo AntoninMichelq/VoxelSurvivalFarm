@@ -5,6 +5,7 @@ var m: Creatures; var _t := 2.0; var _turn := 0; var enabled := true; var _start
 const MAX_DINO := 30; const MAX_MINI := 14; const MAX_BIRD := 24; const MAX_FISH := 36 ## plafonds simultanes, tous joueurs confondus
 const ROLES := {"dino": [[0, 2], [1, 4], [2, 4], [3, 4], [4, 3], [5, 2]], "mer": [[0, 3], [1, 3], [2, 3], [3, 3], [4, 2], [5, 2]], "vol": [[0, 2], [1, 2], [2, 2], [3, 1], [4, 1], [5, 1]], "mini": [[0, 6]], "elevage": [[0, 9]], "oiseau": [[0, 5]], "poisson": [[0, 9]]} ## categorie -> [tier, nombre d'especes retenues par biome]
 var _pool := {} ## categorie -> tier -> especes
+var _last: Array[String] = [] ## dernieres troupes terrestres
 var _fauna := {} ## biome -> categorie -> [[espece, affinite], ...]
 func _init() -> void:
 	for k: String in Data.creatures:
@@ -29,7 +30,7 @@ func tick(dt: float) -> void:
 	var b: Dictionary = Game.world.biome_at(p.pos.x, p.pos.z); var danger := float(b.get("danger", 1))
 	var pow_ := power(p, danger); var diff: float = [.6, 1.0, 1.2, 1.45][m.difficulty]
 	var hours := Game.total_hours() - 7.0; var secs := hours / 24.0 * Game.DAY_SECONDS
-	var calm := secs < 150.0 and p.level <= 2; var early := secs < 360.0 and p.level <= 3
+	var calm := secs < 150.0; var early := secs < 360.0 and p.level <= 3 # le repit annonce vaut pour tous : les quatre premiers objectifs donnent deja le niveau 3
 	var want := clampf((8.0 + danger * 2.0 + minf(Game.day, 8) * .7) * (1.5 if m.night else 1.0) * diff, 4, 26) * share
 	if early: want = 5.0
 	match _turn / ids.size() % 8:
@@ -98,6 +99,7 @@ func pick(c: String, b: Dictionary, tmin: float, tmax: int, pw: float, sea := fa
 			w *= .1 + exp(-pow((t - pw * .75) / 1.25, 2.0))
 			if t == 5: w *= .45
 			if int(seen.get(k, 0)) >= (2 if t >= 4 else 6): w *= .08 # varie les especes
+			w *= pow(.4, _last.count(k)) # et ne ramene pas sans cesse la meme troupe a un joueur installe
 		elif int(seen.get(k, 0)) > 0: w *= .3
 		if hour != "" and (hour == "nuit") != m.night: w *= 0.0 if c == "oiseau" else .12
 		sum += w; opts.append([k, sum])
@@ -117,7 +119,7 @@ func _hidden(q: Vector3, hgt: float, least := 48.0) -> bool: ## personne ne doit
 	for p: CreaturePrey in m.prey.values():
 		var to := q + Vector3(0, hgt, 0) - p.pos; var l := to.length()
 		if l < least: return false
-		if l > 95.0: continue
+		if l > (95.0 if hgt < 3.0 else 160.0): continue # au loin, seules les grandes betes se remarquent
 		if p.forward != Vector3.ZERO and p.forward.dot(to / l) < .25: continue
 		if m.terrain_clear(p.pos + Vector3(0, 1.6, 0), q + Vector3(0, hgt, 0)): return false
 	return true
@@ -149,7 +151,10 @@ func _land(p: CreaturePrey, pw: float, early: bool, room: int) -> void:
 		var tmax := 0 if early else clampi(int(floor(pw + .75)), 0, 5); var y := q.y
 		var k := pick("dino", Game.world.biome_at(q.x, q.z), clampf(pw - 3.6, 0, 2), tmax, pw, false, func(d: Dictionary) -> bool: return (bool(d.get("swim", false)) if bank else d.get("embuscade", "") != "eau" or y < 4.0) and fits(d, y))
 		if k == "": continue
-		var h := float(Data.creatures[k].h); _group(k, q, mini(_size(k), room), 2.0 + h * 1.4, pw > 1.2); return
+		var h := float(Data.creatures[k].h)
+		if h >= 2.0 and not _hidden(q, h * 1.7): continue # h : taille au garrot, la tete depasse
+		_last.append(k); if _last.size() > 8: _last.pop_front()
+		_group(k, q, mini(_size(k), room), 2.0 + h * 1.4, pw > 1.2); return
 func _small(p: CreaturePrey, c: String, room: int) -> void: ## petites betes et dodos, plus pres du joueur
 	for i in 4:
 		var q := _ring(p, 34, 92); var bank := q.y < .4 and q.y > -1.0; var y := q.y

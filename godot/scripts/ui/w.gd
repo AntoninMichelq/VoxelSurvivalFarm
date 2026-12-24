@@ -43,6 +43,17 @@ static func para(t: String, z := 17.0, c := "encre", al := HORIZONTAL_ALIGNMENT_
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return l
+static func couper(t: String, z: float, w: float, arch: GDScript = null) -> PackedStringArray: ## lignes d'au plus w de large ; arch : texte d'enseigne de l'Archipel
+	var l := PackedStringArray()
+	var c := ""
+	for m in t.split(" "):
+		if c != "" and (arch.larg(c + " " + m, z) if arch else Peau.largeur(c + " " + m, z)) > w:
+			l.append(c)
+			c = m
+		else:
+			c = (c + " " + m).strip_edges()
+	l.append(c)
+	return l
 static func btn(t: String, f: Callable, ic := "", var_ := "", z := 18.0) -> Button:
 	var b := Button.new()
 	b.text = t
@@ -112,6 +123,14 @@ static func defile(c: Control) -> ScrollContainer:
 	m.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	s.add_child(m)
 	return plein(s)
+static func au_clavier(s: ScrollContainer) -> ScrollContainer: ## texte sans bouton : les fleches le font defiler
+	s.focus_mode = Control.FOCUS_ALL
+	s.gui_input.connect(func(e: InputEvent):
+		var y := s.scroll_vertical
+		s.scroll_vertical += 48 * (int(e.is_action_pressed("ui_down", true)) - int(e.is_action_pressed("ui_up", true)))
+		if s.scroll_vertical != y:
+			s.accept_event())
+	return s
 static func vider(c: Node) -> void:
 	for e in c.get_children():
 		c.remove_child(e)
@@ -139,12 +158,13 @@ static func nb(n: int) -> String: ## 12 400
 		s = s.left(-3)
 	return ("-" if n < 0 else "") + s + o
 static func dec(v: float, k := 1) -> String:
-	return (("%." + str(k) + "f") % v).trim_suffix("0").trim_suffix(".").replace(".", ",") if k > 0 else str(roundi(v))
+	return (("%." + str(k) + "f") % v).rstrip("0").trim_suffix(".").replace(".", ",") if k > 0 else str(roundi(v))
 static func pc(v: float) -> String:
 	return "%d %%" % roundi(v * 100)
 static func duree(s: float) -> String:
-	if s < 60:
+	if ceili(s) < 60:
 		return "%d s" % ceili(s)
+	s = ceilf(s)
 	if s < 3600:
 		return "%d min %02d" % [int(s / 60), int(s) % 60]
 	return "%d h %02d" % [int(s / 3600), int(s / 60) % 60]
@@ -168,7 +188,7 @@ static func infos(id: String, s: Variant = null) -> Array:
 	var it: Dictionary = Data.items.get(id, {})
 	if it.is_empty():
 		return [[id, 18, "encre"]]
-	var l := [[it.n, 22, "accent"], [NOMS_GENRES.get(it.k, ""), 15, "doux"]]
+	var l := [[it.n, 22, "accent"], [NOMS_GENRES.get(it.k, ""), 17, "doux"]]
 	var p := Game.player
 	match it.k:
 		"food", "heal":
@@ -182,15 +202,16 @@ static func infos(id: String, s: Variant = null) -> Array:
 			if e:
 				l.append(["   ".join(e), 17, "bien" if it.get("h", 0) >= 0 else "mal"])
 			if it.get("h", 0) < 0:
-				l.append(["À cuire avant de manger", 15, "mal"])
+				l.append(["À cuire avant de manger", 17, "mal"])
 			if it.has("buff"):
-				l.append(["%s pendant %s" % [BONUS.get(it.buff[0], [it.buff[0]])[0], duree(it.buff[1])], 17, "bien"])
+				l.append(["%s pendant %s" % [BONUS.get(it.buff[0], [it.buff[0]])[0], duree(it.buff[1]).trim_suffix(" 00")], 17, "bien"])
 		"tool":
 			var bow: bool = it.get("tool") == "bow"
-			l.append(["Dégâts %d   %s coups/s" % [int(it.dmg), dec(1.0 / float(it.spd))], 17, "encre"])
-			l.append([{"axe": "Abat les arbres", "pick": "Brise roches et filons", "spear": "Longue portée, garde l'ennemi à distance", "hoe": "Laboure la terre", "sword": "Rapide au corps à corps", "shovel": "Creuse et remblaie le sol", "can": "Arrose les cultures", "bow": "Tire des flèches", "rod": "Se lance dans l'eau", "torch": "Éclaire, mais se voit de loin la nuit"}.get(it.tool, ""), 15, "doux"])
+			var v := 1.0 / float(it.spd)
+			l.append(["Dégâts %d   %s coup%s/s" % [int(it.dmg), dec(v), "s" if v >= 2 else ""], 17, "encre"])
+			l.append([{"axe": "Abat les arbres", "pick": "Brise roches et filons", "spear": "Longue portée, garde l'ennemi à distance", "hoe": "Laboure la terre", "sword": "Rapide au corps à corps", "shovel": "Creuse et remblaie le sol", "can": "Arrose les cultures", "bow": "Tire des flèches", "rod": "Se lance dans l'eau", "torch": "Éclaire, mais se voit de loin la nuit"}.get(it.tool, ""), 17, "doux"])
 			if not bow and it.tool in ["axe", "pick"]:
-				l.append(["Niveau %d" % int(it.tier), 15, "doux"])
+				l.append(["Niveau %d" % int(it.tier), 17, "doux"])
 			if it.has("cap"):
 				l.append(["Eau : %d/%d" % [int(s.get("data", {}).get("eau", 0)) if s is Dictionary else 0, int(it.cap)], 17, "encre"])
 		"drink":
@@ -201,30 +222,30 @@ static func infos(id: String, s: Variant = null) -> Array:
 			if it.get("warm", 0):
 				l.append(["Chaleur %s" % (dec(it.warm * 100) + " %"), 17, "encre"])
 			if it.get("glide", false):
-				l.append(["Permet de planer : maintiens %s en l'air" % Settings.key_name("sauter"), 16, "bien"])
+				l.append(["Permet de planer : maintiens %s en l'air" % Settings.key_name("sauter"), 17, "bien"])
 			if it.has("breath"):
-				l.append(["Souffle multiplié par %d" % int(it.breath), 16, "bien"])
-			l.append(["Se porte : %s" % EMPLACEMENTS.get(it.slot, "").to_lower(), 15, "doux"])
+				l.append(["Souffle multiplié par %d" % int(it.breath), 17, "bien"])
+			l.append(["Se porte : %s" % EMPLACEMENTS.get(it.slot, "").to_lower(), 17, "doux"])
 		"seed":
 			var c: Dictionary = Data.crops.get(it.crop, {})
 			if c:
 				l.append(["Mûrit en %d jours, donne %d à %d" % [int(c.days), int(c.yield_[0]), int(c.yield_[1])], 17, "encre"])
-				l.append([{"tempere": "Aime les climats tempérés", "chaud": "Aime la chaleur", "froid": "Supporte le froid", "tout": "Pousse partout"}.get(c.clim, ""), 15, "doux"])
+				l.append([{"tempere": "Aime les climats tempérés", "chaud": "Aime la chaleur", "froid": "Supporte le froid", "tout": "Pousse partout"}.get(c.clim, ""), 17, "doux"])
 				if c.regrow:
-					l.append(["Repousse après la récolte", 15, "bien"])
+					l.append(["Repousse après la récolte", 17, "bien"])
 			if c and p and p.level < int(c.level):
-				l.append(["Niveau %d requis" % int(c.level), 15, "mal"])
+				l.append(["Niveau %d requis" % int(c.level), 17, "mal"])
 		"build":
 			var b: Dictionary = Data.builds.get(id, {})
 			if b:
 				l.append(["Solidité %d" % int(b.hp), 17, "encre"])
-				l.append([usage(b), 15, "doux"])
+				l.append([usage(b), 17, "doux"])
 		"ammo":
-			l.append(["Se tire à l'arc, à l'arbalète et à la baliste" if id == "fleche" else "Dégâts %+d" % int(it.get("dmg", 0)), 16, "encre"])
+			l.append(["Se tire à l'arc, à l'arbalète et à la baliste" if id == "fleche" else "Dégâts %+d" % int(it.get("dmg", 0)), 17, "encre"])
 	if s is Dictionary and s.has("dur"):
-		l.append(["Usure : %d/%d" % [ceili(s.dur), int(it.dur)], 16, "encre" if s.dur > it.dur * .25 else "mal"])
+		l.append(["Usure : %d/%d" % [ceili(s.dur), int(it.dur)], 17, "encre" if s.dur > it.dur * .25 else "mal"])
 	if int(it.get("v", 0)) > 0:
-		l.append(["Valeur : %d pièce%s" % [int(it.v), "s" if it.v > 1 else ""], 15, "doux"])
+		l.append(["Valeur : %d pièce%s" % [int(it.v), "s" if it.v > 1 else ""], 17, "doux"])
 	return l.filter(func(e): return e[0] != "")
 static func usage(b: Dictionary) -> String:
 	if b.get("station", "") == "feu":
@@ -280,11 +301,11 @@ static func info_recette(i: int) -> Array:
 	var l := infos(r.out)
 	var p := Game.player
 	if r.skill != "" and p and not p.known(r):
-		l.append(["Compétence requise : %s" % Data.skills[r.skill].n, 16, "mal"])
-	l.append([POSTES[r.st], 15, "doux"])
+		l.append(["Compétence requise : %s" % Data.skills[r.skill].n, 17, "mal"])
+	l.append([POSTES[r.st], 17, "doux"])
 	for m in r["in"]:
 		var h: int = p.inv.count(m) if p else 0
-		l.append(["%s  %d/%d" % [Data.item_name(m), h, int(r["in"][m])], 16, "encre" if h >= int(r["in"][m]) else "mal"])
+		l.append(["%s  %d/%d" % [Data.item_name(m), h, int(r["in"][m])], 17, "encre" if h >= int(r["in"][m]) else "mal"])
 	return l
 
 # ------------------------------------------------------------------ lignes de reglage
@@ -293,7 +314,7 @@ static func ligne(nom: String, c: Control, aide := "") -> Control:
 	var v := vb(0)
 	v.add_child(txt(nom, 18))
 	if aide != "":
-		v.add_child(para(aide, 14, "doux"))
+		v.add_child(para(aide, 17, "doux"))
 	h.add_child(plein(v, true, false))
 	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER

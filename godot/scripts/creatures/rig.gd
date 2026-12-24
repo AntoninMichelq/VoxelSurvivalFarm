@@ -17,6 +17,7 @@ class Leg:
 	var hip: Vector3; var foot: Vector3              # hanche (repere du corps) et appui au repos (repere du rig)
 	var la: float; var lb: float; var pa: float; var pb: float; var pc0 := 0.0; var side: float
 	var ank: Vector3                                 # cheville par rapport a l'appui
+	var toe := 0.0; var ux := 0.0; var f0: Vector3; var wide := false # longueur des doigts devant l'appui ; ecart lateral et place du pied vus de la hanche ; patte de reptile, ecartee du corps
 	var off := 0.0; var off_run := 0.0; var front := false; var x := 0
 	var ra := 0.0; var rb := 0.0; var rc := 0.0; var rz := 0.0; var down := true; var gy := 0.0
 
@@ -32,7 +33,7 @@ var kind := ""
 var model: Node3D
 
 var _plan := 0                            # 0 bipede, 1 quadrupede, 2 volant, 3 reptile marin, 4 poisson, 5 humain
-var _n := {}; var _legs: Array[Leg] = []; var _H := 1.0; var _hip := 1.0; var _dmax := .5; var _size := 1.0; var _reach := 1.0; var _hv := 0.0; var _drop := 0.0
+var _n := {}; var _legs: Array[Leg] = []; var _H := 1.0; var _hip := 1.0; var _dmax := .5; var _size := 1.0; var _reach := 1.0; var _hv := 0.0; var _drop := 0.0; var _belly := 0.0; var _hlen := 1.0; var _lift := 0.0; var _dos := false ## ventre au-dessus du sol, longueur cou-tete, redressement qui garde la tete hors du sol, meurt sur le dos
 var _body: Node3D; var _neck: Node3D; var _neck2: Node3D; var _head: Node3D; var _jaw: Node3D
 var _tail: Array[Node3D] = []; var _tr := PackedFloat32Array(); var _arm: Array[Node3D] = [null, null]; var _fore: Array[Node3D] = [null, null]
 var _wing: Array[Node3D] = [null, null]; var _wtip: Array[Node3D] = [null, null]; var _fin: Array[Node3D] = []
@@ -105,6 +106,10 @@ func setup(k: String) -> void:
 	for m in _mi:
 		var x := _rel(m) * m.get_aabb(); bb = x if first else bb.merge(x); first = false
 	_size = maxf(bb.size.z, bb.size.x if _plan != 2 else bb.size.z); _H = _hip if _plan < 2 or _plan == 5 else _size
+	_lift = 0.0; _hlen = _size * .3; _belly = _hip; _dos = false
+	if _plan < 2 and _body is MeshInstance3D:
+		var b := (_body as MeshInstance3D).get_aabb(); _belly = maxf(b.position.y + _b0.y, 0.0); _dos = _plan == 1 and _corps != "scorpion" and (_insect or b.size.x > b.size.y * (1.0 if _corps == "reptile" else 1.2))
+		if _head is MeshInstance3D: _hlen = maxf(absf(_head.position.z) + (_head as MeshInstance3D).get_aabb().size.z * .6, .05)
 	if k == "joueur": tint(Color(.20, .47, .44))
 	_animate(0.0)
 
@@ -118,6 +123,16 @@ func _rel(m: Node3D) -> Transform3D:
 	while p != self and p is Node3D: t = p.transform * t; p = p.get_parent()
 	return t
 
+## Milieu des bouts de pattes d'un insecte, dans le repere du tibia.
+static var _soles := {}
+func _sole(n: String, m: MeshInstance3D) -> Vector3:
+	var k := kind + n
+	if not _soles.has(k):
+		var b := m.get_aabb(); var o := Vector3.ZERO; var i := 0
+		if m.mesh and m.mesh.get_surface_count() > 0:
+			for v: Vector3 in m.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]: if v.y < b.position.y + b.size.y * .1 + .005: o += v; i += 1
+		_soles[k] = o / i if i > 0 else b.get_center()
+	return _soles[k]
 func _add_leg(a: String, b: String, c: String, off: float, off_run: float) -> void:
 	if not _n.has(a): return
 	var l := Leg.new(); l.a = _n[a]; l.b = _n[b]; l.c = _n.get(c); l.off = off; l.off_run = off_run; l.x = _legs.size()
@@ -130,8 +145,13 @@ func _add_leg(a: String, b: String, c: String, off: float, off_run: float) -> vo
 		if _plan == 1: an.z = knee.z + bx.position.z + bx.size.z * .56
 		if _plan == 5: an.z = knee.z
 		l.foot = an + _b0
+		if _plan == 1: # patte ecartee : la semelle n'est pas sous le genou
+			if _insect: var so := _sole(b, low); an.x = knee.x + so.x; an.z = knee.z + so.z
+			else: an.x += bx.get_center().x
+			l.foot.x = an.x; l.foot.z = an.z + _b0.z
 		if _plan == 1 or _plan == 5: l.foot.y = 0.0; an.y = -_b0.y
-	l.ank = an + _b0 - l.foot
+	l.ank = an + _b0 - l.foot; l.ux = an.x - l.hip.x; l.f0 = an - l.hip; l.wide = _plan == 1 and absf(l.ux) > .55 * absf(l.f0.y)
+	if l.c: l.toe = maxf(0.0, l.foot.z - (an.z + _b0.z + bx.position.z))
 	var va := knee - l.hip; var vb := an - knee
 	l.la = Vector2(va.y, va.z).length(); l.lb = Vector2(vb.y, vb.z).length(); l.pa = atan2(va.z, va.y); l.pb = atan2(vb.z, vb.y)
 	var d := an - l.hip; l.pc0 = 1.0 if wrapf(l.pa - atan2(d.z, d.y), -PI, PI) >= 0.0 else -1.0
@@ -260,7 +280,7 @@ func _animate(dt: float) -> void:
 	var env := smoothstep(0.0, .12, _at) * (1.0 - smoothstep(.75, 1.0, _at)) if _at < 1.0 else 0.0
 	_shk = sin(_t * 27.0) * env * float(_atype == "shake"); _scr = env * float(_atype == "scrape")
 	if _plan == 2 and not _dodo:
-		_wglide = _ap(_wglide, 1.0 if st in ["glide", "dive"] else 0.0, 3.0, dt); _wdive = _ap(_wdive, 1.0 if st == "dive" else 0.0, 4.0, dt)
+		var pique := st == "dive" and _corps == ""; _wglide = _ap(_wglide, 1.0 if st == "glide" or pique else 0.0, 3.0, dt); _wdive = _ap(_wdive, 1.0 if pique else 0.0, 4.0, dt) # un insecte ne replie pas ses ailes
 		_wfly = _ap(_wfly, 0.0 if st in ["idle", "walk", "run", "alert", "sleep", "eat", "crouch", "dead"] else 1.0, 6.0, dt)
 	if _at < 1.0:
 		_at = minf(1.0, _at + dt / _adur)
@@ -268,8 +288,8 @@ func _animate(dt: float) -> void:
 	if _dead >= 0.0: _dead += dt
 	_own = 1.0 - smoothstep(.02, .15, absf(global_rotation.x) + absf(global_rotation.z)) if _plan in [2, 3, 4] and is_inside_tree() else 1.0
 	_look(dt)
-	if _corps == "crabe" or _corps == "recule": # le crabe court de cote, le calmar file a reculons
-		_side = _ap(_side, (PI if _corps == "recule" else (1.45 if _seed > 50.0 else -1.45)) * _move * float(_at >= 1.0 and _dead < 0.0), 6.0, dt); model.rotation.y = _side; move_dir = Vector2(sin(_side), -cos(_side))
+	if _corps == "crabe" or _corps == "recule": # le crabe court de cote ; le calmar file manteau en tete, et se retourne pour regarder ou saisir
+		var file := _move * float(_at >= 1.0); _side = _ap(_side, (PI * (1.0 - file) if _corps == "recule" else (1.45 if _seed > 50.0 else -1.45) * file) * float(_dead < 0.0), 6.0, dt); model.rotation.y = _side; move_dir = Vector2(sin(_side), -cos(_side))
 	match _plan:
 		0: _biped(dt)
 		1: if _corps == "serpent": _snake(dt)
@@ -325,9 +345,17 @@ func _advance(dt: float) -> PackedFloat32Array:
 	if _plan == 2: stride = minf(stride, 2.2 * _hip)
 	var duty := lerpf(.64, .42, _run); var d := stride * duty * .5
 	if _insect: # petits pas presses, jamais de galop
-		stride = maxf(3.2 * _dmax, g / 6.5); if g > .05: _ph = fposmod(_ph + dt * g / stride, 1.0)
-		return PackedFloat32Array([minf(stride * .26, _dmax) * clampf(_v / maxf(g, .01), 0.0, 1.0), .52, _hip * .22 * clampf(g * 3.0, 0.0, 1.0)])
-	if d > _dmax: d = _dmax; duty = maxf(2.0 * d / stride, .22)
+		var w := 1e9
+		for l in _legs:
+			w = minf(w, absf(l.f0.x))
+			if _corps == "crabe": # de cote, le pas est borne par l'allonge de la patte
+				var k := Vector2(l.b.position.x, l.b.position.y); var e := k.length() + (Vector2(l.f0.x, l.f0.y) - k).length(); w = minf(w, maxf(sqrt(maxf(e * e * .99 - l.f0.y * l.f0.y, 0.0)) - absf(l.f0.x), absf(l.f0.x) * .24) / .36)
+		var m1 := .36 * w; stride = maxf(clampf(g / 3.0, m1, m1 * 3.85), g / 13.0)
+		if g > .05: _ph = fposmod(_ph + dt * g / stride, 1.0)
+		return PackedFloat32Array([minf(stride * .26, m1 * 1.2) * clampf(_v / maxf(g, .01), 0.0, 1.0), .52, _hip * .22 * clampf(g * 3.0, 0.0, 1.0)])
+	stride = minf(stride, _dmax * 9.0) # foulee au plus longue que ce que la patte peut suivre : au-dela le pied glisserait
+	d = stride * duty * .5
+	if d > _dmax: d = _dmax; duty = 2.0 * d / stride
 	if g > .05: _ph = fposmod(_ph + dt * g / stride * (1.0 if speed >= 0.0 else -1.0), 1.0)
 	d *= clampf(_v / maxf(g, .01), 0.0, 1.0)
 	_drop = clampf(_hv - sqrt(maxf(_reach * _reach - d * d, .01 * _hv * _hv)), 0.0, .16 * _hv) if _plan != 0 else 0.0
@@ -347,39 +375,63 @@ func _place(gait: PackedFloat32Array, extra_y := 0.0, front_lift := 0.0, spread 
 		else:
 			l.down = false
 			var u := (p - duty) / (1.0 - duty); s = lerpf(-d, d, u * u * (3.0 - 2.0 * u)); h = sin(PI * pow(u, .8)) * lift; fp = (-.75 * (1.0 - smoothstep(0.0, .75, u)) + .22 * sin(PI * smoothstep(.5, 1.0, u))) * lift / (_hip * .2)
-		var t := l.foot + Vector3(move_dir.x * s + l.side * spread * _hip, h + extra_y, move_dir.y * s)
+		var t := l.foot + Vector3(move_dir.x * s + l.side * spread * _hip, h + extra_y + l.toe * sin(maxf(-fp, 0.0)) * .9, move_dir.y * s) # le talon se leve sur la pointe des doigts
+		if _plan == 0: t.z -= .24 * _hip * _wsleep; fp += .42 * _wsleep # couche : pieds ramenes devant, sous le ventre
 		if l.front: t.y += front_lift * _hip; t.z -= front_lift * _hip * .3
 		if gt != Transform3D.IDENTITY:
 			var w := gt * Vector3(t.x, 0, t.z); l.gy = lerpf(l.gy, clampf(float(ground.call(w.x, w.z)) - gt.origin.y, -.35 * _hip, .35 * _hip), .35); t.y += l.gy
 		_ik(l, inv, t, fp, bp)
 
-## Pattes d'insecte : rigides, elles balaient a plat, se levent et s'ecartent quand le corps se tapit.
-func _sweep(gait: PackedFloat32Array, low: float) -> void:
-	var amp := .34 * gait[0] / maxf(_dmax, .001); var up := .30 * gait[2] / maxf(_hip * .22, .001)
+## Pattes d'insecte : la hanche pivote a plat vers l'appui, cuisse et tibia se plient dans ce plan pour en garder la distance et la hauteur.
+func _sweep(gait: PackedFloat32Array) -> void:
+	var inv := _body.transform.affine_inverse()
 	for l in _legs:
-		var p := fposmod(_ph + l.off, 1.0); var s := 0.0; var h := 0.0
-		if p < gait[1]: s = lerpf(1.0, -1.0, p / gait[1])
+		var p := fposmod(_ph + l.off, 1.0); var s := 0.0; var h := 0.0; l.down = p < gait[1]
+		if l.down: s = lerpf(1.0, -1.0, p / gait[1])
 		else: var u := (p - gait[1]) / (1.0 - gait[1]); s = lerpf(-1.0, 1.0, u * u * (3.0 - 2.0 * u)); h = sin(PI * u)
-		l.ra = 0.0; l.rb = 0.0; l.rz = l.side * (h * up + low * .9) + move_dir.x * s * amp * .8
-		l.a.rotation = Vector3(0, l.side * -move_dir.y * s * amp, l.rz); l.b.rotation.x = 0.0
+		var q := inv * (l.foot + Vector3(move_dir.x * s * gait[0] - l.f0.x * absf(move_dir.x) * .14, h * gait[2], move_dir.y * s * gait[0])) - l.hip; var kx := l.b.position.x * l.side; var ky := l.b.position.y; var fx := l.f0.x * l.side; var fy := l.f0.y; var fz := l.f0.z; var tx := q.x * l.side
+		var x := sqrt(maxf(tx * tx + q.z * q.z - fz * fz, .0001)); var la := Vector2(kx, ky).length(); var lb := Vector2(fx - kx, fy - ky).length()
+		var ph := atan2(q.y, x); var D := clampf(Vector2(x, q.y).length(), absf(la - lb) + .002, (la + lb) * .999); var a0 := atan2(ky, kx)
+		var a := ph + signf(a0 - atan2(fy, fx)) * acos(clampf((la * la + D * D - lb * lb) / (2.0 * la * D), -1.0, 1.0)); var c := atan2(D * sin(ph) - la * sin(a), D * cos(ph) - la * cos(a)) - atan2(fy - ky, fx - kx)
+		l.ra = 0.0; l.rb = 0.0; l.rz = l.side * wrapf(a - a0, -PI, PI); l.a.rotation = Vector3(0, l.side * wrapf(atan2(fz, x) - atan2(q.z, tx), -PI, PI), l.rz); l.b.rotation = Vector3(0, 0, l.side * wrapf(c, -PI, PI) - l.rz)
 func _ik(l: Leg, inv: Transform3D, t: Vector3, fp: float, bp: float) -> void:
 	# pied : tourne autour de l'appui (levee du talon), la cheville est la cible des deux os
 	var an := l.ank
 	if l.c and fp != 0.0: var c := cos(fp); var s := sin(fp); an = Vector3(an.x, an.y * c - an.z * s, an.y * s + an.z * c)
-	var q := inv * (t + an) - l.hip; var dz := q.x - (l.b.position.x + (l.c.position.x if l.c else 0.0))
-	var dy := q.y; var dd := sqrt(dy * dy + q.z * q.z); var L := clampf(dd, absf(l.la - l.lb) * 1.02 + .001, (l.la + l.lb) * .9985)
+	var q := inv * (t + an) - l.hip
+	if l.wide: # cuisse a l'horizontale : elle pivote a plat pour avancer, se leve de cote pour la hauteur
+		var side := signf(l.f0.x); var A := Vector2(l.f0.x, l.f0.y).length(); var u := asin(clampf(q.y / A, -1.0, 1.0)); var phi := atan2(l.f0.y, l.f0.x)
+		l.rz = wrapf((u if side > 0.0 else -PI - u) - phi, -PI, PI); var x := A * cos(l.rz + phi); var B := Vector2(x, l.f0.z).length(); var v := asin(clampf(q.z / B, -.8, .8)); var psi := atan2(l.f0.z, x)
+		l.ra = 0.0; l.rb = 0.0; l.a.rotation = Vector3(0, wrapf(psi - v if x > 0.0 else psi - PI + v, -PI, PI), l.rz); l.b.rotation.x = 0.0; return
+	var dy := -sqrt(maxf(q.x * q.x + q.y * q.y - l.ux * l.ux, .0001)) # ecart lateral rendu par le roulis de la hanche, sans changer la hauteur du pied
+	var dd := sqrt(dy * dy + q.z * q.z); var L := clampf(dd, absf(l.la - l.lb) * 1.02 + .001, (l.la + l.lb) * .9985)
 	var ph := atan2(q.z, dy); var al := acos(clampf((l.la * l.la + L * L - l.lb * l.lb) / (2.0 * l.la * L), -1.0, 1.0))
 	var a := ph + l.pc0 * al; var ky := l.la * cos(a); var kz := l.la * sin(a); var b := atan2(L * sin(ph) - kz, L * cos(ph) - ky)
-	l.ra = wrapf(a - l.pa, -PI, PI); var wb := wrapf(b - l.pb, -PI, PI); l.rb = wrapf(wb - l.ra, -PI, PI); l.rz = clampf(atan2(dz, -minf(dy, -.05)), -.5, .5); l.rc = fp - bp - wb
+	l.ra = wrapf(a - l.pa, -PI, PI); var wb := wrapf(b - l.pb, -PI, PI); l.rb = wrapf(wb - l.ra, -PI, PI); l.rz = clampf(wrapf(atan2(q.y, q.x) - atan2(dy, l.ux), -PI, PI), -.5, .5); l.rc = fp - bp - wb
 	l.a.rotation = Vector3(l.ra, 0, l.rz); l.b.rotation.x = l.rb
 	if l.c: l.c.rotation.x = l.rc
 
-func _limp(dt: float, a: float, b: float, c: float) -> void:
+func _limp(dt: float, a: float, b: float, c: float, z := 0.0) -> void:
 	for l in _legs:
 		var j := .18 * sin(l.x * 2.1 + _seed); var w := sin(_t * 9.0 + l.x) * .12 * maxf(0.0, 1.0 - _dead * .8) if _dead >= 0.0 else 0.0
-		l.ra = _ap(l.ra, a + j + w, 5.0, dt); l.rb = _ap(l.rb, b - j, 5.0, dt); l.rc = _ap(l.rc, c, 5.0, dt); l.rz = _ap(l.rz, 0.0, 5.0, dt)
-		l.a.rotation = Vector3(l.ra, 0, l.rz); l.b.rotation.x = l.rb
+		l.ra = _ap(l.ra, a + j + w, 5.0, dt); l.rb = _ap(l.rb, b - j, 5.0, dt); l.rc = _ap(l.rc, c, 5.0, dt); l.rz = _ap(l.rz, -l.side * z, 5.0, dt)
+		l.a.rotation = Vector3(l.ra, 0, l.rz); l.b.rotation = Vector3(l.rb, 0, lerpf(l.b.rotation.z, 0.0, 1.0 - exp(-5.0 * dt)))
 		if l.c: l.c.rotation.x = l.rc
+
+## Point le plus bas d'une piece, dans le repere du rig (0 = sol).
+func _low(n: Node3D) -> float:
+	if not n is MeshInstance3D: return 1e9
+	var t := _rel(n); var b := (n as MeshInstance3D).get_aabb(); var e := b.size * .5; var c := t * (b.position + e)
+	return c.y - absf(t.basis.x.y) * e.x - absf(t.basis.y.y) * e.y - absf(t.basis.z.y) * e.z
+## Pose le cadavre sur le sol au lieu de l'y enfoncer, puis releve la tete si elle s'y plante.
+func _lie(dt: float, roll: float) -> void:
+	var lo := _low(_body)
+	for t in _tail: lo = minf(lo, _low(t))
+	_body.position.y -= lo * smoothstep(0.0, .25, _dead) if lo < 0.0 else 0.0
+	if _neck == null: return
+	_raise(dt, .32); var back := cos(roll) < -.5; _neck.rotation.x = clampf(_neck.rotation.x - (_lift if back else 0.0), -1.4, 1.0); _neck.rotation.y = (0.0 if back else -signf(roll) * _lift) + _dside * .10
+## Tete dans le sol : redresse le cou peu a peu, juste ce qu'il faut.
+func _raise(dt: float, top := .7) -> void: _lift = clampf(_lift - minf(_low(_head), _low(_jaw) if _jaw else 1e9) / _hlen * minf(dt * 7.0, 1.0), 0.0, top)
 
 ## Chute sur le flanc : rebond a l'impact. Renvoie l'angle de roulis 0..1
 func _fall(r: float) -> float:
@@ -393,8 +445,9 @@ func _biped(dt: float) -> void:
 	var H := _hip
 	if _dead >= 0.0:
 		var f := _fall(.4); _body.rotation = Vector3(-.12 * sin(minf(f, 1.0) * PI), 0, _dside * f * 1.52)
-		_body.position = _b0 + Vector3(-_dside * f * H * .15, lerpf(0.0, -_b0.y + .20 * H, f), 0); _limp(dt, -.35, .55, .25)
-		if _neck: _neck.rotation = _neck.rotation.lerp(Vector3(-.22, _dside * .10, 0), 1.0 - exp(-4.0 * dt)); _head.rotation = _head.rotation.lerp(Vector3(-.12, _dside * .15, 0), 1.0 - exp(-4.0 * dt))
+		_body.position = _b0 + Vector3(-_dside * f * H * .15, lerpf(0.0, -_b0.y, f), 0); _limp(dt, -.35, .55, .25)
+		for a in _arm: if a: a.rotation = a.rotation.lerp(Vector3(.5, 0, 0), 1.0 - exp(-4.0 * dt))
+		if _neck: _neck.rotation = _neck.rotation.lerp(Vector3(-.22, _neck.rotation.y, 0), 1.0 - exp(-4.0 * dt)); _lie(dt, _body.rotation.z); _head.rotation = _head.rotation.lerp(Vector3(-.12, _dside * .15, 0), 1.0 - exp(-4.0 * dt))
 		_set_jaw(_ap(_jh, .35, 4.0, dt)); _drive_tail(dt, _dside * -.05 * (1.0 - f), 0.0, -.04, 0.0); return
 	var g := _advance(dt); var k := _strike(); var w := TAU * _ph; var br := sin(_t * (1.5 + _run * 4.0) / sqrt(maxf(H, .4)) * 1.3)
 	var bob := cos(2.0 * (w - PI * g[1])) * H * lerpf(.012, -.045, _run) * _move; var sway := sin(w - PI * g[1] + PI * .5)
@@ -402,7 +455,7 @@ func _biped(dt: float) -> void:
 	var tailk := k if _atype == "tail" else 0.0; var fwd := maxf(bite, 0.0) * .22 + maxf(claw, 0.0) * .12 + minf(bite + claw + horn, 0.0) * .06 + maxf(horn, 0.0) * .30 + maxf(leap, 0.0) * .1
 	var shake := sin(_t * 38.0) * _wroar; var air := maxf(_wjump, maxf(leap, 0.0)); var trem := sin(_t * 23.0) * .03 * _wstag
 	var pit := -.05 * _move - .16 * _run + .12 * _wroar - .30 * _weat - .10 * maxf(bite, 0.0) + .10 * maxf(-bite, 0.0) - .16 * _wcharge - .20 * _scr + .10 * _wamb + .14 * _winh - .10 * _wexh + .22 * air - .30 * maxf(horn, 0.0) + _jolt * .35 + br * .008 + .20 * _wswim + sin(2.0 * w) * .02 * _run
-	var low := .045 * _run + .02 * _move + .10 * _weat + .07 * maxf(-k, 0.0) * float(_at < 1.0) + .05 * _wroar + .66 * _wsleep + .04 * _wcharge + .34 * _wamb + .05 * _scr + .04 * _wexh
+	var low := .045 * _run + .02 * _move + .10 * _weat + .07 * maxf(-k, 0.0) * float(_at < 1.0) + .05 * _wroar + minf(.60, _belly / H) * _wsleep + .04 * _wcharge + minf(.34, _belly / H * .8) * _wamb + .05 * _scr + .04 * _wexh
 	_body.rotation = Vector3(pit, _shk * .16 + sway * .06 * _move * (1.0 - _run * .5) - tailk * .6 + trem, sway * .045 * _move - _turn * .07 * _run + _jolt * .2 + trem * 2.0)
 	_body.position = _b0 + Vector3(sway * -.035 * H * _move * (1.0 - _run * .6), bob - low * H + br * .006 * H, -fwd * H); _body.scale = Vector3(1.0 + br * .012 + .05 * _winh, 1.0 + br * .008 + .03 * _winh, 1.0)
 	if _wswim > .5 or air > .6:
@@ -415,6 +468,7 @@ func _biped(dt: float) -> void:
 	var hy := _ly * (1.0 - _wsleep) * (1.0 - _weat); var hp := _lp * (1.0 - _wsleep) * (1.0 - _weat) * (1.0 - _wroar); var down := _wcharge + .8 * _scr + .55 * _wamb + .35 * _run * float(_horned) * _move
 	var np := -pit * .75 + hp * .45 + .20 * _wroar - .62 * _weat + .30 * maxf(-bite, 0.0) - .20 * maxf(bite, 0.0) + .25 * maxf(-spit, 0.0) - .25 * maxf(spit, 0.0) - .55 * down - .45 * maxf(-horn, 0.0) + .35 * maxf(horn, 0.0) * 0.0 - .35 * maxf(horn, 0.0) - .55 * _wsleep + .42 * _winh - .30 * _wexh + sin(2.0 * w + .6) * .035 * _move + sin(_t * 3.1) * .05 * _weat + br * .012
 	if _neck:
+		if _wsleep + _weat + _wamb + _scr + float(_at < 1.0) + _wroar > .3 or _lift > .01: _raise(dt); np += _lift
 		_neck.rotation = Vector3(np, hy * .55 - _turn * -.10 + _wsleep * .75 - sway * .06 * _move, 0)
 		_head.rotation = Vector3(-pit * .25 + hp * .55 + .22 * _wroar - .30 * _weat - .20 * maxf(-bite, 0.0) + .12 * maxf(bite, 0.0) - .20 * maxf(-horn, 0.0) - .55 * maxf(horn, 0.0) + .15 * down + .45 * _wsleep * .4 + shake * .02 + _jolt * .4, hy * .45 + _wsleep * .55 + sin(_t * 30.0) * .10 * smoothstep(.46, .56, _at) * (1.0 - smoothstep(.56, .95, _at)) * float(_atype == "bite") + _shk * .55 + trem * 3.0, sin(_t * .7 + _seed) * .05 + _ly * -.12 + shake * .03 + sin(_t * 2.6) * .08 * _weat)
 	var jaw := maxf(_bite_jaw() if _atype in ["bite", "grab", "shake"] else 0.0, maxf(_wroar * (.92 + shake * .08), .22 * _winh + .85 * _wexh)); jaw = maxf(jaw, maxf(spit, 0.0) * .9); jaw = maxf(jaw, maxf(.10 + .05 * br, 0.0) * (.5 + _run) * (1.0 - _wsleep)); jaw = maxf(jaw, _weat * (.25 + .25 * sin(_t * 7.0)))
@@ -424,15 +478,15 @@ func _biped(dt: float) -> void:
 		var sd := s * 2.0 - 1.0; var c2 := k if _atype in ["claw", "leap"] else 0.0
 		if s == int(_aside > 0.0) and _atype == "claw": c2 = clampf(c2 * 1.25, -1.0, 1.0)
 		var up := maxf(-c2, 0.0) * 1.35 - maxf(c2, 0.0) * .55 if _atype != "leap" else maxf(c2, 0.0) * 1.1
-		_arm[s].rotation = Vector3(.10 * br + sin(w + s * PI) * .18 * _move + .45 * _run * .5 + .5 * _wroar * .5 + up - .3 * _wsleep, sd * -.25 * maxf(c2, 0.0), sd * (.06 + .25 * _wroar + .35 * maxf(-c2, 0.0) + .05 * sin(_t * 1.3 + s)))
+		_arm[s].rotation = Vector3(.10 * br + sin(w + s * PI) * .18 * _move + .45 * _run * .5 + .5 * _wroar * .5 + up + 1.1 * _wsleep + .35 * maxf(_weat, _wamb), sd * -.25 * maxf(c2, 0.0), sd * (.06 + .25 * _wroar + .35 * maxf(-c2, 0.0) + .05 * sin(_t * 1.3 + s)))
 	_drive_tail(dt, sway * -.05 * _move + tailk * .55 + bite * -.04 * _aside + _wsleep * .32, .035 + .055 * _move - .02 * _run, pit * -.30 + .03 + .05 * _run + .05 * _wroar - .04 * _wsleep + maxf(bite, 0.0) * .05 + bob / H * 1.2, w if _move > .3 else _t * .9)
 
 # ------------------------------------------------------------------ quadrupedes
 func _quad(dt: float) -> void:
 	var H := _hip; var long := _long
 	if _dead >= 0.0:
-		var f := _fall(.4); _body.rotation = Vector3(0, 0, _dside * f * 1.50); _body.position = _b0 + Vector3(0, lerpf(0.0, -_b0.y + .30 * H, f), 0); _limp(dt, .12, -.15, 0.0)
-		var z := 1.0 - exp(-3.0 * dt); _neck.rotation = _neck.rotation.lerp(Vector3(-.65 if long else -.15, _dside * .1, 0), z); _head.rotation = _head.rotation.lerp(Vector3(-.2, 0, 0), z)
+		var f := _fall(.4); _body.rotation = Vector3(0, 0, _dside * f * (3.0 if _dos else (.2 if _corps == "scorpion" else 1.50))); _body.position = _b0 + Vector3(0, lerpf(0.0, -_b0.y, f), 0); _limp(dt, .12, -.15, 0.0, .7 * float(_insect) if _dos else (-.6 if _corps == "scorpion" else 0.0)) # les betes plates finissent sur le dos
+		var z := 1.0 - exp(-3.0 * dt); _neck.rotation = _neck.rotation.lerp(Vector3(-.65 if long else -.15, _neck.rotation.y, 0), z); _lie(dt, _body.rotation.z); _head.rotation = _head.rotation.lerp(Vector3(-.2, 0, 0), z)
 		if _neck2: _neck2.rotation = _neck2.rotation.lerp(Vector3(-.35, 0, 0), z)
 		_set_jaw(_ap(_jh, .3, 4.0, dt)); _drive_tail(dt, 0.0, 0.0, -.05, 0.0); return
 	var g := _advance(dt); var k := _strike(); var w := TAU * _ph; var br := sin(_t * (1.2 + _run * 3.0) / sqrt(maxf(H, .5)) * 1.4)
@@ -441,19 +495,21 @@ func _quad(dt: float) -> void:
 	_nk = _ap(_nk, _turn, 2.2, dt); if _insect: tk *= .0 if _corps == "scorpion" else 1.0
 	var rear := maxf(-stomp, 0.0) + (.35 * _wroar if long else .0); var bob := cos(2.0 * w) * H * lerpf(.008, .03, _run) * _move * calm; var sway := sin(w + .6) * calm; var wav := sin(w) * crawl * maxf(_move, _wswim); var trem := sin(_t * 22.0) * .03 * _wstag
 	var pit := .30 * rear + sin(w + .8) * .07 * _run * _move - .05 * maxf(hk, 0.0) - .05 * _wcharge - .06 * _scr + .10 * _winh - .05 * _wexh + .05 * _wroar - .06 * _weat + _jolt * .22 + br * .004 - .07 * maxf(stomp, 0.0)
-	var low := .005 + .02 * _move + (_drop / H) * (1.0 - _wsleep) + .52 * _wsleep + .05 * maxf(-hk, 0.0) + .05 * absf(tk) + .04 * _wcharge + .30 * _wamb + .05 * _scr
-	if _insect: low = .02 + .30 * _wamb + .30 * _wsleep + .08 * absf(k) * float(_at < 1.0)
+	var low := .005 + .02 * _move + (_drop / H) * (1.0 - _wsleep) + minf(.52, _belly / H) * _wsleep + .05 * maxf(-hk, 0.0) + .05 * absf(tk) + .04 * _wcharge + minf(.30, _belly / H * .9) * _wamb + .05 * _scr
+	if _corps == "mille": pit = 0.0 # long comme il est, le moindre tangage lui plante la queue dans le sol
+	if _insect: low = .02 + minf(.30, _belly / H * .9) * maxf(_wamb, _wsleep) + .08 * absf(k) * float(_at < 1.0)
 	if crawl > 0.0: _shk = 0.0
 	_body.rotation = Vector3(pit * lerpf(1.0, calm, .6), _shk * .14 + sway * .025 * _move + wav * .13 - tk * .55 * _aside + trem, sway * .03 * _move * (1.0 - _run * .5) + _jolt * .14 + trem - _turn * .04 * _run + spin)
 	_body.position = _b0 + Vector3(sway * -.02 * H * _move, bob - low * H + rear * .12 * H + .35 * H * sin(spin * .5), -(maxf(hk, 0.0) * .28 + maxf(bite, 0.0) * .12 + minf(hk, 0.0) * .10) * H); _body.scale = Vector3(1.0 + br * .012, 1.0 + br * .008, 1.0)
 	if _wswim > .5:
-		for l in _legs: var q := sin(_t * 4.5 + l.off * TAU) * .5; l.ra = _ap(l.ra, q, 9.0, dt); l.rb = _ap(l.rb, -.35 - q * .5, 9.0, dt); l.a.rotation = Vector3(l.ra, 0, 0); l.b.rotation.x = l.rb
-	elif _insect: _sweep(g, low)
+		for l in _legs: var q := sin(_t * 4.5 + l.off * TAU) * .5; l.ra = _ap(l.ra, q, 9.0, dt); l.rb = _ap(l.rb, -.35 - q * .5, 9.0, dt); l.a.rotation = Vector3(l.ra, 0, 0); l.b.rotation = Vector3(l.rb, 0, 0)
+	elif _insect: _sweep(g)
 	else: _place(g, 0.0, rear * .42, .05 * absf(tk) + .10 * _wsleep)
 	var hy := _ly * (1.0 - _wsleep) * (1.0 - _weat) * (1.0 - absf(tk) * .6); var hp := _lp * (1.0 - _wsleep) * (1.0 - _weat) * .8; var down := _wcharge + _scr + .3 * _wamb + (.6 * _run * _move if _horned else 0.0)
 	var np := -pit * .8 + hp * .4 - .34 * down - .34 * maxf(-hk, 0.0) + .42 * maxf(hk, 0.0) + .22 * _wroar + .12 * maxf(-bite, 0.0) - .22 * maxf(bite, 0.0) - (.30 if long else .42) * _weat - .30 * _wsleep + .30 * _winh - .16 * _wexh + sin(2.0 * w) * .03 * _move + br * .010
 	if long: hy *= .6
 	if _insect: np = .10 * br + .30 * maxf(-k, 0.0) - .35 * maxf(k, 0.0) + .30 * _wroar - .30 * _weat - .20 * _wsleep # pinces levees puis abattues
+	if _wsleep + _weat + _wamb + _scr + float(_at < 1.0) + _wroar > .3 or _lift > .01: _raise(dt); np += _lift
 	_neck.rotation = Vector3(np, hy * .5 * (.5 if _insect else 1.0) + _turn * .08 + _nk * .10 * float(long) - wav * .16 + _wsleep * .35 + _shk * .3 * float(_insect), 0)
 	if _neck2: _neck2.rotation = Vector3(np * .5 + sin(2.0 * w - .8) * .02 * _move + sin(_t * .45 + _seed * 1.3) * .03, hy * .5 + _nk * .16 + sin(_t * .6 + _seed) * .05, 0) # un tres long cou part dans le virage avant le corps
 	_head.rotation = Vector3(hp * .5 - .25 * down - .30 * maxf(-hk, 0.0) + .38 * maxf(hk, 0.0) + .20 * _wroar - (-.35 if long else .28) * _weat - (.0 if not long else -.35) * _wsleep + _jolt * .3 + sin(_t * 36.0) * .015 * _wroar, hy * .45 + _shk * .5 + trem * 3.0, sin(_t * .6 + _seed) * .05 + sin(_t * 2.3) * .06 * _weat)
@@ -466,7 +522,7 @@ func _quad(dt: float) -> void:
 func _snake(dt: float) -> void:
 	var L := _size; var k := _strike(); var bite := maxf(k, 0.0); var cock := maxf(-k, 0.0); var z := 1.0 - exp(-4.0 * dt)
 	if _dead >= 0.0:
-		var f := _fall(.2); _body.rotation = Vector3(0, 0, _dside * f * 2.9); _body.position = _b0 + Vector3(0, sin(minf(f, 1.0) * PI) * L * .05, 0); _neck.rotation = _neck.rotation.lerp(Vector3(-.15, _dside * .5, 0), z); _head.rotation = _head.rotation.lerp(Vector3(0, _dside * .4, 0), z); _set_jaw(_ap(_jh, .5, 4.0, dt))
+		var f := _fall(.2); _body.rotation = Vector3(0, 0, _dside * f * 2.9); _body.position = _b0 + Vector3(0, sin(minf(f, 1.0) * PI) * L * .05, 0); _neck.rotation = _neck.rotation.lerp(Vector3(-.15, _dside * .5, 0), z); _raise(dt, 1.5); _neck.rotation.x = -.15 - _lift; _head.rotation = _head.rotation.lerp(Vector3(0, _dside * .4, 0), z); _set_jaw(_ap(_jh, .5, 4.0, dt))
 		for i in _tail.size(): _tail[i].rotation = _tail[i].rotation.lerp(Vector3(0, .5 * sin(i * 1.9 + _seed), 0), z)
 		return
 	var hz := clampf(.35 + _v / L * 1.1, .35, 2.6); _ph = fposmod(_ph + dt * hz * maxf(_move, .12), 1.0); var w := TAU * _ph; var m := maxf(_move, _wswim); var br := sin(_t * 1.6)
@@ -482,7 +538,10 @@ func _snake(dt: float) -> void:
 func _flyer(dt: float) -> void:
 	var W := _size; var span := 1.0
 	if _dead >= 0.0:
-		var f := minf(1.0, _dead * 2.0); _body.rotation = _body.rotation.lerp(Vector3(.1, 0, PI * .92 * _dside), 1.0 - exp(-5.0 * dt)); _body.position = _b0.lerp(Vector3(0, .10 * W, 0), f)
+		var f := minf(1.0, _dead * 2.0); var z := 1.0 - exp(-5.0 * dt); _body.rotation = _body.rotation.lerp(Vector3(.1, 0, PI * (.5 if _dodo else .92) * _dside), z); _body.position = _b0.lerp(Vector3.ZERO, f)
+		if _neck: _neck.rotation = _neck.rotation.lerp(Vector3(-.1 if _dodo else -.9 * maxf(atan2(_head.position.y, -_head.position.z), 0.0), _neck.rotation.y, 0), z)
+		_head.rotation = _head.rotation.lerp(Vector3(-.9 * maxf(atan2(_jaw.position.y, -_jaw.position.z), 0.0) if _neck == null and _jaw else (.9 if _wader else .1), 0, 0), z) # cou couche dans l'axe du corps
+		_lie(dt, _body.rotation.z)
 		if f >= 1.0 and not _thud: _thud = true; died_down.emit()
 		for s in 2:
 			var sd := s * 2.0 - 1.0; if _wing[s]: _wing[s].rotation = _wing[s].rotation.lerp(Vector3(0, -sd * .35, -sd * .15), .15)

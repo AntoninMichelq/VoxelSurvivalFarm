@@ -69,8 +69,8 @@ class FCell:
 	var k: Vector2i; var ready := false; var busy := false; var dirty := false; var stamp := 0
 	var ids := PackedInt64Array(); var names := PackedStringArray(); var pos := PackedVector3Array(); var sc := PackedFloat32Array(); var rot := PackedFloat32Array(); var tint: Array[Color] = []
 	var at := {} ## id -> rang
-	var slot := {} ## id -> [MultiMesh, rang dans le MultiMesh]
-	var nodes: Array = [] ## [MultiMeshInstance3D, nom, arbre?]
+	var slot := {} ## id -> [MultiMesh, rang dans le MultiMesh, noeud]
+	var nodes: Array = [] ## [MultiMeshInstance3D, nom, arbre?, ombre, tampon, niveau]
 	var lod := -1; var key := -1; var shown := false; var full := false; var lo := 0.0; var hi := 0.0
 class Group:
 	var k: Vector2i; var ready := false; var busy := false; var dirty := false; var nodes: Array = []; var stamp := 0; var near := false
@@ -106,7 +106,7 @@ func make(k: Vector2i, what: int, skip: Dictionary) -> FCell:
 				for q in w: sum += q
 				var r := WorldGen.h01(gx, gz, s + 14 + pass_ * 40) * sum; var m := 0
 				while m < w.size() - 1 and r > w[m]: r -= w[m]; m += 1
-				var nm: String = b.trees[m] if tr else b.props[m]; var h := g.height(x, z)
+				var nm: String = b.trees[m] if tr else b.props[m]; var h := g.natural(x, z) # le relief d'origine decide de ce qui pousse, pas les creusages
 				if h < -.9 and b.clim != "mer": # fonds des lacs et rivieres
 					if tr or WorldGen.h01(gx, gz, s + 17) > .45: continue
 					nm = "algue" if a < d * .55 else "galet"
@@ -120,12 +120,13 @@ func make(k: Vector2i, what: int, skip: Dictionary) -> FCell:
 						if h < -1.9 or h > -.15: continue
 						y = .02
 				if tr and nm in BIG and (gx + gz) & 1: continue
-				var sl := maxf(absf(g.height(x + .8, z) - h), absf(g.height(x, z + .8) - h)) / .8
+				var sl := maxf(absf(g.natural(x + .8, z) - h), absf(g.natural(x, z + .8) - h)) / .8
 				if sl > (1.0 if tr else 1.4) and nm != "cristal_geant": continue
 				if tr and h > b.snow + 26.0: continue
 				if tr and sl > .35: y -= .25
 				var v := WorldGen.h01(gx, gz, s + 15 + pass_ * 40); var sc: float = lerpf(e[8], e[9], v * v if tr else v)
 				if e[7] > 1.0 and e[10] == "pierre": y -= .12 * sc
+				if e[12] != 4: y += g.height(x, z, h) - h
 				var lf := b.leaf; var vr := WorldGen.h01(gx, gz, s + 16 + pass_ * 40)
 				var t := lf if tr else lf.lerp(b.col[int(vr * 2.99)], .45)
 				if nm == "cristal_geant" or nm == "filon_cristal": t = b.leaf
@@ -188,16 +189,28 @@ func _near(k: Vector2i) -> bool:
 	return c.ready
 func _build(c: FCell) -> void:
 	c.busy = true; c.dirty = false; var k := c.k; var sk := _skip(k, 1); var fl := _box(k, S) < r_prop + 14.0; var o := Vector3(k.x * S, 0, k.y * S)
-	jobs.add(func() -> Array: var n := make(k, 3 if fl else 1, sk); n.full = fl; _preload(n); return [n, _buffers([n], o)], _built.bind(c), _box(k, S) + 6.0)
+	jobs.add(func() -> Array: var n := make(k, 3 if fl else 1, sk); n.full = fl; _preload(n); return [n, _buffers([n], o)], _built.bind(c), _box(k, S) + 6.0, func() -> bool: return _box(k, S) > r_near + S * GN + 10.0)
 func _built(r: Variant, c: FCell) -> void:
 	c.busy = false
 	if cells.get(c.k) != c: return
+	if r == null: _drop(c); cells.erase(c.k); return # trop loin avant d'etre calculee
+	var vu := c.shown; for id in c.ids: _hero.erase(id)
 	_drop(c); var n: FCell = r[0]; c.ids = n.ids; c.names = n.names; c.pos = n.pos; c.sc = n.sc; c.rot = n.rot; c.tint = n.tint; c.at = n.at; c.lo = n.lo; c.hi = n.hi; c.lod = -1; c.ready = true; c.full = n.full; c.shown = false
 	for nm: String in r[1]:
 		var mi := _mm(nm, r[1][nm][0], Vector3(c.k.x * S, 0, c.k.y * S), 2, AABB(Vector3(-6, c.lo - 2, -6), Vector3(S + 12, c.hi - c.lo + 6, S + 12))); c.nodes.append([mi, nm, Models.has("trees/%s_lod0" % nm) or not Models.has("props/" + nm), null, r[1][nm][0], -1]); mi.visible = false
-		for i in r[1][nm][1].size(): c.slot[r[1][nm][1][i]] = [mi.multimesh, i]
+		for i in r[1][nm][1].size(): c.slot[r[1][nm][1][i]] = [mi.multimesh, i, c.nodes[-1]]
+	if vu: _display(c, true) # sans cela la cellule disparait le temps d'une image
 	if c.dirty: _build(c)
 	_again = true
+## ecrit une ressource dans les maillages de sa cellule : main = le modele, ombre = le maillage d'ombre et le tampon qui sert a le creer
+func _pose(c: FCell, id: int, main: bool, ombre: bool, on := true) -> void:
+	if not c.slot.has(id): return
+	var e: Array = c.slot[id]; var i: int = e[1]; var q: int = c.at[id]
+	var t := Transform3D(Basis(Vector3.UP, c.rot[q]).scaled(Vector3.ONE * c.sc[q]), c.pos[q] - Vector3(c.k.x * S, 0, c.k.y * S)) if on else Transform3D(Basis.from_scale(Vector3.ZERO), Vector3(0, -500, 0))
+	if main: e[0].set_instance_transform(i, t)
+	if not ombre: return
+	var n: Array = e[2]; if n[3]: n[3].multimesh.set_instance_transform(i, t)
+	for k in 3: var v := Vector4(t.basis.x[k], t.basis.y[k], t.basis.z[k], t.origin[k]); for m in 4: n[4][i * 20 + k * 4 + m] = v[m]
 func _mm(nm: String, buf: PackedFloat32Array, o: Vector3, lod: int, box: AABB) -> MultiMeshInstance3D:
 	var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = true; m.use_custom_data = true; m.mesh = _mesh(nm, lod); m.instance_count = buf.size() / 20; m.buffer = buf; m.custom_aabb = box
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = m; mi.position = o; mi.material_override = _mat(nm); mi.custom_aabb = box; add_child(mi); return mi
@@ -307,11 +320,11 @@ func _heroes() -> void:
 			want[id] = c
 			if not by.has(c.names[q]): by[c.names[q]] = PackedFloat32Array()
 			_put(by[c.names[q]], p, c.sc[q], c.rot[q], c.tint[q])
-			if _hero.get(id) != c: var s: Array = c.slot[id]; s[0].set_instance_transform(s[1], Transform3D(Basis.from_scale(Vector3.ZERO), Vector3(0, -500, 0)))
+			if _hero.get(id) != c: _pose(c, id, true, false, false)
 	for id: int in _hero:
 		if want.has(id) or gone.has(id): continue
 		var c: FCell = cells.get(cell_of(id))
-		if c and c.ready and c == _hero[id] and c.slot.has(id): var q: int = c.at[id]; c.slot[id][0].set_instance_transform(c.slot[id][1], Transform3D(Basis(Vector3.UP, c.rot[q]).scaled(Vector3.ONE * c.sc[q]), c.pos[q] - Vector3(c.k.x * S, 0, c.k.y * S)))
+		if c and c.ready and c == _hero[id]: _pose(c, id, true, false)
 	_hero = want
 	for nm in _hn: if not by.has(nm): _hn[nm].visible = false
 	for nm: String in by:
@@ -351,6 +364,13 @@ func info(id: int) -> Dictionary:
 	if i < 0: return {}
 	var e: Array = RES[c.names[i]]; var m := hp_max(c, i)
 	return {"id": id, "res": c.names[i], "n": e[0], "hp": hp.get(id, m), "max": m, "need": e[2], "tier": e[3], "pos": c.pos[i], "scale": c.sc[i], "tint": c.tint[i], "rot": c.rot[i], "h": e[7] * c.sc[i], "r": e[6] * c.sc[i], "color": Color(e[11]), "mat": e[10]}
+var _abs := {} ## cellules calculees sans tenir compte de ce qui a ete recolte
+func absente(id: int) -> Dictionary: ## ou etait une ressource recoltee : {pos, r}
+	var k := cell_of(id)
+	if not _abs.has(k): if _abs.size() > 16: _abs.clear()
+	if not _abs.has(k): _abs[k] = make(k, 3, {})
+	var c: FCell = _abs[k]; var i: int = c.at.get(id, -1)
+	return {"pos": c.pos[i], "r": RES[c.names[i]][6] * c.sc[i]} if i >= 0 else {}
 func hp_max(c: FCell, i: int) -> float: var e: Array = RES[c.names[i]]; return float(e[1]) if e[1] < 20 else roundf(e[1] * c.sc[i])
 func near(x: float, z: float, r: float, solid := false) -> Array: ## [{id,pos,r,res}]
 	var out := []
@@ -395,7 +415,7 @@ func ray(from: Vector3, dir: Vector3, dist: float) -> Dictionary: ## rayon contr
 func take(id: int, due: float) -> void: ## disparait partout
 	var c := cell_of(id); gone[id] = due; hp.erase(id); _tmp.erase(c); var f: FCell = cells.get(c)
 	if f:
-		if f.slot.has(id): var e: Array = f.slot[id]; e[0].set_instance_transform(e[1], Transform3D(Basis.from_scale(Vector3.ZERO), Vector3(0, -500, 0)))
+		_pose(f, id, true, true, false)
 		if f.busy: f.dirty = true
 	_far_dirty(c)
 	if _hero.has(id): _again = true
@@ -406,6 +426,25 @@ func regrow(ids: Array) -> void:
 		if f and f.busy: f.dirty = true
 		elif f and f.ready: _build(f)
 		_far_dirty(c)
+## Le sol a bouge : ce qui pousse dessus suit. A appeler avant (avec {}) puis apres le creusage, avec ce que le premier appel a rendu.
+func suit(x: float, z: float, r: float, av: Dictionary) -> Dictionary:
+	var o := {}
+	for j in range(floori((z - r) / S), floori((z + r) / S) + 1): for i in range(floori((x - r) / S), floori((x + r) / S) + 1):
+		var k := Vector2i(i, j); _tmp.erase(k); var c: FCell = cells.get(k)
+		if c == null: continue
+		if c.busy: c.dirty = true
+		if not c.ready: continue
+		for q in c.ids.size():
+			var p := c.pos[q]; var id := c.ids[q]
+			if absf(p.x - x) > r or absf(p.z - z) > r or RES[c.names[q]][12] == 4: continue
+			var h := gen.height(p.x, p.z)
+			if not av.has(id): o[id] = h; continue
+			if h == av[id]: continue
+			p.y += h - av[id]; c.pos[q] = p; c.lo = minf(c.lo, p.y); _pose(c, id, not _hero.has(id), true, not gone.has(id)); _again = true
+			if _cols.has(id): _cols[id].position.y += h - av[id]
+			c.slot[id][2][0].custom_aabb = AABB(Vector3(-6, c.lo - 2, -6), Vector3(S + 12, c.hi - c.lo + 6, S + 12))
+			var g: Group = groups.get(Vector2i(floori(float(i) / GN), floori(float(j) / GN))); if g: g.dirty = true
+	return o
 func _far_dirty(c: Vector2i) -> void:
 	var g: Group = groups.get(Vector2i(floori(float(c.x) / GN), floori(float(c.y) / GN)))
 	if g: g.dirty = true; if not g.near: _again = true

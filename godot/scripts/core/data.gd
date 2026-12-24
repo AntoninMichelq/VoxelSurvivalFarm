@@ -11,7 +11,9 @@ func item_name(id: String) -> String:
 	return items[id].n if items.has(id) else id
 func nombre(id: String, n: int) -> String: ## « 2 lingots de fer »
 	var m := item_name(id).to_lower().split(" ")
-	if n > 1: m[0] = m[0].trim_suffix("al") + "aux" if m[0].ends_with("al") else m[0] if m[0].right(1) in ["s", "x", "z"] else m[0] + "s"
+	for i in m.size() if n > 1 else 0: # le nom et ses adjectifs, jamais le complement : « 2 viandes crues », « 2 cristaux », « 2 noyaux »
+		if m[i] in ["de", "en", "à", "du", "sur", ":"] or m[i].begins_with("d'"): break
+		m[i] = m[i].trim_suffix("al") + "aux" if m[i].ends_with("al") else m[i] if m[i].right(1) in ["s", "x", "z"] else m[i] + ("x" if m[i].ends_with("au") else "s")
 	return "%d %s" % [n, " ".join(m)]
 func icon(id: String) -> Texture2D:
 	var p := "res://icons/%s.png" % id

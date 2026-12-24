@@ -306,7 +306,7 @@ def stegosaure():
     for i,z in enumerate(np.linspace(-.50,.46,9)):
         k=.17+.17*math.sin((i+.8)/9.2*math.pi)**1.2;s=1 if i%2 else -1;o=(s*.05,top(z)-.04,z);b.poly(o,(0,0,1),(s*.22,1,0),PL(k),.020,pc(o,k),th2=.012)
     for i in range(14):
-        for s in(-1,1): z=-.45+i*.07;b.ell((s*.20,.60+.10*math.sin((z+.5)*2.8)+(i%2)*.06,z),(.022,.022,.022),mix(belly,base,.4),hard=True)
+        for s in(-1,1): z=-.45+i*.07;b.ell((s*min(.20,np.interp(z,[q[0] for q in st][::-1],[q[2] for q in st][::-1])*.93),.60+.10*math.sin((z+.5)*2.8)+(i%2)*.06,z),(.022,.022,.022),mix(belly,base,.4),hard=True)
     n=new('neck',(0,.46,-.52),'body');n.tube([(0,.47,-.46),(0,.45,-.62),(0,.40,-.78)],[.115,.085,.068],c)
     for i in range(3): n.poly((.025*(1 if i%2 else -1),.52-.015*i,-.55-.075*i),(0,0,1),(0,1,0),PL(.10-.015*i),.012,'#a34a24')
     y,z=.39,-.76;h=new('head',(0,y,z),'neck');h.k=.02*S;hc=hide(base,belly,dark,S*.5,'mottle',31,.8,lo=-.4)

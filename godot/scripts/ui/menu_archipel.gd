@@ -29,7 +29,7 @@ func _ready() -> void:
 	else:
 		_pancarte("Nouvelle partie", "Un monde tout neuf", "rouge", Rect2(84, y, 388, 84), menu.ouvrir.bind("partie"))
 	y += 103 + (57 if l else 0)
-	if l:
+	if l or Save.abimees:
 		_pancarte("Parties sauvegardées", "", "brun", Rect2(80, y, 352, 45), menu.ouvrir.bind("parties"))
 		y += 57
 	for e in [["Multijoueur", "vert", 92, 290, "multi"], ["Réglages", "brun", 108, 272, "reglages"], ["Aide", "brun", 84, 236, "aide"]]:

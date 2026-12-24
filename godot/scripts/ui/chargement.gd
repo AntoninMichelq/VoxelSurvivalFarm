@@ -63,7 +63,7 @@ func _draw() -> void:
 		Peau.icone(ci, "patte", Rect2(q - Vector2(24, 24), Vector2(48, 48)), Color(t[0], a), .3)
 	Peau.texte(ci, c + Vector2(0, 32), "Le monde prend forme", 44, t[0], 1, true, 10 if t[1].a > 0 else 0, t[1])
 	Peau.jauge(ci, Rect2(c.x - 210, c.y + 62, 420, 14), _p, Peau.col("barre"))
-	var m := str(Aide.CONSEILS[_c % Aide.CONSEILS.size()][1])
+	var m := preload("res://scripts/ui/sobre_aide.gd").touches(Aide.CONSEILS[_c % Aide.CONSEILS.size()][1])
 	var y := z.y - 92
 	var l := ""
 	var li := []

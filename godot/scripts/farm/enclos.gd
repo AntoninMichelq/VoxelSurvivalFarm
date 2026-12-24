@@ -25,14 +25,15 @@ func info(st: Dictionary) -> String:
 	var hum := "adorent leur fermier" if d.aff >= 75 else "sont heureux" if d.aff >= 45 else "s'habituent à toi" if d.aff >= 15 else "sont malheureux"
 	var t := "\n%d/%d dodos, ils %s\nNourriture : %d (%d par jour)" % [d.d, MAX_DODOS, hum, d.nour, d.d]
 	if d.oeufs > 0: return t + "\n%s Ramasser %d œuf%s" % [e, d.oeufs, "s" if d.oeufs > 1 else ""]
-	return t + ("\n%s Nourrir (graines, baies, blé)" % e if d.nour < _cap(d) else "\n%s Caresser" % e)
+	return t + ("\n%s Nourrir (graines, baies, blé)" % e if d.nour < _cap(d) else "\n%s Caresser" % e if d.calin < Game.day else "")
 func _cap(d: Dictionary) -> int: return 8 + 4 * int(d.d)
 func interact(id: int) -> bool:
 	var d: Dictionary = s.structures[id].data
 	if d.oeufs > 0: Net.op("nest_take", {"id": id}); return true
-	if d.nour < _cap(d): for i in ["baies", "graine_ble", "graine_carotte", "graine_pomme_terre", "ble", "mais"]: if feed(id, i): return true
+	var faim: bool = d.nour < _cap(d) # d'abord ce qu'on leur tend, puis ce que le sac a de moins precieux
+	if faim: for i in [Game.player.held_id(), "baies", "graine_ble", "graine_carotte", "graine_pomme_terre", "ble", "mais"]: if feed(id, i): return true
 	if d.calin < Game.day: Net.op("nest_pet", {"id": id}); return true
-	Game.toast.emit("Les dodos roucoulent. Apporte-leur des graines ou des baies.", "info"); return false
+	Game.toast.emit("Les dodos roucoulent." + (" Tends-leur des graines, des fruits ou du blé." if faim else ""), "info"); return false
 func feed(id: int, item: String) -> bool:
 	var d: Dictionary = s.structures[id].data
 	if not NOURRITURE.has(item) or d.nour >= _cap(d): return false

@@ -24,8 +24,8 @@ func _construire() -> void:
 		if is_instance_valid(s):
 			s.text = "Enregistrer")
 	corps.add_child(s)
-	corps.add_child(El.btn("Menu principal", func(): hud.quitter(false)))
-	corps.add_child(El.btn("Quitter le jeu", func(): hud.quitter(true)))
+	for e in [["Menu principal", false], ["Quitter le jeu", true]]:
+		corps.add_child(El.btn(e[0], func(): if not hud.quitter(e[1]): _echec()))
 	_l = W.vb(6)
 	corps.add_child(_l)
 	Net.joined.connect(_amis)
@@ -33,6 +33,10 @@ func _construire() -> void:
 	maj()
 func _amis(_id: int) -> void:
 	maj()
+func _echec() -> void:
+	W.vider(_l)
+	_l.add_child(El.para("La partie n'a pas pu être enregistrée : le disque est peut-être plein. Appuie encore pour quitter sans enregistrer.", 352, 18, So.DANGER))
+	_caler()
 static func _info(t: String) -> Label:
 	return El.para(t, 352, 18)
 func maj() -> void:

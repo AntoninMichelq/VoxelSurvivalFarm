@@ -29,6 +29,7 @@ func _construire() -> void:
 	_b.append(bouton("Acheter", _agir.bind(1), Rect2(X[1], 788, L, 48), "Fort"))
 	_b.append(bouton("Livrer", _agir.bind(2), Rect2(X[2], 788, L, 48), "Fort"))
 	Game.structures.market_changed.connect(maj)
+	Game.structures.removed.connect(func(i): if i == args.get("id", 0) and is_inside_tree(): fermer()) # demoli pendant qu'on commerce
 	_d = Game.structures.market.shop()
 	_d.sell.sort_custom(func(a, b): return a.price * a.n > b.price * b.n)
 	if _d.sell:

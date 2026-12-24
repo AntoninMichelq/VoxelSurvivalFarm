@@ -22,7 +22,11 @@ func _process(dt: float) -> void:
 	if Net.online and Net.is_host():
 		_sync -= dt
 		if _sync <= 0: _sync = 4.0; _clock.rpc(time, day, weather, int(Settings.v.difficulte))
-@rpc("authority", "unreliable_ordered") func _clock(t: float, d: int, w: String, dif: int) -> void: time = t; day = d; weather = w; Settings.v.difficulte = clampi(dif, 0, 3)
+@rpc("authority", "unreliable_ordered") func _clock(t: float, d: int, w: String, dif: int) -> void: cale(t, d); weather = w; Settings.v.difficulte = clampi(dif, 0, 3)
+func cale(t: float, d: int) -> void: ## invite : l'heure de l'hote. Un ecart minime ne compte pas, sinon minuit sonnerait deux fois.
+	if absf((d - 1) * 24.0 + t - total_hours()) < .05: return
+	var neuf := d > day; time = t; day = d
+	if neuf: day_passed.emit(d)
 func skip_to(hour: float) -> void: ## dormir (hote)
 	if hour <= time: day += 1; day_passed.emit(day)
 	time = hour; _sync = 0

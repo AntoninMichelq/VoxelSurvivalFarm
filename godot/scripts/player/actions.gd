@@ -85,7 +85,7 @@ func cast(dist: float, creatures := true) -> Dictionary:
 	var r: Array = p.aim_ray(); var from: Vector3 = r[0]; var d: Vector3 = r[1]
 	var best := {}
 	var l: Array = [Game.world.ray(from, d, dist), Game.players_root.ray(from, d, dist)]
-	if Game.structures: l.append(Game.structures.ray(from, d, dist))
+	if Game.structures: l.append(Game.structures.ray(from, d, dist, Game.structures.chantier.porte))
 	if creatures and Game.creatures: l.append(Game.creatures.ray(from, d, dist))
 	for h: Dictionary in l:
 		if h.is_empty(): continue
@@ -130,12 +130,15 @@ func _look(free: bool) -> void:
 	if p.assis and l.is_empty(): l.append(_key("interagir") + "Se lever")
 	match tool():
 		"hoe": if tgt.get("kind", "") == "sol": l.append(_key("attaquer") + "Labourer")
-		"shovel": if tgt.get("kind", "") == "sol": l.append(_key("attaquer") + "Creuser   " + _key("utiliser") + "Remblayer")
+		"shovel": if _fond(tgt).get("kind", "") == "sol": l.append(_key("attaquer") + "Creuser   " + _key("utiliser") + "Remblayer")
 		"can": l.append(_key("attaquer") + ("Remplir l'arrosoir" if tgt.get("kind", "") == "eau" else "Arroser (%d/%d)" % [_water(), int(item().cap)]))
 		"rod": if not fishing.active(): l.append(_key("attaquer") + "Lancer la ligne")
 	match item().get("k", ""):
 		"build": l = [_key("attaquer") + "Poser   " + _key("tourner") + "Tourner"]; if _snap.get("why", "") != "" and not _snap.get("ok", false): l.append(_snap.why)
-		"seed": if tgt.get("kind", "") in ["sol", "culture"]: l.append(_key("attaquer") + "Planter")
+		"seed":
+			if tgt.get("kind", "") == "sol": l.append("Laboure d'abord la terre avec une houe")
+			elif tgt.get("crop", "?") == "": l.append(_key("attaquer") + "Planter")
+		"mat": if p.held_id() == "compost" and not tgt.get("riche", true) and not tgt.get("dead", false): l.append(_key("attaquer") + "Enrichir la terre")
 		"food": if l.is_empty(): l.append(_key("attaquer") + "Manger (maintenir)")
 		"heal": if l.is_empty(): l.append(_key("attaquer") + "Se soigner (maintenir)")
 		"drink": if l.is_empty(): l.append(_key("attaquer") + "Boire (%d/%d)" % [_water(), int(item().cap)])
@@ -165,7 +168,7 @@ func _flask() -> int:
 func swing(kind: String, dur: float, fn: Callable, cost := 0.0) -> void:
 	var tired: bool = p.stam < cost
 	if tired: dur *= 1.35
-	p.stam = maxf(0, p.stam - cost)
+	p.tire(cost)
 	_sw = {"t": 0.0, "hit": dur * .42, "dur": dur, "done": false, "fn": fn, "tired": tired}
 	cd = dur; p.hand.swing(kind, dur); p.body.attack(); Game.players_root.acted()
 func _tick_swing(dt: float) -> void:
@@ -247,9 +250,13 @@ func _wear(n: float) -> void:
 	if p.inv.wear(p.slot, n * maxf(.2, 1.0 + p.fx("wear"))): Sfx.play("casser"); Game.toast.emit("%s : l'outil s'est brisé" % Data.item_name(id), "mal")
 
 # ------------------------------------------------------------------ terre et ferme
+func _fond(h: Dictionary) -> Dictionary: ## la pelle atteint le sol sous une eau peu profonde
+	if h.get("kind", "") != "eau": return h
+	var r: Array = p.aim_ray(); return Game.world.ray(r[0], r[1], REACH + .6, false)
 func _dig(way: int) -> void:
-	var h := cast(REACH + .6, false)
+	var h := _fond(cast(REACH + .6, false))
 	if h.get("kind", "") != "sol": return
+	if not Game.world.creusable(h.pos.x, h.pos.z, way): say("Impossible de creuser plus profond ici" if way > 0 else "Impossible de monter plus haut ici"); return
 	if way < 0:
 		var m := ""
 		for e in ["terre", "sable", "argile", "pierre"]: if p.inv.has(e, 4): m = e; break
@@ -312,7 +319,7 @@ func _bow(a: bool, b: bool, dt: float) -> void:
 		p.hand.draw = 1.0 if _loaded else 0.0
 		if a and _loaded: _shoot(1.0, 58.0, it)
 	elif a and _loaded:
-		_draw = minf(1, _draw + dt / float(it.spd) * (1.0 if p.stam > 5 else .5)); p.stam = maxf(0, p.stam - dt * 3); p.hand.draw = _draw
+		_draw = minf(1, _draw + dt / float(it.spd) * (1.0 if p.stam > 5 else .5)); p.tire(dt * 3); p.hand.draw = _draw
 	elif _draw > 0:
 		if _draw > .25: _shoot(_draw, lerpf(16, 44, _draw), it)
 		_draw = 0; p.hand.draw = 0

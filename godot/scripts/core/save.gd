@@ -15,33 +15,50 @@ func snapshot(with_personal := true) -> Dictionary:
 func write() -> bool:
 	if Game.slot == "" or not Game.running: return false
 	DirAccess.make_dir_recursive_absolute(DIR)
-	var p := DIR + Game.slot
-	if Net.online and not Net.is_host(): # invite : seul son personnage est garde
+	var bon: bool
+	if Game.slot == "invite": # chez un ami : seul son personnage est garde, meme si l'hote vient de partir
 		var mine := {}
 		for k in _p: if _p[k][2]: mine[k] = _p[k][0].call()
-		return _store(DIR + "invite_%d.dat" % Game.seed_, mine)
-	return _store(p + ".dat", snapshot())
+		bon = _store(DIR + "invite_%d.dat" % Game.seed_, mine)
+	else: bon = _store(DIR + Game.slot + ".dat", snapshot())
+	if not bon: Game.toast.emit("La partie n'a pas pu être enregistrée. Le disque est peut-être plein.", "mal")
+	return bon
+## Fichier : taille, donnees (comme store_var), puis empreinte pour reconnaitre un fichier abime. L'ancien devient la copie de secours.
 func _store(p: String, d: Dictionary) -> bool:
-	var f := FileAccess.open(p + ".tmp", FileAccess.WRITE)
+	var o := var_to_bytes(d); var f := FileAccess.open(p + ".tmp", FileAccess.WRITE)
 	if f == null: return false
-	f.store_var(d); f.close()
-	if FileAccess.file_exists(p): DirAccess.copy_absolute(p, p + ".bak")
+	f.store_32(o.size()); f.store_buffer(o); f.store_buffer(_empreinte(o)); f.close()
+	if _octets(p + ".tmp") != o: DirAccess.remove_absolute(p + ".tmp"); return false # ecriture incomplete : l'ancien fichier reste en place
+	if _octets(p): DirAccess.rename_absolute(p, p + ".bak")
 	return DirAccess.rename_absolute(p + ".tmp", p) == OK
+func _empreinte(o: PackedByteArray) -> PackedByteArray:
+	var h := HashingContext.new(); h.start(HashingContext.HASH_MD5); h.update(o); return h.finish()
+func _octets(p: String) -> PackedByteArray: ## vide si le fichier manque ou est abime
+	var o := FileAccess.get_file_as_bytes(p) if FileAccess.file_exists(p) else PackedByteArray()
+	var n := o.decode_u32(0) if o.size() > 8 else 0
+	if n == 0 or o.size() < n + 4: return PackedByteArray()
+	var c := o.slice(4, n + 4)
+	return c if o.size() == n + 4 or o.slice(n + 4) == _empreinte(c) else PackedByteArray() # avant la 0.3, pas d'empreinte
+func _lit(p: String) -> Dictionary:
+	var o := _octets(p); var d: Variant = bytes_to_var(o) if o else null
+	return d if d is Dictionary else {}
+var secours := false ## la derniere lecture vient de la copie de secours
 func read(slot: String) -> Dictionary:
-	for e in [".dat", ".dat.bak"]:
-		var f := FileAccess.open(DIR + slot + e, FileAccess.READ)
-		if f:
-			var d = f.get_var()
-			if d is Dictionary: return d
-	return {}
+	var d := _lit(DIR + slot + ".dat"); secours = d.is_empty()
+	return _lit(DIR + slot + ".dat.bak") if secours else d
+func jouable(d: Dictionary) -> bool: return d.get("meta") is Dictionary and d.meta.has_all(["seed", "time", "day", "weather"])
 func guest(seed_: int) -> Dictionary: return read("invite_%d" % seed_)
+## Parties jouables, la plus recente d'abord. abimees : noms de celles dont ni le fichier ni la copie de secours ne se lisent.
+var abimees: Array[String] = []
 func list() -> Array:
-	var r := []
+	var r := []; abimees.clear(); var noms := {}
 	for f in DirAccess.get_files_at(DIR) if DirAccess.dir_exists_absolute(DIR) else PackedStringArray():
-		if f.ends_with(".dat") and not f.begins_with("invite_"):
-			var s := f.trim_suffix(".dat"); var d := read(s)
-			if d.has("meta"): r.append({"slot": s, "meta": d.meta, "niveau": d.get("player", {}).get("level", 1)})
-	r.sort_custom(func(a, b): return a.meta.date > b.meta.date)
+		if (f.ends_with(".dat") or f.ends_with(".dat.bak")) and not f.begins_with("invite_"): noms[f.trim_suffix(".bak").trim_suffix(".dat")] = true
+	for s: String in noms:
+		var d := read(s)
+		if jouable(d): r.append({"slot": s, "meta": d.meta, "niveau": d.get("player", {}).get("level", 1)})
+		else: abimees.append(s)
+	r.sort_custom(func(a, b): return str(a.meta.get("date", "")) > str(b.meta.get("date", "")))
 	return r
 func remove(slot: String) -> void:
-	for e in [".dat", ".dat.bak"]: DirAccess.remove_absolute(DIR + slot + e)
+	for e in [".dat", ".dat.bak", ".dat.tmp"]: if FileAccess.file_exists(DIR + slot + e): DirAccess.remove_absolute(DIR + slot + e)

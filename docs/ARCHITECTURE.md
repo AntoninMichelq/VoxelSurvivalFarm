@@ -9,7 +9,7 @@ Unités : 1 = 1 m. -Z = avant. Mer à y=0. Joueur haut de 1,8 m. Journée = 20 m
 - Zéro erreur ou avertissement de script à l'exécution.
 
 ## Réseau
-Hôte autoritaire. Toute mutation partagée : Net.register_op(nom, check(op,peer)->bool sur l'hôte, apply(op) partout) puis Net.op(nom, {...}). op.by = auteur. L'hôte donne objets/xp/or avec Net.give(peer, {item:n}, xp, or), blesse avec Net.hurt(peer, dmg, from, knock, why), prévient un joueur avec Net.event(peer, nom, {}). Un invité qui arrive reçoit Save.snapshot(false) : tout état partagé DOIT être inscrit via Save.register(clé, get, set) dans _ready (set est appelé aussitôt si une donnée attend).
+Hôte autoritaire. Toute mutation partagée : Net.register_op(nom, check(op,peer)->bool sur l'hôte, apply(op) partout) puis Net.op(nom, {...}). op.by = auteur. Une op qu'un invité peut demander doit aussi être décrite dans Net.FORMES (champs et types), sinon l'hôte l'ignore. L'hôte donne objets/xp/or avec Net.give(peer, {item:n}, xp, or), blesse avec Net.hurt(peer, dmg, from, knock, why), prévient un joueur avec Net.event(peer, nom, {}). Un invité qui arrive reçoit Save.snapshot(false) : tout état partagé DOIT être inscrit via Save.register(clé, get, set) dans _ready (set est appelé aussitôt si une donnée attend).
 Les noeuds de la partie ont des chemins identiques partout (/root/Main/Partie/World, Structures, Creatures, Players, Hud), donc les @rpc y marchent.
 
 ## Interfaces publiques (Game.world, etc.)
@@ -29,7 +29,7 @@ Les noeuds de la partie ont des chemins identiques partout (/root/Main/Partie/Wo
 - Ops "place" {b,pos,rot}, "remove" {id}, "damage_build" {id,dmg}, "till" {x,z}, "plant" {x,z,crop}, "water" {x,z}, "harvest_crop" {x,z}, "fertilize", "open"/"store" coffres, "sell"/"buy" au comptoir, "sleep".
 - snap(b, pos, rot)->Dictionary {pos,rot,ok,why} pour le fantôme de construction. Parcelles sur grille de 1 m, posées sur World.height.
 - ray(from,dir,dist)->Dictionary {} | {kind:"structure",id,pos,dist} | {kind:"culture",x,z,pos,dist,ripe:bool,...}. interact(id) : porte, lit, coffre, comptoir, etc. (ouvre l'UI par Game.event). info(hit)->String texte d'aide contextuel.
-- damage_near(pos, r, dmg) utilisé par les dinosaures ; blocked(from,to)->id mur sur le chemin ou 0 ; scare_at(pos)->bool épouvantail.
+- damage_near(pos, r, dmg) utilisé par les dinosaures ; blocked(from,to,coup)->id mur (ou flanc de fondation, sauf pour un coup) sur le chemin ou 0 ; ouverture(a,b,rayon)->porte ouverte ou arche par où passer ; scare_at(pos)->bool épouvantail.
 ### Creatures — scripts/creatures/creatures.gd (Node3D), dossier scripts/creatures
 - Simulation sur l'hôte seulement, diffusion ~12 Hz en paquets compacts non fiables, interpolation chez les invités.
 - list: Dictionary id->noeud Creature (kind, hp, max_hp, alpha, pos) ; ray(from,dir,dist)->{} | {kind:"creature",id,pos,dist,crit:bool} ; hit(id,dmg,from,why) envoie l'op "hit" ; noise(pos, radius) alerte ; spawn_at(kind,pos,alpha)(hôte).

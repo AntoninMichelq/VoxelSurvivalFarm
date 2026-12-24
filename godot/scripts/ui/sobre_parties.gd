@@ -16,6 +16,8 @@ func _liste() -> void:
 		if is_instance_valid(c):
 			c.queue_free()
 	_l = Save.list()
+	for s in Save.abimees:
+		_l.append({"slot": s, "abimee": true})
 	_zone = Control.new()
 	_zone.mouse_filter = MOUSE_FILTER_IGNORE
 	poser(_zone, Rect2(0, 0, 1600, 900))
@@ -36,10 +38,10 @@ func _liste() -> void:
 	var gr := ButtonGroup.new()
 	for e in _l:
 		var b := El.entree("", _choisir.bind(e.slot), gr, e.slot == _choix, Vector2(0, 72), func(ci: RID, q: Button):
-			var quand := jour(e.meta.get("date", ""))
+			var quand := jour(e.meta.get("date", "")) if e.has("meta") else ""
 			So.ecrit(ci, Vector2(q.size.x - 16, 24), quand, 18, So.DOUX, 2)
 			So.ecrit(ci, Vector2(16, 12), So.court(e.slot, 20, q.size.x - 48 - So.larg(quand, 18), 600), 20, So.ENCRE, 0, 600)
-			So.ecrit(ci, Vector2(16, 38), So.court(Menu.resume(e), 18, q.size.x - 48 - So.larg(quand, 18)), 18, So.DOUX))
+			So.ecrit(ci, Vector2(16, 38), So.court(Menu.resume(e), 18, q.size.x - 48 - So.larg(quand, 18)) if e.has("meta") else "Fichier abîmé", 18, So.DOUX if e.has("meta") else So.DANGER))
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
 		v.add_child(b)
 		b.focus_entered.connect(func(): if not b.button_pressed: b.button_pressed = true; _choisir(e.slot))
@@ -62,6 +64,10 @@ func _fiche() -> void:
 	met.call(El.fil(712), Rect2(734, 124, 1, 712))
 	var x := 768.0
 	met.call(El.txt(So.court(e.slot, 32, 560, 600), 32, So.ENCRE, 600), Rect2(x, 118, 560, 40))
+	if e.has("abimee"):
+		met.call(El.para("Le fichier de cette partie est abîmé et sa copie de secours aussi : le jeu ne peut plus l'ouvrir.", 560, 20, So.ENCRE), Rect2(x, 184, 560, 90))
+		met.call(El.btn("Supprimer", _supprimer.bind(e)), Rect2(x + 432, 788, 128, 48))
+		return
 	var t := [["Jour", "%d, %s" % [int(e.meta.day), W.heure(e.meta.time)]], ["Niveau", str(int(e.niveau))]]
 	if str(e.meta.get("biome", "")) != "":
 		t.append(["Biome", e.meta.biome])
@@ -72,7 +78,7 @@ func _fiche() -> void:
 	met.call(El.btn("Héberger", func(): menu.charger(e.slot, true)), Rect2(x + 288, 788, 128, 48))
 	met.call(El.btn("Supprimer", _supprimer.bind(e)), Rect2(x + 432, 788, 128, 48))
 func _supprimer(e: Dictionary) -> void:
-	demander("Supprimer « %s » ?" % e.slot, "%s. Cette partie sera perdue pour toujours." % Menu.resume(e), "Garder", "Supprimer", func():
+	demander("Supprimer « %s » ?" % e.slot, "%sCette partie sera perdue pour toujours." % (Menu.resume(e) + ". " if e.has("meta") else ""), "Garder", "Supprimer", func():
 		Save.remove(e.slot)
 		Sfx.play("casser", -8)
 		_choix = ""

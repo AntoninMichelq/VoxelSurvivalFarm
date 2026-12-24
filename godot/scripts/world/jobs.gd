@@ -12,6 +12,11 @@ func pump(budget_us := 2500) -> void:
 		var r: Array = o.pop_front(); WorkerThreadPool.wait_for_task_completion(r[0]); _run.erase(r[0]); r[1].call(r[2])
 		if Time.get_ticks_usec() - t0 > budget_us: break
 	if o: _mx.lock(); o.append_array(_out); _out = o; _mx.unlock()
+	if _dirty and _q.size() > 40: # deplacement plus rapide que le calcul : ce qui ne sert plus libere la file
+		var l := _q; _q = []
+		for j: Array in l:
+			if j[3].is_valid() and j[3].call(): j[2].call(null)
+			else: _q.append(j)
 	if _dirty and _q.size() > 1: _q.sort_custom(func(a, b): return a[0] > b[0])
 	_dirty = false
 	while _run.size() < width * 3 and _q:

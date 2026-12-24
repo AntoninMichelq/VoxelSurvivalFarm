@@ -34,11 +34,13 @@ static func img(ci: RID, n: String, r: Rect2, c := Color.WHITE) -> void:
 	image(ci, tx(n), r, c)
 
 # ------------------------------------------------------------------ texte : p = coin haut gauche (ou milieu, ou droite), comme dans les maquettes
+const MINI := 17.0 ## en dessous, on ne lit plus
 static func ligne_base(z: float, titre: bool) -> float:
 	var f := police(titre)
 	var fz := roundi(z)
 	return (z - f.get_ascent(fz) - f.get_descent(fz)) * .5 + f.get_ascent(fz)
 static func ecrit(ci: RID, p: Vector2, t: String, z: float, c := Color.WHITE, al := 0, titre := true, contour := false) -> float:
+	z = maxf(z, MINI)
 	var f := police(titre)
 	var fz := roundi(z)
 	var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fz).x
@@ -48,9 +50,15 @@ static func ecrit(ci: RID, p: Vector2, t: String, z: float, c := Color.WHITE, al
 	f.draw_string(ci, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fz, c)
 	return w
 static func larg(t: String, z: float, titre := true) -> float:
-	return police(titre).get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(z)).x
+	return police(titre).get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(maxf(z, MINI))).x
+static func court(t: String, z: float, w: float) -> String: ## coupe un texte trop long
+	if larg(t, z) <= w:
+		return t
+	while t != "" and larg(t + "…", z) > w:
+		t = t.left(-1)
+	return t.strip_edges() + "…"
 static func tient(t: String, z: float, w: float, titre := true) -> float: ## plus grande taille qui tient dans w
-	while z > 10 and larg(t, z, titre) > w:
+	while z > MINI and larg(t, z, titre) > w:
 		z -= 1
 	return z
 
@@ -310,7 +318,7 @@ static func heure_(ci: RID, d: Dictionary, a: float) -> void: ## a : visibilite 
 		ecrit(ci, Vector2(x + 14, 62), "%d °C, %s" % [d.temp, d.etat if d.etat != "" else String(d.meteo_n).to_lower()], 21, Color(CREME, a), 0, true, true)
 static func niveau_(ci: RID, z: Vector2, d: Dictionary) -> void:
 	var w := ecrit(ci, Vector2(0, 8), "Niveau %d" % d.niv, 24, Color.WHITE, 0, true, true)
-	var g := ecrit(ci, Vector2(z.x, 8), str(d.or), 22, JAUNE, 2, true, true)
+	var g := ecrit(ci, Vector2(z.x, 8), load("res://scripts/ui/w.gd").nb(d.or), 22, JAUNE, 2, true, true)
 	icone(ci, "or", Rect2(z.x - g - 25, 10, 20, 20), JAUNE, .8)
 	var x := w + 14
 	var n := int((z.x - g - 38 - x) / 17)

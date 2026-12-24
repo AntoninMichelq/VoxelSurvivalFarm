@@ -21,6 +21,11 @@ func gone() -> void: herd.members.erase(self); var p := prey(); if p and p.held 
 func prey() -> CreaturePrey: return m.prey.get(target)
 func dmg() -> float: return float(d.dmg) * ([1.6, 1.5, 1.7, 1.75][c.variant] if c.alpha else 1.0)
 func reach() -> float: return float(d.rng) * (1.25 if c.alpha else 1.0)
+## Nageurs : borne le tangage pour que ni le museau ni la queue n'entrent dans le fond.
+func trim(p: float, r: float) -> float:
+	var l := c.rig._size * c.size_ * .5; var f := c.fwd() * l; var a := c.pos + f; var b := c.pos - f
+	var lo := asin(clampf((m.h(a.x, a.z) + r - c.pos.y) / l, -1.0, 1.0)); var hi := asin(clampf((c.pos.y - m.h(b.x, b.z) - r) / l, -1.0, 1.0))
+	return clampf(p, lo, hi) if lo <= hi else (lo + hi) * .5
 static func flat(v: Vector3) -> Vector3: return Vector3(v.x, 0, v.z)
 static func yaw_of(v: Vector3) -> float: return atan2(-v.x, -v.z)
 static func dir_of(y: float) -> Vector3: return Vector3(-sin(y), 0, -cos(y))
@@ -30,7 +35,7 @@ func begin(a: String, w: float, e: float, to := Vector3.ZERO, net := "", arg := 
 ## Detection d'un joueur par la vue, l'ouie et l'odorat. Renvoie le gain d'attention par seconde.
 func perceive(p: CreaturePrey, cone: float) -> float:
 	var to := p.pos + Vector3(0, 1.1, 0) - (c.pos + Vector3(0, c.height * .85, 0)); var dist := to.length()
-	var see := float(d.see) * (1.15 if c.alpha else 1.0) * m.sight * (.75 + .25 * m.biome_open(c)) * p.stealth
+	var see := float(d.see) * (1.15 if c.alpha else 1.0) * p.sight * (.75 + .25 * m.biome_open(c)) * p.stealth
 	if m.night: see *= 1.15 if d.get("heure", "") == "nuit" else .8
 	var gain := 0.0
 	if float(p.marks.get("saigne", 0.0)) > m.clock: see *= m.ALT_BLOOD
@@ -42,7 +47,7 @@ func perceive(p: CreaturePrey, cone: float) -> float:
 	return gain
 func sees(p: CreaturePrey) -> bool:
 	var dist := c.pos.distance_to(p.pos)
-	return dist < float(d.see) * 1.6 * m.sight and m.line_of_sight(c, p, dist)
+	return dist < float(d.see) * 1.6 * p.sight and m.line_of_sight(c, p, dist)
 ## Degats sur un joueur, plus les suites propres a l'espece : hemorragie, venin, engourdissement, brulure.
 func hurt(p: CreaturePrey, k: float, knock: float) -> void:
 	m.hurt_prey(c, p, dmg() * k, knock)
