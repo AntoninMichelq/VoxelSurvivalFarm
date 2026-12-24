@@ -1814,5 +1814,24 @@
 "corde": 8
 },
 "raft": true
+},
+"mangeoire": {
+"n": "Mangeoire",
+"cat": "ferme",
+"size": [
+1.8,
+0.8,
+0.8
+],
+"hp": 160,
+"snap": "free",
+"sk": "",
+"st": "etabli",
+"cout": {
+"planche": 6,
+"corde": 1
+},
+"container": 8,
+"mange": 18
 }
 }

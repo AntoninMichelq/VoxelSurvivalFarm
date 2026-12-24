@@ -163,18 +163,29 @@ func _spawn(kind: String, pos: Vector3, alpha: bool, herd: Dictionary, v := 0) -
 	var g := h(pos.x, pos.z); var k: String = c.def.k; var ground := k in ["biped", "quad"]
 	if ground: pos.y = g
 	c.pos = pos
-	var b: CreatureBrain
-	match "fish" if c.def.get("derive", false) else k:
-		"fly": b = BrainFly.new()
-		"swim": b = BrainSea.new()
-		"bird": b = BrainBird.new()
-		"fish": b = BrainFish.new()
-		_: b = BrainLand.new()
+	var b := _cerveau_de(c.def)
 	c.brain = b; b.start(c, self, herd); b.last_think = clock; b.next_think = clock + randf() * .3; brains.append(b); c.far = far_of(pos)
 	if ground and b is BrainLand: land.append(b)
 	c.apply_pose()
 	if herd.has("call") and b is BrainLand: b.spot(herd.call, false)
 	return c.id
+## Compagnons (scripts/dressage) : le cerveau change quand la bete est adoptee, revient dans le monde ou reprend sa liberte.
+const ALLIES := {"swim": "mer", "fish": "mer", "fly": "air", "bird": "air"}
+func cerveau_allie(c: Creature, f: Dictionary) -> void:
+	_cerveau(c, load("res://scripts/creatures/brain_allie%s.gd" % ("_" + ALLIES[c.def.k] if ALLIES.has(c.def.k) else "")).new())
+	c.brain.fiche = f
+func cerveau_sauvage(c: Creature) -> void: _cerveau(c, _cerveau_de(c.def))
+func _cerveau(c: Creature, b: CreatureBrain) -> void:
+	if c.brain: c.brain.gone(); brains.erase(c.brain); land.erase(c.brain)
+	c.brain = b; b.start(c, self, new_herd(c.pos)); b.last_think = clock; b.next_think = clock; brains.append(b); c.far = far_of(c.pos)
+	if b is BrainLand: land.append(b)
+func _cerveau_de(d: Dictionary) -> CreatureBrain:
+	match "fish" if d.get("derive", false) else String(d.k):
+		"fly": return BrainFly.new()
+		"swim": return BrainSea.new()
+		"bird": return BrainBird.new()
+		"fish": return BrainFish.new()
+	return BrainLand.new()
 func _make(id: int, kind: String, alpha: bool, v: int) -> Creature:
 	var c := Creature.new(); add_child(c); c.setup(id, kind, alpha, self, v); list[id] = c; return c
 func remove(c: Creature) -> void: ## retrait silencieux

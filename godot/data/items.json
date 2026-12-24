@@ -1541,5 +1541,91 @@
 "k": "build",
 "s": 50,
 "v": 3
+},
+"sifflet": {
+"n": "Sifflet d'os",
+"k": "tool",
+"s": 1,
+"tool": "whistle",
+"tier": 1,
+"dmg": 1,
+"spd": 0.6,
+"dur": 0,
+"v": 25
+},
+"bola": {
+"n": "Bola",
+"k": "tool",
+"s": 20,
+"tool": "bola",
+"tier": 1,
+"dmg": 2,
+"spd": 0.9,
+"dur": 0,
+"v": 5
+},
+"somnifere": {
+"n": "Somnifère",
+"k": "mat",
+"s": 99,
+"v": 8
+},
+"fleche_sommeil": {
+"n": "Flèche soporifique",
+"k": "ammo",
+"s": 99,
+"v": 4,
+"torp": 30
+},
+"ration_viande": {
+"n": "Ration de viande",
+"k": "mat",
+"s": 99,
+"v": 16,
+"ration": 4
+},
+"ration_verte": {
+"n": "Ration verte",
+"k": "mat",
+"s": 99,
+"v": 10,
+"ration": 4
+},
+"ration_poisson": {
+"n": "Ration de poisson",
+"k": "mat",
+"s": 99,
+"v": 14,
+"ration": 4
+},
+"selle": {
+"n": "Selle",
+"k": "mat",
+"s": 5,
+"v": 90
+},
+"selle_grande": {
+"n": "Grande selle",
+"k": "mat",
+"s": 5,
+"v": 320
+},
+"selle_mer": {
+"n": "Selle marine",
+"k": "mat",
+"s": 5,
+"v": 220
+},
+"selle_vol": {
+"n": "Selle de vol",
+"k": "mat",
+"s": 5,
+"v": 420
+},
+"mangeoire": {
+"n": "Mangeoire",
+"k": "build",
+"s": 50,
+"v": 3
 }
 }

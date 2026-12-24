@@ -14,7 +14,9 @@ const FORMES := {
 	"remove": {"id": 0}, "door": {"id": 0}, "fuel": {"id": 0, "n": 0}, "load": {"id": 0, "n": 0}, "compost_add": {"id": 0, "item": "", "n": 0}, "compost_take": {"id": 0}, "arme": {"id": 0}, "assoit": {"id?": 0}, "board": {"id": 0, "on": false},
 	"store": {"id": 0, "it": {}, "to": 0}, "take": {"id": 0, "i": 0, "n": 0, "want": ""}, "shift": {"id": 0, "i": 0, "to?": 0, "want?": ""}, "bed": {"id": 0}, "sleep": {"id": 0}, "wake": {},
 	"till": {"x": 0, "z": 0}, "plant": {"x": 0, "z": 0, "crop": "", "sk": 0.0}, "water": {"x": 0, "z": 0, "big": false}, "fertilize": {"x": 0, "z": 0}, "harvest_crop": {"x": 0, "z": 0, "sk": 0.0}, "weed": {"x": 0, "z": 0},
-	"sell": {"id": "", "n": 0, "sk": 0.0}, "buy": {"id": "", "n": 0}, "order": {"i": 0}, "nest_feed": {"id": 0, "item": "", "n": 0}, "nest_take": {"id": 0}, "nest_pet": {"id": 0}}
+	"sell": {"id": "", "n": 0, "sk": 0.0}, "buy": {"id": "", "n": 0}, "order": {"i": 0}, "nest_feed": {"id": 0, "item": "", "n": 0}, "nest_take": {"id": 0}, "nest_pet": {"id": 0},
+	"nourrit": {"id": 0, "item": "", "trust": 0.0, "tame": 0, "fx": {}}, "assomme": {"id": 0, "torp": 0.0}, "entrave": {"id": 0, "t": 0.0}, "ordonne": {"cids": [], "o": "", "cible": 0, "poste": V, "max": 0, "fx": {}}, "nomme": {"cid": 0, "nom": ""},
+	"selle_": {"cid": 0, "item": ""}, "monte_": {"cid": 0, "on": false}, "relache": {"cid": 0}, "soigne": {"cid": 0, "item": ""}, "coup_monture": {"cid": 0, "genre": "", "dir": V}}
 var players := {} ## id -> {nom}
 var online := false
 var _ops := {}

@@ -65,6 +65,7 @@ var yaw := 0.0; var pitch := 0.0
 var third := false; var state := "repos" ## repos marche course accroupi saut nage plongee plane mort radeau assis
 var on_ground := true; var swimming := false; var submerged := false; var crouching := false; var running := false; var gliding := false
 var raft := 0 ## id du radeau pilote, 0 sinon
+var mount := 0; var monture: Node ## compagnon monte (cid), 0 sinon
 var assis := 0; var _sit_t := 0.0; var _sit_free := false ## id du siege occupe, 0 sinon
 var climbing := false; var _climb_cd := 0.0; var _climb_y := 0.0; var _climb_t := 0.0 ## a l'echelle
 var stun := 0.0; var _air_t := 0.0; var _jump_buf := 0.0; var _peak := 0.0
@@ -83,6 +84,7 @@ func _ready() -> void:
 	hand = ViewModel.new(); hand.name = "Main"; hand.p = self; cam.add_child(hand)
 	body = Avatar.new(); body.name = "Corps"; body.local = true; add_child(body)
 	actions = Actions.new(); actions.name = "Actions"; actions.p = self; add_child(actions)
+	monture = preload("res://scripts/player/monture.gd").new(); monture.name = "Monture"; monture.p = self; add_child(monture)
 	inv.changed.connect(func(): inv_changed.emit())
 	Game.event.connect(_on_event)
 	Settings.changed.connect(func(): cam.fov = Settings.v.fov)

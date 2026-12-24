@@ -35,7 +35,19 @@
 ],
 "commun": true,
 "regime": "carni",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "poisson_cuit",
+"conf": 3,
+"torp": 12,
+"talent": [
+"loot",
+0.1
+]
 },
 "velociraptor": {
 "n": "Vélociraptor",
@@ -90,7 +102,19 @@
 "meute": true,
 "coup2": "claw",
 "regime": "carni",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "oeuf",
+"conf": 8,
+"torp": 30,
+"talent": [
+"loot",
+0.1
+]
 },
 "dilophosaure": {
 "n": "Dilophosaure",
@@ -144,7 +168,17 @@
 "champignons"
 ],
 "regime": "carni",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "chili",
+"conf": 8,
+"torp": 30,
+"monte": "terre",
+"selle": "selle"
 },
 "pachycephalosaure": {
 "n": "Pachycéphalosaure",
@@ -190,7 +224,19 @@
 "projette": true,
 "troupeau": true,
 "regime": "herbi",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"mais",
+"ration_verte"
+],
+"prefere": "tarte",
+"conf": 8,
+"torp": 30,
+"monte": "terre",
+"selle": "selle"
 },
 "utahraptor": {
 "n": "Utahraptor",
@@ -245,7 +291,17 @@
 "saigne": true,
 "coup2": "claw",
 "regime": "carni",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "viande_cuite",
+"conf": 14,
+"torp": 60,
+"monte": "terre",
+"selle": "selle"
 },
 "parasaurolophus": {
 "n": "Parasaurolophus",
@@ -294,7 +350,19 @@
 "cerisiers"
 ],
 "regime": "herbi",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"mais",
+"ration_verte"
+],
+"prefere": "tomate",
+"conf": 14,
+"torp": 60,
+"monte": "terre",
+"selle": "selle_grande"
 },
 "carnotaure": {
 "n": "Carnotaure",
@@ -351,7 +419,17 @@
 "badlands"
 ],
 "regime": "carni",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "ragout",
+"conf": 22,
+"torp": 110,
+"monte": "terre",
+"selle": "selle_grande"
 },
 "allosaure": {
 "n": "Allosaure",
@@ -403,7 +481,17 @@
 "saigne": true,
 "renfort": true,
 "regime": "carni",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "ragout",
+"conf": 22,
+"torp": 110,
+"monte": "terre",
+"selle": "selle_grande"
 },
 "baryonyx": {
 "n": "Baryonyx",
@@ -466,7 +554,17 @@
 "bambou"
 ],
 "regime": "carni",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "poisson_cuit",
+"conf": 22,
+"torp": 110,
+"monte": "terre",
+"selle": "selle"
 },
 "stegosaure": {
 "n": "Stégosaure",
@@ -515,7 +613,19 @@
 "coup": "headbutt",
 "saigne": true,
 "regime": "herbi",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"mais",
+"ration_verte"
+],
+"prefere": "salade",
+"conf": 22,
+"torp": 110,
+"monte": "terre",
+"selle": "selle_grande"
 },
 "ankylosaure": {
 "n": "Ankylosaure",
@@ -564,7 +674,19 @@
 "coup": "headbutt",
 "projette": true,
 "regime": "herbi",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"mais",
+"ration_verte"
+],
+"prefere": "pomme_terre",
+"conf": 22,
+"torp": 110,
+"monte": "terre",
+"selle": "selle"
 },
 "triceratops": {
 "n": "Tricératops",
@@ -614,7 +736,19 @@
 "troupeau": true,
 "projette": true,
 "regime": "herbi",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"mais",
+"ration_verte"
+],
+"prefere": "citrouille",
+"conf": 22,
+"torp": 110,
+"monte": "terre",
+"selle": "selle_grande"
 },
 "therizinosaure": {
 "n": "Thérizinosaure",
@@ -671,7 +805,19 @@
 "taiga",
 "champignons"
 ],
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"mais",
+"ration_verte"
+],
+"prefere": "tarte",
+"conf": 34,
+"torp": 180,
+"monte": "terre",
+"selle": "selle_grande"
 },
 "spinosaure": {
 "n": "Spinosaure",
@@ -730,7 +876,17 @@
 "jungle"
 ],
 "regime": "carni",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "poisson_cuit",
+"conf": 34,
+"torp": 180,
+"monte": "terre",
+"selle": "selle_grande"
 },
 "brachiosaure": {
 "n": "Brachiosaure",
@@ -778,7 +934,19 @@
 ],
 "coup": "stomp",
 "regime": "herbi",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"mais",
+"ration_verte"
+],
+"prefere": "melon",
+"conf": 34,
+"torp": 180,
+"monte": "terre",
+"selle": "selle_grande"
 },
 "tyrannosaure": {
 "n": "Tyrannosaure",
@@ -835,7 +1003,17 @@
 "grippe": true,
 "effroi": true,
 "regime": "carni",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "ragout",
+"conf": 50,
+"torp": 280,
+"monte": "terre",
+"selle": "selle_grande"
 },
 "giganotosaure": {
 "n": "Giganotosaure",
@@ -899,7 +1077,17 @@
 "badlands"
 ],
 "regime": "carni",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "chili",
+"conf": 50,
+"torp": 280,
+"monte": "terre",
+"selle": "selle_grande"
 },
 "pteranodon": {
 "n": "Ptéranodon",
@@ -946,7 +1134,18 @@
 "salines",
 "badlands"
 ],
-"cat": "vol"
+"cat": "vol",
+"aime": [
+"poisson_cru",
+"viande_crue",
+"ration_poisson",
+"ration_viande"
+],
+"prefere": "poisson_cuit",
+"conf": 14,
+"torp": 60,
+"monte": "air",
+"selle": "selle_vol"
 },
 "quetzalcoatlus": {
 "n": "Quetzalcoatlus",
@@ -992,7 +1191,18 @@
 ],
 "projette": true,
 "coup": "bite",
-"cat": "vol"
+"cat": "vol",
+"aime": [
+"poisson_cru",
+"viande_crue",
+"ration_poisson",
+"ration_viande"
+],
+"prefere": "ragout",
+"conf": 34,
+"torp": 180,
+"monte": "air",
+"selle": "selle_vol"
 },
 "requin": {
 "n": "Requin",
@@ -1036,7 +1246,18 @@
 "prof": [
 4.5
 ],
-"cat": "mer"
+"cat": "mer",
+"aime": [
+"poisson_cru",
+"viande_crue",
+"ration_poisson",
+"ration_viande"
+],
+"prefere": "poisson_cuit",
+"conf": 14,
+"torp": 60,
+"monte": "mer",
+"selle": "selle_mer"
 },
 "plesiosaure": {
 "n": "Plésiosaure",
@@ -1080,7 +1301,18 @@
 "prof": [
 4.5
 ],
-"cat": "mer"
+"cat": "mer",
+"aime": [
+"poisson_cru",
+"viande_crue",
+"ration_poisson",
+"ration_viande"
+],
+"prefere": "poisson_cuit",
+"conf": 22,
+"torp": 110,
+"monte": "mer",
+"selle": "selle_mer"
 },
 "mosasaure": {
 "n": "Mosasaure",
@@ -1129,7 +1361,18 @@
 "prof": [
 9
 ],
-"cat": "mer"
+"cat": "mer",
+"aime": [
+"poisson_cru",
+"viande_crue",
+"ration_poisson",
+"ration_viande"
+],
+"prefere": "ragout",
+"conf": 50,
+"torp": 280,
+"monte": "mer",
+"selle": "selle_mer"
 },
 "mouette": {
 "n": "Mouette",
@@ -1167,7 +1410,20 @@
 ],
 "mer": true,
 "f": true,
-"cat": "oiseau"
+"cat": "oiseau",
+"aime": [
+"ble",
+"baies",
+"poisson_cru",
+"ration_verte"
+],
+"prefere": "farine",
+"conf": 3,
+"torp": 12,
+"talent": [
+"stealth",
+-0.1
+]
 },
 "perroquet": {
 "n": "Perroquet",
@@ -1204,7 +1460,20 @@
 1.0,
 -3
 ],
-"cat": "oiseau"
+"cat": "oiseau",
+"aime": [
+"ble",
+"baies",
+"poisson_cru",
+"ration_verte"
+],
+"prefere": "farine",
+"conf": 3,
+"torp": 12,
+"talent": [
+"stealth",
+-0.1
+]
 },
 "corbeau": {
 "n": "Corbeau",
@@ -1242,7 +1511,20 @@
 1.0,
 -3
 ],
-"cat": "oiseau"
+"cat": "oiseau",
+"aime": [
+"ble",
+"baies",
+"poisson_cru",
+"ration_verte"
+],
+"prefere": "mais",
+"conf": 3,
+"torp": 12,
+"talent": [
+"stealth",
+-0.1
+]
 },
 "flamant": {
 "n": "Flamant",
@@ -1279,7 +1561,20 @@
 -3
 ],
 "echasse": true,
-"cat": "oiseau"
+"cat": "oiseau",
+"aime": [
+"ble",
+"baies",
+"poisson_cru",
+"ration_verte"
+],
+"prefere": "farine",
+"conf": 3,
+"torp": 12,
+"talent": [
+"stealth",
+-0.1
+]
 },
 "toucan": {
 "n": "Toucan",
@@ -1315,7 +1610,20 @@
 0.75,
 -3
 ],
-"cat": "oiseau"
+"cat": "oiseau",
+"aime": [
+"ble",
+"baies",
+"poisson_cru",
+"ration_verte"
+],
+"prefere": "fraise",
+"conf": 3,
+"torp": 12,
+"talent": [
+"stealth",
+-0.1
+]
 },
 "aigle": {
 "n": "Aigle",
@@ -1354,7 +1662,20 @@
 -2
 ],
 "plane": true,
-"cat": "oiseau"
+"cat": "oiseau",
+"aime": [
+"ble",
+"baies",
+"poisson_cru",
+"ration_verte"
+],
+"prefere": "fraise",
+"conf": 3,
+"torp": 12,
+"talent": [
+"stealth",
+-0.1
+]
 },
 "colibri": {
 "n": "Colibri",
@@ -1398,7 +1719,20 @@
 "oasis",
 "prairie"
 ],
-"cat": "oiseau"
+"cat": "oiseau",
+"aime": [
+"ble",
+"baies",
+"poisson_cru",
+"ration_verte"
+],
+"prefere": "confiture",
+"conf": 3,
+"torp": 12,
+"talent": [
+"stealth",
+-0.1
+]
 },
 "chouette": {
 "n": "Chouette",
@@ -1437,7 +1771,20 @@
 ],
 "f": true,
 "heure": "nuit",
-"cat": "oiseau"
+"cat": "oiseau",
+"aime": [
+"ble",
+"baies",
+"poisson_cru",
+"ration_verte"
+],
+"prefere": "mais",
+"conf": 3,
+"torp": 12,
+"talent": [
+"stealth",
+-0.1
+]
 },
 "saumon": {
 "n": "Saumon",
@@ -1466,7 +1813,19 @@
 },
 "tier": 0,
 "cat": "poisson",
-"cri": []
+"cri": [],
+"aime": [
+"baies",
+"ble",
+"ration_poisson"
+],
+"prefere": "farine",
+"conf": 3,
+"torp": 12,
+"talent": [
+"breath",
+0.2
+]
 },
 "truite": {
 "n": "Truite",
@@ -1494,7 +1853,20 @@
 },
 "tier": 0,
 "cat": "poisson",
-"cri": []
+"cri": [],
+"aime": [
+"baies",
+"ble",
+"farine",
+"ration_poisson"
+],
+"prefere": "mais",
+"conf": 3,
+"torp": 12,
+"talent": [
+"breath",
+0.2
+]
 },
 "clown": {
 "n": "Poisson-clown",
@@ -1522,7 +1894,19 @@
 },
 "tier": 0,
 "cat": "poisson",
-"cri": []
+"cri": [],
+"aime": [
+"baies",
+"ble",
+"ration_poisson"
+],
+"prefere": "farine",
+"conf": 3,
+"torp": 12,
+"talent": [
+"breath",
+0.2
+]
 },
 "chirurgien": {
 "n": "Poisson-chirurgien",
@@ -1550,7 +1934,20 @@
 },
 "tier": 0,
 "cat": "poisson",
-"cri": []
+"cri": [],
+"aime": [
+"baies",
+"ble",
+"farine",
+"ration_poisson"
+],
+"prefere": "pain",
+"conf": 3,
+"torp": 12,
+"talent": [
+"breath",
+0.2
+]
 },
 "thon": {
 "n": "Thon",
@@ -1581,7 +1978,20 @@
 4.5
 ],
 "cat": "poisson",
-"cri": []
+"cri": [],
+"aime": [
+"baies",
+"ble",
+"farine",
+"ration_poisson"
+],
+"prefere": "mais",
+"conf": 3,
+"torp": 12,
+"talent": [
+"breath",
+0.2
+]
 },
 "espadon": {
 "n": "Espadon",
@@ -1612,7 +2022,20 @@
 4.5
 ],
 "cat": "poisson",
-"cri": []
+"cri": [],
+"aime": [
+"baies",
+"ble",
+"farine",
+"ration_poisson"
+],
+"prefere": "fraise",
+"conf": 3,
+"torp": 12,
+"talent": [
+"breath",
+0.2
+]
 },
 "piranha": {
 "n": "Piranha",
@@ -1640,7 +2063,19 @@
 },
 "tier": 0,
 "cat": "poisson",
-"cri": []
+"cri": [],
+"aime": [
+"baies",
+"ble",
+"ration_poisson"
+],
+"prefere": "farine",
+"conf": 3,
+"torp": 12,
+"talent": [
+"breath",
+0.2
+]
 },
 "lanterne": {
 "n": "Poisson-lanterne",
@@ -1672,7 +2107,20 @@
 ],
 "cat": "poisson",
 "deep": true,
-"cri": []
+"cri": [],
+"aime": [
+"baies",
+"ble",
+"farine",
+"ration_poisson"
+],
+"prefere": "mais",
+"conf": 3,
+"torp": 12,
+"talent": [
+"breath",
+0.2
+]
 },
 "papillon": {
 "n": "Poisson-papillon",
@@ -1700,7 +2148,19 @@
 },
 "tier": 0,
 "cat": "poisson",
-"cri": []
+"cri": [],
+"aime": [
+"baies",
+"ble",
+"ration_poisson"
+],
+"prefere": "farine",
+"conf": 3,
+"torp": 12,
+"talent": [
+"breath",
+0.2
+]
 },
 "poisson_ange": {
 "n": "Poisson-ange",
@@ -1729,7 +2189,20 @@
 },
 "tier": 0,
 "cat": "poisson",
-"cri": []
+"cri": [],
+"aime": [
+"baies",
+"ble",
+"farine",
+"ration_poisson"
+],
+"prefere": "mais",
+"conf": 3,
+"torp": 12,
+"talent": [
+"breath",
+0.2
+]
 },
 "dodo": {
 "n": "Dodo",
@@ -1769,7 +2242,21 @@
 -2
 ],
 "cat": "elevage",
-"regime": "herbi"
+"regime": "herbi",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"mais",
+"ration_verte"
+],
+"prefere": "pain",
+"conf": 3,
+"torp": 12,
+"talent": [
+"harvest",
+0.1
+]
 },
 "microraptor": {
 "n": "Microraptor",
@@ -1820,7 +2307,19 @@
 "cerisiers"
 ],
 "regime": "carni",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "ragout",
+"conf": 3,
+"torp": 12,
+"talent": [
+"loot",
+0.1
+]
 },
 "archaeopteryx": {
 "n": "Archéoptéryx",
@@ -1870,7 +2369,19 @@
 "cerisiers"
 ],
 "regime": "carni",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "omelette",
+"conf": 3,
+"torp": 12,
+"talent": [
+"loot",
+0.1
+]
 },
 "sinosauropteryx": {
 "n": "Sinosauroptéryx",
@@ -1921,7 +2432,19 @@
 "cerisiers"
 ],
 "regime": "carni",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "chili",
+"conf": 3,
+"torp": 12,
+"talent": [
+"loot",
+0.1
+]
 },
 "mononykus": {
 "n": "Mononykus",
@@ -1973,7 +2496,21 @@
 "salines",
 "oasis"
 ],
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"mais",
+"ration_verte"
+],
+"prefere": "citrouille",
+"conf": 3,
+"torp": 12,
+"talent": [
+"gather",
+0.1
+]
 },
 "dryosaure": {
 "n": "Dryosaure",
@@ -2022,7 +2559,19 @@
 "prairie"
 ],
 "regime": "herbi",
-"cat": "mini"
+"cat": "mini",
+"aime": [
+"baies",
+"champignon",
+"ration_verte"
+],
+"prefere": "carotte",
+"conf": 3,
+"torp": 12,
+"talent": [
+"gather",
+0.1
+]
 },
 "leaellynasaure": {
 "n": "Leaellynasaure",
@@ -2069,7 +2618,20 @@
 "glacier"
 ],
 "regime": "herbi",
-"cat": "mini"
+"cat": "mini",
+"aime": [
+"baies",
+"champignon",
+"carotte",
+"ration_verte"
+],
+"prefere": "tomate",
+"conf": 3,
+"torp": 12,
+"talent": [
+"gather",
+0.1
+]
 },
 "caudipteryx": {
 "n": "Caudiptéryx",
@@ -2118,7 +2680,20 @@
 "oasis"
 ],
 "regime": "herbi",
-"cat": "mini"
+"cat": "mini",
+"aime": [
+"baies",
+"champignon",
+"carotte",
+"ration_verte"
+],
+"prefere": "melon",
+"conf": 3,
+"torp": 12,
+"talent": [
+"gather",
+0.1
+]
 },
 "yi": {
 "n": "Yi",
@@ -2174,7 +2749,19 @@
 "volcan"
 ],
 "regime": "carni",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "poisson_cuit",
+"conf": 3,
+"torp": 12,
+"talent": [
+"loot",
+0.1
+]
 },
 "halszkaraptor": {
 "n": "Halszkaraptor",
@@ -2224,7 +2811,19 @@
 "oasis"
 ],
 "regime": "carni",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "poisson_cuit",
+"conf": 3,
+"torp": 12,
+"talent": [
+"loot",
+0.1
+]
 },
 "heterodontosaure": {
 "n": "Hétérodontosaure",
@@ -2275,7 +2874,19 @@
 "ossuaire"
 ],
 "regime": "herbi",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "chili",
+"conf": 3,
+"torp": 12,
+"talent": [
+"loot",
+0.1
+]
 },
 "troodon": {
 "n": "Troodon",
@@ -2334,7 +2945,19 @@
 "lande"
 ],
 "regime": "carni",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "chili",
+"conf": 8,
+"torp": 30,
+"talent": [
+"loot",
+0.1
+]
 },
 "oviraptor": {
 "n": "Oviraptor",
@@ -2385,7 +3008,21 @@
 "badlands",
 "bambou"
 ],
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"mais",
+"ration_verte"
+],
+"prefere": "omelette",
+"conf": 8,
+"torp": 30,
+"talent": [
+"gather",
+0.1
+]
 },
 "gallimimus": {
 "n": "Gallimimus",
@@ -2434,7 +3071,18 @@
 "prairie"
 ],
 "regime": "herbi",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"ration_verte"
+],
+"prefere": "mais",
+"conf": 8,
+"torp": 30,
+"monte": "terre",
+"selle": "selle"
 },
 "struthiomimus": {
 "n": "Struthiomimus",
@@ -2488,7 +3136,19 @@
 "automne"
 ],
 "regime": "herbi",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"mais",
+"ration_verte"
+],
+"prefere": "fraise",
+"conf": 8,
+"torp": 30,
+"monte": "terre",
+"selle": "selle"
 },
 "coelophysis": {
 "n": "Coelophysis",
@@ -2541,7 +3201,19 @@
 "ossuaire"
 ],
 "regime": "carni",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "ragout",
+"conf": 8,
+"torp": 30,
+"talent": [
+"loot",
+0.1
+]
 },
 "guanlong": {
 "n": "Guanlong",
@@ -2598,7 +3270,19 @@
 "automne"
 ],
 "regime": "carni",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "oeuf",
+"conf": 8,
+"torp": 30,
+"talent": [
+"loot",
+0.1
+]
 },
 "masiakasaure": {
 "n": "Masiakasaure",
@@ -2653,7 +3337,19 @@
 "savane"
 ],
 "regime": "carni",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "chili",
+"conf": 8,
+"torp": 30,
+"talent": [
+"loot",
+0.1
+]
 },
 "deinonychus": {
 "n": "Deinonychus",
@@ -2707,7 +3403,17 @@
 "saigne": true,
 "coup2": "claw",
 "regime": "carni",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "chili",
+"conf": 14,
+"torp": 60,
+"monte": "terre",
+"selle": "selle"
 },
 "cryolophosaure": {
 "n": "Cryolophosaure",
@@ -2762,7 +3468,17 @@
 "taiga"
 ],
 "regime": "carni",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "chili",
+"conf": 14,
+"torp": 60,
+"monte": "terre",
+"selle": "selle"
 },
 "irritator": {
 "n": "Irritator",
@@ -2821,7 +3537,17 @@
 "lagon"
 ],
 "regime": "carni",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "ragout",
+"conf": 14,
+"torp": 60,
+"monte": "terre",
+"selle": "selle"
 },
 "monolophosaure": {
 "n": "Monolophosaure",
@@ -2877,7 +3603,17 @@
 "badlands"
 ],
 "regime": "carni",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "oeuf",
+"conf": 14,
+"torp": 60,
+"monte": "terre",
+"selle": "selle"
 },
 "stygimoloch": {
 "n": "Stygimoloch",
@@ -2929,7 +3665,19 @@
 "cristal"
 ],
 "regime": "herbi",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"mais",
+"ration_verte"
+],
+"prefere": "melon",
+"conf": 14,
+"torp": 60,
+"monte": "terre",
+"selle": "selle"
 },
 "dracorex": {
 "n": "Dracorex",
@@ -2985,7 +3733,17 @@
 "champignons"
 ],
 "regime": "herbi",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "poisson_cuit",
+"conf": 14,
+"torp": 60,
+"monte": "terre",
+"selle": "selle"
 },
 "corythosaure": {
 "n": "Corythosaure",
@@ -3035,7 +3793,18 @@
 "automne"
 ],
 "regime": "herbi",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"mais",
+"ration_verte"
+],
+"prefere": "carotte",
+"conf": 14,
+"torp": 60,
+"monte": "terre",
+"selle": "selle_grande"
 },
 "tsintaosaure": {
 "n": "Tsintaosaure",
@@ -3084,7 +3853,18 @@
 "cerisiers"
 ],
 "regime": "herbi",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"ration_verte"
+],
+"prefere": "mais",
+"conf": 14,
+"torp": 60,
+"monte": "terre",
+"selle": "selle_grande"
 },
 "maiasaure": {
 "n": "Maïasaure",
@@ -3136,7 +3916,19 @@
 "lande"
 ],
 "regime": "herbi",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"mais",
+"ration_verte"
+],
+"prefere": "melon",
+"conf": 14,
+"torp": 60,
+"monte": "terre",
+"selle": "selle_grande"
 },
 "ceratosaure": {
 "n": "Cératosaure",
@@ -3192,7 +3984,17 @@
 "savane"
 ],
 "regime": "carni",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "viande_cuite",
+"conf": 22,
+"torp": 110,
+"monte": "terre",
+"selle": "selle"
 },
 "megalosaure": {
 "n": "Mégalosaure",
@@ -3253,7 +4055,17 @@
 "automne"
 ],
 "regime": "carni",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "omelette",
+"conf": 22,
+"torp": 110,
+"monte": "terre",
+"selle": "selle_grande"
 },
 "majungasaure": {
 "n": "Majungasaure",
@@ -3309,7 +4121,17 @@
 "badlands"
 ],
 "regime": "carni",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "chili",
+"conf": 22,
+"torp": 110,
+"monte": "terre",
+"selle": "selle"
 },
 "suchomimus": {
 "n": "Suchomimus",
@@ -3371,7 +4193,17 @@
 "marais"
 ],
 "regime": "carni",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "omelette",
+"conf": 22,
+"torp": 110,
+"monte": "terre",
+"selle": "selle_grande"
 },
 "gigantoraptor": {
 "n": "Gigantoraptor",
@@ -3427,7 +4259,19 @@
 "bambou",
 "badlands"
 ],
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"mais",
+"ration_verte"
+],
+"prefere": "pain",
+"conf": 22,
+"torp": 110,
+"monte": "terre",
+"selle": "selle_grande"
 },
 "concavenator": {
 "n": "Concavenator",
@@ -3488,7 +4332,17 @@
 "oasis"
 ],
 "regime": "carni",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "chili",
+"conf": 22,
+"torp": 110,
+"monte": "terre",
+"selle": "selle"
 },
 "austroraptor": {
 "n": "Austroraptor",
@@ -3548,7 +4402,17 @@
 "marais"
 ],
 "regime": "carni",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "ragout",
+"conf": 22,
+"torp": 110,
+"monte": "terre",
+"selle": "selle"
 },
 "iguanodon": {
 "n": "Iguanodon",
@@ -3602,7 +4466,18 @@
 "sequoias"
 ],
 "regime": "herbi",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"ration_verte"
+],
+"prefere": "mais",
+"conf": 22,
+"torp": 110,
+"monte": "terre",
+"selle": "selle_grande"
 },
 "lambeosaure": {
 "n": "Lambéosaure",
@@ -3651,7 +4526,19 @@
 "automne"
 ],
 "regime": "herbi",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"mais",
+"ration_verte"
+],
+"prefere": "pain",
+"conf": 22,
+"torp": 110,
+"monte": "terre",
+"selle": "selle_grande"
 },
 "edmontosaure": {
 "n": "Edmontosaure",
@@ -3702,7 +4589,19 @@
 "lande"
 ],
 "regime": "herbi",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"mais",
+"ration_verte"
+],
+"prefere": "melon",
+"conf": 22,
+"torp": 110,
+"monte": "terre",
+"selle": "selle_grande"
 },
 "ouranosaure": {
 "n": "Ouranosaure",
@@ -3755,7 +4654,18 @@
 "desert"
 ],
 "regime": "herbi",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"ration_verte"
+],
+"prefere": "mais",
+"conf": 22,
+"torp": 110,
+"monte": "terre",
+"selle": "selle_grande"
 },
 "olorotitan": {
 "n": "Olorotitan",
@@ -3806,7 +4716,19 @@
 "oasis"
 ],
 "regime": "herbi",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"mais",
+"ration_verte"
+],
+"prefere": "tarte",
+"conf": 22,
+"torp": 110,
+"monte": "terre",
+"selle": "selle_grande"
 },
 "albertosaure": {
 "n": "Albertosaure",
@@ -3864,7 +4786,17 @@
 "taiga"
 ],
 "regime": "carni",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "chili",
+"conf": 34,
+"torp": 180,
+"monte": "terre",
+"selle": "selle_grande"
 },
 "gorgosaure": {
 "n": "Gorgosaure",
@@ -3926,7 +4858,17 @@
 "sequoias"
 ],
 "regime": "carni",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "viande_cuite",
+"conf": 34,
+"torp": 180,
+"monte": "terre",
+"selle": "selle_grande"
 },
 "yutyrannus": {
 "n": "Yutyrannus",
@@ -3987,7 +4929,17 @@
 "taiga"
 ],
 "regime": "carni",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "poisson_cuit",
+"conf": 34,
+"torp": 180,
+"monte": "terre",
+"selle": "selle_grande"
 },
 "deinocheirus": {
 "n": "Deinocheirus",
@@ -4043,7 +4995,19 @@
 "marais",
 "champignons"
 ],
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"mais",
+"ration_verte"
+],
+"prefere": "tarte",
+"conf": 34,
+"torp": 180,
+"monte": "terre",
+"selle": "selle_grande"
 },
 "carcharodontosaure": {
 "n": "Carcharodontosaure",
@@ -4105,7 +5069,17 @@
 "savane"
 ],
 "regime": "carni",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "chili",
+"conf": 50,
+"torp": 280,
+"monte": "terre",
+"selle": "selle_grande"
 },
 "tarbosaure": {
 "n": "Tarbosaure",
@@ -4168,7 +5142,17 @@
 "ossuaire"
 ],
 "regime": "carni",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "viande_cuite",
+"conf": 50,
+"torp": 280,
+"monte": "terre",
+"selle": "selle_grande"
 },
 "acrocanthosaure": {
 "n": "Acrocanthosaure",
@@ -4234,7 +5218,17 @@
 "jungle"
 ],
 "regime": "carni",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "viande_cuite",
+"conf": 50,
+"torp": 280,
+"monte": "terre",
+"selle": "selle_grande"
 },
 "protoceratops": {
 "n": "Protocératops",
@@ -4283,7 +5277,21 @@
 "salines"
 ],
 "regime": "herbi",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"mais",
+"ration_verte"
+],
+"prefere": "tarte",
+"conf": 3,
+"torp": 12,
+"talent": [
+"gather",
+0.1
+]
 },
 "styracosaure": {
 "n": "Styracosaure",
@@ -4337,7 +5345,19 @@
 "automne"
 ],
 "regime": "herbi",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"mais",
+"ration_verte"
+],
+"prefere": "salade",
+"conf": 22,
+"torp": 110,
+"monte": "terre",
+"selle": "selle"
 },
 "centrosaure": {
 "n": "Centrosaure",
@@ -4390,7 +5410,19 @@
 "lande"
 ],
 "regime": "herbi",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"mais",
+"ration_verte"
+],
+"prefere": "tomate",
+"conf": 22,
+"torp": 110,
+"monte": "terre",
+"selle": "selle"
 },
 "pachyrhinosaure": {
 "n": "Pachyrhinosaure",
@@ -4444,7 +5476,19 @@
 "taiga"
 ],
 "regime": "herbi",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"mais",
+"ration_verte"
+],
+"prefere": "citrouille",
+"conf": 22,
+"torp": 110,
+"monte": "terre",
+"selle": "selle_grande"
 },
 "kosmoceratops": {
 "n": "Kosmocératops",
@@ -4499,7 +5543,19 @@
 "cerisiers"
 ],
 "regime": "herbi",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"mais",
+"ration_verte"
+],
+"prefere": "pain",
+"conf": 14,
+"torp": 60,
+"monte": "terre",
+"selle": "selle"
 },
 "torosaure": {
 "n": "Torosaure",
@@ -4553,7 +5609,19 @@
 "prairie"
 ],
 "regime": "herbi",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"mais",
+"ration_verte"
+],
+"prefere": "pomme_terre",
+"conf": 34,
+"torp": 180,
+"monte": "terre",
+"selle": "selle_grande"
 },
 "einiosaure": {
 "n": "Einiosaure",
@@ -4607,7 +5675,19 @@
 "sequoias"
 ],
 "regime": "herbi",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"mais",
+"ration_verte"
+],
+"prefere": "pomme_terre",
+"conf": 14,
+"torp": 60,
+"monte": "terre",
+"selle": "selle"
 },
 "nasutoceratops": {
 "n": "Nasutocératops",
@@ -4662,7 +5742,19 @@
 "jungle",
 "lagon"
 ],
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"mais",
+"ration_verte"
+],
+"prefere": "citrouille",
+"conf": 22,
+"torp": 110,
+"monte": "terre",
+"selle": "selle"
 },
 "huayangosaure": {
 "n": "Huayangosaure",
@@ -4715,7 +5807,18 @@
 "bambou"
 ],
 "regime": "herbi",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"ration_verte"
+],
+"prefere": "mais",
+"conf": 8,
+"torp": 30,
+"monte": "terre",
+"selle": "selle"
 },
 "kentrosaure": {
 "n": "Kentrosaure",
@@ -4769,7 +5872,19 @@
 "jungle"
 ],
 "regime": "herbi",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"mais",
+"ration_verte"
+],
+"prefere": "fraise",
+"conf": 14,
+"torp": 60,
+"monte": "terre",
+"selle": "selle"
 },
 "tuojiangosaure": {
 "n": "Tuojiangosaure",
@@ -4822,7 +5937,18 @@
 "cerisiers"
 ],
 "regime": "herbi",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"mais",
+"ration_verte"
+],
+"prefere": "carotte",
+"conf": 22,
+"torp": 110,
+"monte": "terre",
+"selle": "selle"
 },
 "gastonia": {
 "n": "Gastonia",
@@ -4876,7 +6002,18 @@
 "salines"
 ],
 "regime": "herbi",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"ration_verte"
+],
+"prefere": "mais",
+"conf": 14,
+"torp": 60,
+"monte": "terre",
+"selle": "selle"
 },
 "euoplocephale": {
 "n": "Euoplocéphale",
@@ -4930,7 +6067,19 @@
 "lande"
 ],
 "regime": "herbi",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"mais",
+"ration_verte"
+],
+"prefere": "melon",
+"conf": 22,
+"torp": 110,
+"monte": "terre",
+"selle": "selle"
 },
 "sauropelta": {
 "n": "Sauropelta",
@@ -4984,7 +6133,19 @@
 "foret"
 ],
 "regime": "herbi",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"mais",
+"ration_verte"
+],
+"prefere": "pain",
+"conf": 22,
+"torp": 110,
+"monte": "terre",
+"selle": "selle"
 },
 "plateosaure": {
 "n": "Platéosaure",
@@ -5038,7 +6199,19 @@
 "desert"
 ],
 "regime": "herbi",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"mais",
+"ration_verte"
+],
+"prefere": "tarte",
+"conf": 14,
+"torp": 60,
+"monte": "terre",
+"selle": "selle"
 },
 "amargasaure": {
 "n": "Amargasaure",
@@ -5092,7 +6265,19 @@
 "desert"
 ],
 "regime": "herbi",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"mais",
+"ration_verte"
+],
+"prefere": "citrouille",
+"conf": 22,
+"torp": 110,
+"monte": "terre",
+"selle": "selle_grande"
 },
 "shunosaure": {
 "n": "Shunosaure",
@@ -5147,7 +6332,19 @@
 "cerisiers",
 "foret"
 ],
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"mais",
+"ration_verte"
+],
+"prefere": "citrouille",
+"conf": 22,
+"torp": 110,
+"monte": "terre",
+"selle": "selle_grande"
 },
 "camarasaure": {
 "n": "Camarasaure",
@@ -5201,7 +6398,19 @@
 "automne"
 ],
 "regime": "herbi",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"mais",
+"ration_verte"
+],
+"prefere": "salade",
+"conf": 34,
+"torp": 180,
+"monte": "terre",
+"selle": "selle_grande"
 },
 "diplodocus": {
 "n": "Diplodocus",
@@ -5254,7 +6463,19 @@
 "sequoias"
 ],
 "regime": "herbi",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"mais",
+"ration_verte"
+],
+"prefere": "pain",
+"conf": 34,
+"torp": 180,
+"monte": "terre",
+"selle": "selle_grande"
 },
 "apatosaure": {
 "n": "Apatosaure",
@@ -5307,7 +6528,19 @@
 "marais"
 ],
 "regime": "herbi",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"mais",
+"ration_verte"
+],
+"prefere": "salade",
+"conf": 34,
+"torp": 180,
+"monte": "terre",
+"selle": "selle_grande"
 },
 "argentinosaure": {
 "n": "Argentinosaure",
@@ -5367,7 +6600,19 @@
 ],
 "regime": "herbi",
 "cat": "dino",
-"roar": true
+"roar": true,
+"aime": [
+"baies",
+"ble",
+"carotte",
+"mais",
+"ration_verte"
+],
+"prefere": "melon",
+"conf": 50,
+"torp": 280,
+"monte": "terre",
+"selle": "selle_grande"
 },
 "lystrosaure": {
 "n": "Lystrosaure",
@@ -5418,7 +6663,21 @@
 "lande"
 ],
 "regime": "herbi",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"mais",
+"ration_verte"
+],
+"prefere": "tarte",
+"conf": 3,
+"torp": 12,
+"talent": [
+"gather",
+0.1
+]
 },
 "edaphosaure": {
 "n": "Édaphosaure",
@@ -5467,7 +6726,19 @@
 "jungle"
 ],
 "regime": "herbi",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"mais",
+"ration_verte"
+],
+"prefere": "tarte",
+"conf": 8,
+"torp": 30,
+"monte": "terre",
+"selle": "selle"
 },
 "dimetrodon": {
 "n": "Dimétrodon",
@@ -5523,7 +6794,17 @@
 "desert"
 ],
 "regime": "carni",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "omelette",
+"conf": 8,
+"torp": 30,
+"monte": "terre",
+"selle": "selle"
 },
 "moschops": {
 "n": "Moschops",
@@ -5575,7 +6856,19 @@
 "badlands"
 ],
 "regime": "herbi",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"mais",
+"ration_verte"
+],
+"prefere": "pomme_terre",
+"conf": 8,
+"torp": 30,
+"monte": "terre",
+"selle": "selle"
 },
 "inostrancevia": {
 "n": "Inostrancevia",
@@ -5634,7 +6927,17 @@
 "volcan",
 "badlands"
 ],
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "viande_cuite",
+"conf": 14,
+"torp": 60,
+"monte": "terre",
+"selle": "selle"
 },
 "scutosaure": {
 "n": "Scutosaure",
@@ -5688,7 +6991,19 @@
 "ossuaire"
 ],
 "regime": "herbi",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"mais",
+"ration_verte"
+],
+"prefere": "melon",
+"conf": 14,
+"torp": 60,
+"monte": "terre",
+"selle": "selle"
 },
 "estemmenosuchus": {
 "n": "Estemmenosuchus",
@@ -5743,7 +7058,17 @@
 "marais",
 "champignons"
 ],
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "ragout",
+"conf": 22,
+"torp": 110,
+"monte": "terre",
+"selle": "selle"
 },
 "meiolania": {
 "n": "Meiolania",
@@ -5801,7 +7126,19 @@
 "jungle",
 "marais"
 ],
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"mais",
+"ration_verte"
+],
+"prefere": "fraise",
+"conf": 14,
+"torp": 60,
+"monte": "terre",
+"selle": "selle"
 },
 "kaprosuchus": {
 "n": "Kaprosuchus",
@@ -5861,7 +7198,17 @@
 "oasis",
 "badlands"
 ],
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "ragout",
+"conf": 14,
+"torp": 60,
+"monte": "terre",
+"selle": "selle"
 },
 "postosuchus": {
 "n": "Postosuchus",
@@ -5918,7 +7265,17 @@
 "savane"
 ],
 "regime": "carni",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "ragout",
+"conf": 22,
+"torp": 110,
+"monte": "terre",
+"selle": "selle"
 },
 "megalania": {
 "n": "Mégalania",
@@ -5978,7 +7335,17 @@
 "jungle"
 ],
 "regime": "carni",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "omelette",
+"conf": 14,
+"torp": 60,
+"monte": "terre",
+"selle": "selle"
 },
 "sarcosuchus": {
 "n": "Sarcosuchus",
@@ -6039,7 +7406,17 @@
 "jungle"
 ],
 "regime": "carni",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "omelette",
+"conf": 34,
+"torp": 180,
+"monte": "terre",
+"selle": "selle"
 },
 "deinosuchus": {
 "n": "Deinosuchus",
@@ -6105,7 +7482,17 @@
 "kelp"
 ],
 "regime": "carni",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "viande_cuite",
+"conf": 50,
+"torp": 280,
+"monte": "terre",
+"selle": "selle"
 },
 "ichthyosaure": {
 "n": "Ichtyosaure",
@@ -6148,7 +7535,18 @@
 "prof": [
 4.5
 ],
-"cat": "mer"
+"cat": "mer",
+"aime": [
+"poisson_cru",
+"viande_crue",
+"ration_poisson",
+"ration_viande"
+],
+"prefere": "poisson_cuit",
+"conf": 8,
+"torp": 30,
+"monte": "mer",
+"selle": "selle_mer"
 },
 "requin_marteau": {
 "n": "Requin-marteau",
@@ -6194,7 +7592,18 @@
 "prof": [
 4
 ],
-"cat": "mer"
+"cat": "mer",
+"aime": [
+"poisson_cru",
+"viande_crue",
+"ration_poisson",
+"ration_viande"
+],
+"prefere": "oeuf",
+"conf": 14,
+"torp": 60,
+"monte": "mer",
+"selle": "selle_mer"
 },
 "archelon": {
 "n": "Archelon",
@@ -6235,7 +7644,17 @@
 "prof": [
 4
 ],
-"cat": "mer"
+"cat": "mer",
+"aime": [
+"baies",
+"salade",
+"ration_verte"
+],
+"prefere": "mais",
+"conf": 14,
+"torp": 60,
+"monte": "mer",
+"selle": "selle_mer"
 },
 "helicoprion": {
 "n": "Hélicoprion",
@@ -6281,7 +7700,18 @@
 "prof": [
 5
 ],
-"cat": "mer"
+"cat": "mer",
+"aime": [
+"poisson_cru",
+"viande_crue",
+"ration_poisson",
+"ration_viande"
+],
+"prefere": "poisson_cuit",
+"conf": 22,
+"torp": 110,
+"monte": "mer",
+"selle": "selle_mer"
 },
 "elasmosaure": {
 "n": "Élasmosaure",
@@ -6326,7 +7756,18 @@
 "prof": [
 6
 ],
-"cat": "mer"
+"cat": "mer",
+"aime": [
+"poisson_cru",
+"viande_crue",
+"ration_poisson",
+"ration_viande"
+],
+"prefere": "viande_cuite",
+"conf": 22,
+"torp": 110,
+"monte": "mer",
+"selle": "selle_mer"
 },
 "dunkleosteus": {
 "n": "Dunkleosteus",
@@ -6373,7 +7814,18 @@
 "prof": [
 6
 ],
-"cat": "mer"
+"cat": "mer",
+"aime": [
+"poisson_cru",
+"viande_crue",
+"ration_poisson",
+"ration_viande"
+],
+"prefere": "oeuf",
+"conf": 34,
+"torp": 180,
+"monte": "mer",
+"selle": "selle_mer"
 },
 "tylosaure": {
 "n": "Tylosaure",
@@ -6417,7 +7869,18 @@
 "prof": [
 6
 ],
-"cat": "mer"
+"cat": "mer",
+"aime": [
+"poisson_cru",
+"viande_crue",
+"ration_poisson",
+"ration_viande"
+],
+"prefere": "poisson_cuit",
+"conf": 34,
+"torp": 180,
+"monte": "mer",
+"selle": "selle_mer"
 },
 "liopleurodon": {
 "n": "Liopleurodon",
@@ -6462,7 +7925,18 @@
 "prof": [
 8
 ],
-"cat": "mer"
+"cat": "mer",
+"aime": [
+"poisson_cru",
+"viande_crue",
+"ration_poisson",
+"ration_viande"
+],
+"prefere": "poisson_cuit",
+"conf": 34,
+"torp": 180,
+"monte": "mer",
+"selle": "selle_mer"
 },
 "kronosaure": {
 "n": "Kronosaure",
@@ -6512,7 +7986,18 @@
 "prof": [
 8
 ],
-"cat": "mer"
+"cat": "mer",
+"aime": [
+"poisson_cru",
+"viande_crue",
+"ration_poisson",
+"ration_viande"
+],
+"prefere": "viande_cuite",
+"conf": 50,
+"torp": 280,
+"monte": "mer",
+"selle": "selle_mer"
 },
 "basilosaure": {
 "n": "Basilosaure",
@@ -6562,7 +8047,18 @@
 "prof": [
 9
 ],
-"cat": "mer"
+"cat": "mer",
+"aime": [
+"poisson_cru",
+"viande_crue",
+"ration_poisson",
+"ration_viande"
+],
+"prefere": "oeuf",
+"conf": 50,
+"torp": 280,
+"monte": "mer",
+"selle": "selle_mer"
 },
 "megalodon": {
 "n": "Mégalodon",
@@ -6611,7 +8107,18 @@
 "prof": [
 9
 ],
-"cat": "mer"
+"cat": "mer",
+"aime": [
+"poisson_cru",
+"viande_crue",
+"ration_poisson",
+"ration_viande"
+],
+"prefere": "viande_cuite",
+"conf": 50,
+"torp": 280,
+"monte": "mer",
+"selle": "selle_mer"
 },
 "dimorphodon": {
 "n": "Dimorphodon",
@@ -6659,7 +8166,20 @@
 "lagon",
 "foret"
 ],
-"cat": "vol"
+"cat": "vol",
+"aime": [
+"poisson_cru",
+"viande_crue",
+"ration_poisson",
+"ration_viande"
+],
+"prefere": "omelette",
+"conf": 3,
+"torp": 12,
+"talent": [
+"stealth",
+-0.1
+]
 },
 "rhamphorhynchus": {
 "n": "Rhamphorhynchus",
@@ -6707,7 +8227,20 @@
 "kelp",
 "marais"
 ],
-"cat": "vol"
+"cat": "vol",
+"aime": [
+"poisson_cru",
+"viande_crue",
+"ration_poisson",
+"ration_viande"
+],
+"prefere": "omelette",
+"conf": 8,
+"torp": 30,
+"talent": [
+"stealth",
+-0.1
+]
 },
 "nyctosaure": {
 "n": "Nyctosaure",
@@ -6755,7 +8288,20 @@
 "mer_froide",
 "lande"
 ],
-"cat": "vol"
+"cat": "vol",
+"aime": [
+"poisson_cru",
+"viande_crue",
+"ration_poisson",
+"ration_viande"
+],
+"prefere": "viande_cuite",
+"conf": 8,
+"torp": 30,
+"talent": [
+"stealth",
+-0.1
+]
 },
 "tapejara": {
 "n": "Tapejara",
@@ -6802,7 +8348,18 @@
 "lagon",
 "cerisiers"
 ],
-"cat": "vol"
+"cat": "vol",
+"aime": [
+"poisson_cru",
+"viande_crue",
+"ration_poisson",
+"ration_viande"
+],
+"prefere": "poisson_cuit",
+"conf": 14,
+"torp": 60,
+"monte": "air",
+"selle": "selle_vol"
 },
 "dsungariptere": {
 "n": "Dsungariptère",
@@ -6849,7 +8406,18 @@
 "desert",
 "badlands"
 ],
-"cat": "vol"
+"cat": "vol",
+"aime": [
+"poisson_cru",
+"viande_crue",
+"ration_poisson",
+"ration_viande"
+],
+"prefere": "viande_cuite",
+"conf": 14,
+"torp": 60,
+"monte": "air",
+"selle": "selle_vol"
 },
 "hatzegopteryx": {
 "n": "Hatzegopteryx",
@@ -6913,7 +8481,18 @@
 "taiga",
 "glacier"
 ],
-"cat": "vol"
+"cat": "vol",
+"aime": [
+"poisson_cru",
+"viande_crue",
+"ration_poisson",
+"ration_viande"
+],
+"prefere": "ragout",
+"conf": 50,
+"torp": 280,
+"monte": "air",
+"selle": "selle_vol"
 },
 "heron": {
 "n": "Héron cendré",
@@ -6957,7 +8536,20 @@
 0.8,
 -4
 ],
-"cat": "oiseau"
+"cat": "oiseau",
+"aime": [
+"ble",
+"baies",
+"poisson_cru",
+"ration_verte"
+],
+"prefere": "pain",
+"conf": 3,
+"torp": 12,
+"talent": [
+"stealth",
+-0.1
+]
 },
 "pelican": {
 "n": "Pélican",
@@ -6996,7 +8588,20 @@
 -3
 ],
 "mer": true,
-"cat": "oiseau"
+"cat": "oiseau",
+"aime": [
+"ble",
+"baies",
+"poisson_cru",
+"ration_verte"
+],
+"prefere": "pain",
+"conf": 3,
+"torp": 12,
+"talent": [
+"stealth",
+-0.1
+]
 },
 "martin_pecheur": {
 "n": "Martin-pêcheur",
@@ -7038,7 +8643,20 @@
 1.4,
 -4
 ],
-"cat": "oiseau"
+"cat": "oiseau",
+"aime": [
+"ble",
+"baies",
+"poisson_cru",
+"ration_verte"
+],
+"prefere": "fraise",
+"conf": 3,
+"torp": 12,
+"talent": [
+"stealth",
+-0.1
+]
 },
 "macareux": {
 "n": "Macareux",
@@ -7076,7 +8694,20 @@
 -5
 ],
 "mer": true,
-"cat": "oiseau"
+"cat": "oiseau",
+"aime": [
+"ble",
+"baies",
+"poisson_cru",
+"ration_verte"
+],
+"prefere": "fraise",
+"conf": 3,
+"torp": 12,
+"talent": [
+"stealth",
+-0.1
+]
 },
 "vautour": {
 "n": "Vautour",
@@ -7121,7 +8752,20 @@
 "badlands",
 "savane"
 ],
-"cat": "oiseau"
+"cat": "oiseau",
+"aime": [
+"ble",
+"baies",
+"poisson_cru",
+"ration_verte"
+],
+"prefere": "fraise",
+"conf": 3,
+"torp": 12,
+"talent": [
+"stealth",
+-0.1
+]
 },
 "cardinal": {
 "n": "Cardinal rouge",
@@ -7158,7 +8802,20 @@
 1.25,
 -5
 ],
-"cat": "oiseau"
+"cat": "oiseau",
+"aime": [
+"ble",
+"baies",
+"poisson_cru",
+"ration_verte"
+],
+"prefere": "fraise",
+"conf": 3,
+"torp": 12,
+"talent": [
+"stealth",
+-0.1
+]
 },
 "canard": {
 "n": "Canard colvert",
@@ -7197,7 +8854,20 @@
 -6
 ],
 "mer": true,
-"cat": "oiseau"
+"cat": "oiseau",
+"aime": [
+"ble",
+"baies",
+"poisson_cru",
+"ration_verte"
+],
+"prefere": "mais",
+"conf": 3,
+"torp": 12,
+"talent": [
+"stealth",
+-0.1
+]
 },
 "hirondelle": {
 "n": "Hirondelle",
@@ -7236,7 +8906,20 @@
 -7
 ],
 "f": true,
-"cat": "oiseau"
+"cat": "oiseau",
+"aime": [
+"ble",
+"baies",
+"poisson_cru",
+"ration_verte"
+],
+"prefere": "fraise",
+"conf": 3,
+"torp": 12,
+"talent": [
+"stealth",
+-0.1
+]
 },
 "confuciusornis": {
 "n": "Confuciusornis",
@@ -7280,7 +8963,20 @@
 1.5,
 -8
 ],
-"cat": "oiseau"
+"cat": "oiseau",
+"aime": [
+"ble",
+"baies",
+"poisson_cru",
+"ration_verte"
+],
+"prefere": "fraise",
+"conf": 3,
+"torp": 12,
+"talent": [
+"stealth",
+-0.1
+]
 },
 "paon": {
 "n": "Paon",
@@ -7323,7 +9019,20 @@
 0.75,
 -1
 ],
-"cat": "oiseau"
+"cat": "oiseau",
+"aime": [
+"ble",
+"baies",
+"poisson_cru",
+"ration_verte"
+],
+"prefere": "fraise",
+"conf": 3,
+"torp": 12,
+"talent": [
+"stealth",
+-0.1
+]
 },
 "morpho": {
 "n": "Morpho bleu",
@@ -7360,7 +9069,20 @@
 "cri": [],
 "ras": true,
 "corps": "papillon",
-"cat": "oiseau"
+"cat": "oiseau",
+"aime": [
+"fraise",
+"baies",
+"melon",
+"ration_verte"
+],
+"prefere": "confiture",
+"conf": 3,
+"torp": 12,
+"talent": [
+"stealth",
+-0.1
+]
 },
 "monarque": {
 "n": "Monarque",
@@ -7397,7 +9119,19 @@
 "cri": [],
 "ras": true,
 "corps": "papillon",
-"cat": "oiseau"
+"cat": "oiseau",
+"aime": [
+"baies",
+"melon",
+"ration_verte"
+],
+"prefere": "fraise",
+"conf": 3,
+"torp": 12,
+"talent": [
+"stealth",
+-0.1
+]
 },
 "machaon": {
 "n": "Machaon",
@@ -7435,7 +9169,19 @@
 "cri": [],
 "ras": true,
 "corps": "papillon",
-"cat": "oiseau"
+"cat": "oiseau",
+"aime": [
+"fraise",
+"baies",
+"ration_verte"
+],
+"prefere": "melon",
+"conf": 3,
+"torp": 12,
+"talent": [
+"stealth",
+-0.1
+]
 },
 "meganeura": {
 "n": "Meganeura",
@@ -7481,7 +9227,20 @@
 "jungle",
 "champignons"
 ],
-"cat": "vol"
+"cat": "vol",
+"aime": [
+"poisson_cru",
+"viande_crue",
+"ration_poisson",
+"ration_viande"
+],
+"prefere": "viande_cuite",
+"conf": 3,
+"torp": 12,
+"talent": [
+"stealth",
+-0.1
+]
 },
 "carpe": {
 "n": "Carpe koï",
@@ -7511,7 +9270,19 @@
 "tier": 0,
 "f": true,
 "cat": "poisson",
-"cri": []
+"cri": [],
+"aime": [
+"baies",
+"ble",
+"ration_poisson"
+],
+"prefere": "farine",
+"conf": 3,
+"torp": 12,
+"talent": [
+"breath",
+0.2
+]
 },
 "brochet": {
 "n": "Brochet",
@@ -7540,7 +9311,19 @@
 },
 "tier": 0,
 "cat": "poisson",
-"cri": []
+"cri": [],
+"aime": [
+"baies",
+"ble",
+"ration_poisson"
+],
+"prefere": "farine",
+"conf": 3,
+"torp": 12,
+"talent": [
+"breath",
+0.2
+]
 },
 "poisson_globe": {
 "n": "Poisson-globe",
@@ -7568,7 +9351,19 @@
 },
 "tier": 0,
 "cat": "poisson",
-"cri": []
+"cri": [],
+"aime": [
+"baies",
+"ble",
+"ration_poisson"
+],
+"prefere": "farine",
+"conf": 3,
+"torp": 12,
+"talent": [
+"breath",
+0.2
+]
 },
 "poisson_lion": {
 "n": "Poisson-lion",
@@ -7597,7 +9392,20 @@
 "tier": 0,
 "venin": true,
 "cat": "poisson",
-"cri": []
+"cri": [],
+"aime": [
+"baies",
+"ble",
+"farine",
+"ration_poisson"
+],
+"prefere": "pain",
+"conf": 3,
+"torp": 12,
+"talent": [
+"breath",
+0.2
+]
 },
 "coelacanthe": {
 "n": "Cœlacanthe",
@@ -7633,7 +9441,19 @@
 ],
 "cat": "poisson",
 "deep": true,
-"cri": []
+"cri": [],
+"aime": [
+"baies",
+"ble",
+"ration_poisson"
+],
+"prefere": "farine",
+"conf": 3,
+"torp": 12,
+"talent": [
+"breath",
+0.2
+]
 },
 "poisson_lune": {
 "n": "Poisson-lune",
@@ -7665,7 +9485,20 @@
 4
 ],
 "cat": "poisson",
-"cri": []
+"cri": [],
+"aime": [
+"baies",
+"ble",
+"farine",
+"ration_poisson"
+],
+"prefere": "fraise",
+"conf": 3,
+"torp": 12,
+"talent": [
+"breath",
+0.2
+]
 },
 "murene": {
 "n": "Murène",
@@ -7705,7 +9538,20 @@
 "embuscade": "eau",
 "saigne": true,
 "f": true,
-"cat": "poisson"
+"cat": "poisson",
+"aime": [
+"baies",
+"ble",
+"farine",
+"ration_poisson"
+],
+"prefere": "pain",
+"conf": 3,
+"torp": 12,
+"talent": [
+"breath",
+0.2
+]
 },
 "anguille": {
 "n": "Anguille",
@@ -7742,7 +9588,20 @@
 ],
 "heure": "nuit",
 "f": true,
-"cat": "poisson"
+"cat": "poisson",
+"aime": [
+"baies",
+"ble",
+"farine",
+"ration_poisson"
+],
+"prefere": "mais",
+"conf": 3,
+"torp": 12,
+"talent": [
+"breath",
+0.2
+]
 },
 "regalec": {
 "n": "Régalec",
@@ -7775,7 +9634,19 @@
 ],
 "cat": "poisson",
 "deep": true,
-"cri": []
+"cri": [],
+"aime": [
+"baies",
+"ble",
+"ration_poisson"
+],
+"prefere": "farine",
+"conf": 3,
+"torp": 12,
+"talent": [
+"breath",
+0.2
+]
 },
 "raie_manta": {
 "n": "Raie manta",
@@ -7814,7 +9685,20 @@
 1.7,
 -10
 ],
-"cat": "poisson"
+"cat": "poisson",
+"aime": [
+"baies",
+"ble",
+"farine",
+"ration_poisson"
+],
+"prefere": "mais",
+"conf": 3,
+"torp": 12,
+"talent": [
+"breath",
+0.2
+]
 },
 "raie_pastenague": {
 "n": "Raie pastenague",
@@ -7858,7 +9742,20 @@
 2.0,
 -14
 ],
-"cat": "poisson"
+"cat": "poisson",
+"aime": [
+"baies",
+"ble",
+"farine",
+"ration_poisson"
+],
+"prefere": "mais",
+"conf": 3,
+"torp": 12,
+"talent": [
+"breath",
+0.2
+]
 },
 "meduse": {
 "n": "Méduse rose",
@@ -7892,7 +9789,19 @@
 "f": true,
 "corps": "meduse",
 "cat": "poisson",
-"cri": []
+"cri": [],
+"aime": [
+"baies",
+"ble",
+"ration_poisson"
+],
+"prefere": "farine",
+"conf": 3,
+"torp": 12,
+"talent": [
+"breath",
+0.2
+]
 },
 "meduse_lune": {
 "n": "Méduse luminescente",
@@ -7932,7 +9841,20 @@
 "prof": [
 9
 ],
-"cri": []
+"cri": [],
+"aime": [
+"baies",
+"ble",
+"farine",
+"ration_poisson"
+],
+"prefere": "fraise",
+"conf": 3,
+"torp": 12,
+"talent": [
+"breath",
+0.2
+]
 },
 "cyanee": {
 "n": "Cyanée à crinière",
@@ -7969,7 +9891,20 @@
 ],
 "corps": "meduse",
 "cat": "poisson",
-"cri": []
+"cri": [],
+"aime": [
+"baies",
+"ble",
+"farine",
+"ration_poisson"
+],
+"prefere": "mais",
+"conf": 3,
+"torp": 12,
+"talent": [
+"breath",
+0.2
+]
 },
 "hippocampe": {
 "n": "Hippocampe",
@@ -7998,7 +9933,20 @@
 "tier": 0,
 "corps": "dresse",
 "cat": "poisson",
-"cri": []
+"cri": [],
+"aime": [
+"baies",
+"ble",
+"farine",
+"ration_poisson"
+],
+"prefere": "fraise",
+"conf": 3,
+"torp": 12,
+"talent": [
+"breath",
+0.2
+]
 },
 "calmar": {
 "n": "Calmar",
@@ -8034,7 +9982,20 @@
 "prof": [
 6
 ],
-"cat": "poisson"
+"cat": "poisson",
+"aime": [
+"baies",
+"ble",
+"farine",
+"ration_poisson"
+],
+"prefere": "pain",
+"conf": 3,
+"torp": 12,
+"talent": [
+"breath",
+0.2
+]
 },
 "ammonite": {
 "n": "Ammonite",
@@ -8074,7 +10035,20 @@
 "f": true,
 "corps": "recule",
 "cat": "poisson",
-"cri": []
+"cri": [],
+"aime": [
+"baies",
+"ble",
+"farine",
+"ration_poisson"
+],
+"prefere": "fraise",
+"conf": 3,
+"torp": 12,
+"talent": [
+"breath",
+0.2
+]
 },
 "anomalocaris": {
 "n": "Anomalocaris",
@@ -8115,7 +10089,20 @@
 "prof": [
 3
 ],
-"cat": "poisson"
+"cat": "poisson",
+"aime": [
+"baies",
+"ble",
+"farine",
+"ration_poisson"
+],
+"prefere": "mais",
+"conf": 3,
+"torp": 12,
+"talent": [
+"breath",
+0.2
+]
 },
 "lezard": {
 "n": "Lézard ocellé",
@@ -8155,7 +10142,20 @@
 -13
 ],
 "corps": "reptile",
-"cat": "mini"
+"cat": "mini",
+"aime": [
+"baies",
+"champignon",
+"carotte",
+"ration_verte"
+],
+"prefere": "melon",
+"conf": 3,
+"torp": 12,
+"talent": [
+"gather",
+0.1
+]
 },
 "cameleon": {
 "n": "Caméléon",
@@ -8198,7 +10198,20 @@
 1.7,
 -14
 ],
-"cat": "mini"
+"cat": "mini",
+"aime": [
+"baies",
+"champignon",
+"carotte",
+"ration_verte"
+],
+"prefere": "fraise",
+"conf": 3,
+"torp": 12,
+"talent": [
+"gather",
+0.1
+]
 },
 "salamandre": {
 "n": "Salamandre tachetée",
@@ -8236,7 +10249,20 @@
 ],
 "corps": "reptile",
 "f": true,
-"cat": "mini"
+"cat": "mini",
+"aime": [
+"baies",
+"champignon",
+"carotte",
+"ration_verte"
+],
+"prefere": "pain",
+"conf": 3,
+"torp": 12,
+"talent": [
+"gather",
+0.1
+]
 },
 "axolotl": {
 "n": "Axolotl",
@@ -8277,7 +10303,20 @@
 -12
 ],
 "corps": "reptile",
-"cat": "mini"
+"cat": "mini",
+"aime": [
+"baies",
+"champignon",
+"carotte",
+"ration_verte"
+],
+"prefere": "citrouille",
+"conf": 3,
+"torp": 12,
+"talent": [
+"gather",
+0.1
+]
 },
 "grenouille": {
 "n": "Grenouille géante",
@@ -8315,7 +10354,19 @@
 ],
 "f": true,
 "rive": true,
-"cat": "mini"
+"cat": "mini",
+"aime": [
+"baies",
+"carotte",
+"ration_verte"
+],
+"prefere": "champignon",
+"conf": 3,
+"torp": 12,
+"talent": [
+"gather",
+0.1
+]
 },
 "tortue": {
 "n": "Tortue géante",
@@ -8355,7 +10406,20 @@
 -11
 ],
 "f": true,
-"cat": "mini"
+"cat": "mini",
+"aime": [
+"baies",
+"champignon",
+"carotte",
+"ration_verte"
+],
+"prefere": "fraise",
+"conf": 3,
+"torp": 12,
+"talent": [
+"gather",
+0.1
+]
 },
 "scarabee": {
 "n": "Scarabée-rhinocéros géant",
@@ -8391,7 +10455,20 @@
 -9
 ],
 "corps": "insecte",
-"cat": "mini"
+"cat": "mini",
+"aime": [
+"baies",
+"champignon",
+"carotte",
+"ration_verte"
+],
+"prefere": "citrouille",
+"conf": 3,
+"torp": 12,
+"talent": [
+"gather",
+0.1
+]
 },
 "crabe": {
 "n": "Crabe rouge",
@@ -8437,7 +10514,21 @@
 1.55,
 -8
 ],
-"corps": "crabe"
+"corps": "crabe",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"mais",
+"ration_verte"
+],
+"prefere": "poisson_cuit",
+"conf": 3,
+"torp": 12,
+"talent": [
+"gather",
+0.1
+]
 },
 "serpent_corail": {
 "n": "Serpent corail",
@@ -8483,7 +10574,19 @@
 "embuscade": "herbe",
 "corps": "serpent",
 "cat": "dino",
-"regime": "carni"
+"regime": "carni",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "poisson_cuit",
+"conf": 3,
+"torp": 12,
+"talent": [
+"loot",
+0.1
+]
 },
 "cobra": {
 "n": "Cobra royal",
@@ -8530,7 +10633,19 @@
 "embuscade": "herbe",
 "corps": "serpent",
 "regime": "carni",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "omelette",
+"conf": 8,
+"torp": 30,
+"talent": [
+"loot",
+0.1
+]
 },
 "araignee": {
 "n": "Araignée géante",
@@ -8585,7 +10700,19 @@
 "corps": "insecte",
 "regime": "carni",
 "f": true,
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "viande_cuite",
+"conf": 8,
+"torp": 30,
+"talent": [
+"loot",
+0.1
+]
 },
 "scorpion": {
 "n": "Scorpion géant",
@@ -8634,7 +10761,15 @@
 "volcan"
 ],
 "regime": "carni",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "oeuf",
+"conf": 14,
+"torp": 60
 },
 "arthropleura": {
 "n": "Arthropleura",
@@ -8677,7 +10812,17 @@
 "embuscade": "herbe",
 "grippe": true,
 "corps": "mille",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"mais",
+"ration_verte"
+],
+"prefere": "tomate",
+"conf": 14,
+"torp": 60
 },
 "titanoboa": {
 "n": "Titanoboa",
@@ -8731,7 +10876,15 @@
 "embuscade": "eau",
 "corps": "serpent",
 "regime": "carni",
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "oeuf",
+"conf": 22,
+"torp": 110
 },
 "loup": {
 "n": "Loup géant",
@@ -8787,7 +10940,17 @@
 "lande"
 ],
 "renfort": true,
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "viande_cuite",
+"conf": 8,
+"torp": 30,
+"monte": "terre",
+"selle": "selle"
 },
 "megaloceros": {
 "n": "Mégalocéros",
@@ -8839,7 +11002,19 @@
 "lande",
 "sequoias"
 ],
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"mais",
+"ration_verte"
+],
+"prefere": "pomme_terre",
+"conf": 14,
+"torp": 60,
+"monte": "terre",
+"selle": "selle_grande"
 },
 "smilodon": {
 "n": "Smilodon",
@@ -8895,7 +11070,17 @@
 "lande",
 "prairie"
 ],
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "ragout",
+"conf": 22,
+"torp": 110,
+"monte": "terre",
+"selle": "selle"
 },
 "titanis": {
 "n": "Titanis",
@@ -8954,7 +11139,17 @@
 "desert",
 "badlands"
 ],
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "ragout",
+"conf": 22,
+"torp": 110,
+"monte": "terre",
+"selle": "selle_grande"
 },
 "entelodonte": {
 "n": "Entélodonte",
@@ -9009,7 +11204,17 @@
 "savane",
 "foret"
 ],
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "omelette",
+"conf": 22,
+"torp": 110,
+"monte": "terre",
+"selle": "selle"
 },
 "glyptodon": {
 "n": "Glyptodon",
@@ -9064,7 +11269,19 @@
 "desert",
 "salines"
 ],
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"mais",
+"ration_verte"
+],
+"prefere": "melon",
+"conf": 22,
+"torp": 110,
+"monte": "terre",
+"selle": "selle"
 },
 "ours_cavernes": {
 "n": "Ours des cavernes",
@@ -9120,7 +11337,17 @@
 ],
 "effroi": true,
 "cat": "dino",
-"roar": true
+"roar": true,
+"aime": [
+"viande_crue",
+"poisson_cru",
+"ration_viande"
+],
+"prefere": "confiture",
+"conf": 22,
+"torp": 110,
+"monte": "terre",
+"selle": "selle"
 },
 "rhinoceros_laineux": {
 "n": "Rhinocéros laineux",
@@ -9169,7 +11396,19 @@
 "glacier",
 "lande"
 ],
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"mais",
+"ration_verte"
+],
+"prefere": "pain",
+"conf": 34,
+"torp": 180,
+"monte": "terre",
+"selle": "selle"
 },
 "mammouth": {
 "n": "Mammouth laineux",
@@ -9220,6 +11459,18 @@
 "glacier",
 "taiga"
 ],
-"cat": "dino"
+"cat": "dino",
+"aime": [
+"baies",
+"ble",
+"carotte",
+"mais",
+"ration_verte"
+],
+"prefere": "melon",
+"conf": 34,
+"torp": 180,
+"monte": "terre",
+"selle": "selle_grande"
 }
 }

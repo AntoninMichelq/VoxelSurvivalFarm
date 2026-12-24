@@ -673,5 +673,121 @@
 "fruit_ambre": 1,
 "baies": 5
 }
+},
+{
+"out": "sifflet",
+"q": 1,
+"st": "",
+"skill": "",
+"in": {
+"os": 2,
+"corde": 1
+}
+},
+{
+"out": "bola",
+"q": 2,
+"st": "",
+"skill": "",
+"in": {
+"corde": 2,
+"pierre": 3
+}
+},
+{
+"out": "ration_viande",
+"q": 2,
+"st": "feu",
+"skill": "",
+"in": {
+"viande_crue": 3,
+"baies": 1
+}
+},
+{
+"out": "ration_verte",
+"q": 2,
+"st": "feu",
+"skill": "",
+"in": {
+"baies": 4,
+"fibre": 3,
+"champignon": 1
+}
+},
+{
+"out": "ration_poisson",
+"q": 2,
+"st": "feu",
+"skill": "",
+"in": {
+"poisson_cru": 2,
+"baies": 1
+}
+},
+{
+"out": "somnifere",
+"q": 2,
+"st": "feu",
+"skill": "d_sommeil",
+"in": {
+"champignon": 3,
+"baies": 4
+}
+},
+{
+"out": "fleche_sommeil",
+"q": 4,
+"st": "etabli",
+"skill": "d_sommeil",
+"in": {
+"fleche": 4,
+"somnifere": 1
+}
+},
+{
+"out": "selle",
+"q": 1,
+"st": "etabli",
+"skill": "d_selle",
+"in": {
+"cuir": 14,
+"corde": 6,
+"bois": 6
+}
+},
+{
+"out": "selle_grande",
+"q": 1,
+"st": "forge",
+"skill": "d_grande",
+"in": {
+"cuir": 40,
+"corde": 12,
+"lingot_fer": 4
+}
+},
+{
+"out": "selle_mer",
+"q": 1,
+"st": "etabli",
+"skill": "d_mer",
+"in": {
+"cuir": 20,
+"ecaille": 6,
+"corde": 8
+}
+},
+{
+"out": "selle_vol",
+"q": 1,
+"st": "etabli",
+"skill": "d_vol",
+"in": {
+"cuir": 24,
+"plume": 30,
+"corde": 10,
+"ambre": 1
+}
 }
 ]

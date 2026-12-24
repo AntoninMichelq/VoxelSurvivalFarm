@@ -12,7 +12,7 @@ const KEYS := {
 	"attaquer": ["Attaquer / utiliser l'outil", -MOUSE_BUTTON_LEFT], "utiliser": ["Viser / action secondaire", -MOUSE_BUTTON_RIGHT],
 	"interagir": ["Interagir", KEY_E], "inventaire": ["Inventaire et fabrication", KEY_TAB], "competences": ["Arbre de compétences", KEY_K],
 	"carte": ["Carte et biomes", KEY_M], "construire": ["Construire", KEY_B], "tourner": ["Tourner la construction", KEY_R],
-	"journal": ["Objectifs", KEY_J], "vue": ["Changer de vue", KEY_V], "discuter": ["Discuter", KEY_T], "jeter": ["Jeter", KEY_G], "demolir": ["Démolir", KEY_X],
+	"journal": ["Objectifs", KEY_J], "compagnons": ["Compagnons", KEY_L], "siffler": ["Siffler (maintenir : ordres)", -MOUSE_BUTTON_MIDDLE], "vue": ["Changer de vue", KEY_V], "discuter": ["Discuter", KEY_T], "jeter": ["Jeter", KEY_G], "demolir": ["Démolir", KEY_X],
 	"marteau": ["Marteau (réparer, améliorer…)", KEY_H], "ameliorer": ["Marteau : améliorer la pièce", KEY_F], "deplacer": ["Marteau : déplacer la pièce", KEY_Q], "copier": ["Copier la pièce visée", KEY_C],
 	"peindre": ["Marteau : peindre", KEY_P], "reparer_tout": ["Marteau : tout réparer autour", KEY_U], "annuler": ["Chantier : annuler la pose", KEY_Z], "aimant": ["Chantier : aimant", KEY_N],
 }

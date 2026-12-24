@@ -6,7 +6,7 @@ signal toast(text: String, kind: String) ## kind : info, bien, mal, niveau, biom
 signal event(name: String, data: Dictionary) ## evenements de jeu (voir ARCHITECTURE.md)
 signal hour_passed(hour: int) ; signal day_passed(day: int)
 signal started ; signal stopped
-var world: Node3D ; var creatures: Node3D ; var structures: Node3D ; var player: Node3D ; var hud: CanvasLayer ; var players_root: Node3D
+var world: Node3D ; var creatures: Node3D ; var structures: Node3D ; var player: Node3D ; var hud: CanvasLayer ; var players_root: Node3D ; var dressage: Node3D
 var seed_ := 0 ; var time := 7.0 ; var day := 1 ; var running := false ; var ui_open := false
 var weather := "clair" ## clair, pluie, orage, neige, brume, tempete_sable, cendres (decide par l'hote dans world)
 var pending := {} ## instantane a charger (sauvegarde ou rejoint)

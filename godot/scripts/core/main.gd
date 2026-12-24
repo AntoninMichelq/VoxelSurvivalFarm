@@ -31,7 +31,7 @@ func start_loaded(d: Dictionary, slot: String, host := false) -> bool:
 	if menu: menu.queue_free(); menu = null
 	Save.clear()
 	root = Node.new(); root.name = "Partie"; add_child(root)
-	for e in [["world", "World", "world/world.gd"], ["structures", "Structures", "farm/structures.gd"], ["creatures", "Creatures", "creatures/creatures.gd"], ["players_root", "Players", "player/players.gd"], ["hud", "Hud", "ui/hud.gd"]]:
+	for e in [["world", "World", "world/world.gd"], ["structures", "Structures", "farm/structures.gd"], ["creatures", "Creatures", "creatures/creatures.gd"], ["dressage", "Dressage", "dressage/dressage.gd"], ["players_root", "Players", "player/players.gd"], ["hud", "Hud", "ui/hud.gd"]]:
 		var n: Node = load("res://scripts/" + e[2]).new(); n.name = e[1]; Game.set(e[0], n); root.add_child(n)
 	Game.pending = {}; Game.running = true; Game.ui_open = false; _auto = 120.0; _averti = false
 	Game.started.emit()
@@ -45,7 +45,7 @@ func stop(save := true) -> void:
 		if save: Save.write()
 		Game.running = false; Game.stopped.emit()
 		root.queue_free(); root = null; Save.clear()
-		for k in ["world", "structures", "creatures", "players_root", "player", "hud"]: Game.set(k, null)
+		for k in ["world", "structures", "creatures", "dressage", "players_root", "player", "hud"]: Game.set(k, null)
 	Net.close(); get_tree().paused = false; show_menu()
 func _process(dt: float) -> void:
 	if Game.running:
