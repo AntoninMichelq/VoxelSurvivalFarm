@@ -1,0 +1,142 @@
+{
+"ble": {
+"n": "Blé",
+"days": 2,
+"yield_": [
+2,
+4
+],
+"level": 1,
+"clim": "tempere",
+"seed": "graine_ble",
+"item": "ble",
+"regrow": false,
+"xp": 14
+},
+"carotte": {
+"n": "Carotte",
+"days": 2,
+"yield_": [
+2,
+3
+],
+"level": 1,
+"clim": "tempere",
+"seed": "graine_carotte",
+"item": "carotte",
+"regrow": false,
+"xp": 14
+},
+"pomme_terre": {
+"n": "Pomme de terre",
+"days": 3,
+"yield_": [
+3,
+5
+],
+"level": 1,
+"clim": "froid",
+"seed": "graine_pomme_terre",
+"item": "pomme_terre",
+"regrow": false,
+"xp": 18
+},
+"fraise": {
+"n": "Fraise",
+"days": 3,
+"yield_": [
+2,
+4
+],
+"level": 2,
+"clim": "tempere",
+"seed": "graine_fraise",
+"item": "fraise",
+"regrow": true,
+"xp": 18
+},
+"tomate": {
+"n": "Tomate",
+"days": 3,
+"yield_": [
+3,
+5
+],
+"level": 3,
+"clim": "chaud",
+"seed": "graine_tomate",
+"item": "tomate",
+"regrow": true,
+"xp": 18
+},
+"mais": {
+"n": "Maïs",
+"days": 4,
+"yield_": [
+2,
+4
+],
+"level": 4,
+"clim": "chaud",
+"seed": "graine_mais",
+"item": "mais",
+"regrow": false,
+"xp": 22
+},
+"piment": {
+"n": "Piment",
+"days": 4,
+"yield_": [
+3,
+5
+],
+"level": 5,
+"clim": "chaud",
+"seed": "graine_piment",
+"item": "piment",
+"regrow": true,
+"xp": 22
+},
+"citrouille": {
+"n": "Citrouille",
+"days": 5,
+"yield_": [
+1,
+2
+],
+"level": 6,
+"clim": "tempere",
+"seed": "graine_citrouille",
+"item": "citrouille",
+"regrow": false,
+"xp": 26
+},
+"melon": {
+"n": "Melon",
+"days": 5,
+"yield_": [
+1,
+2
+],
+"level": 8,
+"clim": "chaud",
+"seed": "graine_melon",
+"item": "melon",
+"regrow": false,
+"xp": 26
+},
+"fruit_ambre": {
+"n": "Fruit d'ambre",
+"days": 7,
+"yield_": [
+1,
+2
+],
+"level": 12,
+"clim": "tout",
+"seed": "graine_fruit_ambre",
+"item": "fruit_ambre",
+"regrow": true,
+"xp": 34
+}
+}

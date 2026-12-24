@@ -1,0 +1,677 @@
+[
+{
+"out": "corde",
+"q": 1,
+"st": "",
+"skill": "",
+"in": {
+"fibre": 3
+}
+},
+{
+"out": "hache_pierre",
+"q": 1,
+"st": "",
+"skill": "",
+"in": {
+"bois": 3,
+"pierre": 2,
+"corde": 1
+}
+},
+{
+"out": "pioche_pierre",
+"q": 1,
+"st": "",
+"skill": "",
+"in": {
+"bois": 3,
+"pierre": 3,
+"corde": 1
+}
+},
+{
+"out": "lance_pierre",
+"q": 1,
+"st": "",
+"skill": "",
+"in": {
+"bois": 4,
+"silex": 2,
+"corde": 1
+}
+},
+{
+"out": "torche",
+"q": 1,
+"st": "",
+"skill": "",
+"in": {
+"bois": 1,
+"fibre": 2
+}
+},
+{
+"out": "gourde",
+"q": 1,
+"st": "",
+"skill": "",
+"in": {
+"fibre": 6,
+"cuir": 1
+}
+},
+{
+"out": "bandage",
+"q": 2,
+"st": "",
+"skill": "",
+"in": {
+"fibre": 5
+}
+},
+{
+"out": "houe_pierre",
+"q": 1,
+"st": "",
+"skill": "",
+"in": {
+"bois": 3,
+"pierre": 2,
+"corde": 1
+}
+},
+{
+"out": "planche",
+"q": 2,
+"st": "etabli",
+"skill": "",
+"in": {
+"bois": 1
+}
+},
+{
+"out": "pelle",
+"q": 1,
+"st": "etabli",
+"skill": "",
+"in": {
+"bois": 3,
+"pierre": 2,
+"corde": 1
+}
+},
+{
+"out": "arrosoir",
+"q": 1,
+"st": "etabli",
+"skill": "f_base",
+"in": {
+"argile": 5,
+"bois": 2
+}
+},
+{
+"out": "arc",
+"q": 1,
+"st": "etabli",
+"skill": "c_arc",
+"in": {
+"bois": 6,
+"corde": 4
+}
+},
+{
+"out": "fleche",
+"q": 6,
+"st": "etabli",
+"skill": "c_arc",
+"in": {
+"bois": 1,
+"silex": 1,
+"plume": 1
+}
+},
+{
+"out": "canne",
+"q": 1,
+"st": "etabli",
+"skill": "s_peche",
+"in": {
+"bois": 3,
+"corde": 3,
+"os": 1
+}
+},
+{
+"out": "lingot_cuivre",
+"q": 1,
+"st": "fourneau",
+"skill": "b_metal",
+"in": {
+"minerai_cuivre": 2,
+"charbon": 1
+}
+},
+{
+"out": "lingot_fer",
+"q": 1,
+"st": "fourneau",
+"skill": "b_fer",
+"in": {
+"minerai_fer": 2,
+"charbon": 1
+}
+},
+{
+"out": "verre",
+"q": 2,
+"st": "fourneau",
+"skill": "b_metal",
+"in": {
+"sable": 3,
+"charbon": 1
+}
+},
+{
+"out": "charbon",
+"q": 2,
+"st": "fourneau",
+"skill": "b_metal",
+"in": {
+"bois": 3
+}
+},
+{
+"out": "brique",
+"q": 4,
+"st": "fourneau",
+"skill": "b_pierre",
+"in": {
+"argile": 4,
+"charbon": 1
+}
+},
+{
+"out": "tissu",
+"q": 1,
+"st": "etabli",
+"skill": "",
+"in": {
+"fibre": 6
+}
+},
+{
+"out": "hache_cuivre",
+"q": 1,
+"st": "forge",
+"skill": "b_metal",
+"in": {
+"lingot_cuivre": 4,
+"planche": 2,
+"corde": 1
+}
+},
+{
+"out": "pioche_cuivre",
+"q": 1,
+"st": "forge",
+"skill": "b_metal",
+"in": {
+"lingot_cuivre": 4,
+"planche": 2,
+"corde": 1
+}
+},
+{
+"out": "lance_cuivre",
+"q": 1,
+"st": "forge",
+"skill": "b_metal",
+"in": {
+"lingot_cuivre": 4,
+"planche": 2,
+"corde": 1
+}
+},
+{
+"out": "houe_cuivre",
+"q": 1,
+"st": "forge",
+"skill": "b_metal",
+"in": {
+"lingot_cuivre": 3,
+"planche": 2,
+"corde": 1
+}
+},
+{
+"out": "epee_cuivre",
+"q": 1,
+"st": "forge",
+"skill": "b_metal",
+"in": {
+"lingot_cuivre": 5,
+"planche": 2,
+"corde": 1
+}
+},
+{
+"out": "hache_fer",
+"q": 1,
+"st": "forge",
+"skill": "b_fer",
+"in": {
+"lingot_fer": 4,
+"planche": 2,
+"corde": 1
+}
+},
+{
+"out": "pioche_fer",
+"q": 1,
+"st": "forge",
+"skill": "b_fer",
+"in": {
+"lingot_fer": 4,
+"planche": 2,
+"corde": 1
+}
+},
+{
+"out": "lance_fer",
+"q": 1,
+"st": "forge",
+"skill": "b_fer",
+"in": {
+"lingot_fer": 4,
+"planche": 2,
+"corde": 1
+}
+},
+{
+"out": "houe_fer",
+"q": 1,
+"st": "forge",
+"skill": "b_fer",
+"in": {
+"lingot_fer": 3,
+"planche": 2,
+"corde": 1
+}
+},
+{
+"out": "epee_fer",
+"q": 1,
+"st": "forge",
+"skill": "b_fer",
+"in": {
+"lingot_fer": 5,
+"planche": 2,
+"corde": 1
+}
+},
+{
+"out": "hache_cristal",
+"q": 1,
+"st": "forge",
+"skill": "b_cristal",
+"in": {
+"cristal": 4,
+"planche": 2,
+"corde": 1,
+"lingot_fer": 2
+}
+},
+{
+"out": "pioche_cristal",
+"q": 1,
+"st": "forge",
+"skill": "b_cristal",
+"in": {
+"cristal": 4,
+"planche": 2,
+"corde": 1,
+"lingot_fer": 2
+}
+},
+{
+"out": "lance_cristal",
+"q": 1,
+"st": "forge",
+"skill": "b_cristal",
+"in": {
+"cristal": 4,
+"planche": 2,
+"corde": 1,
+"lingot_fer": 2
+}
+},
+{
+"out": "epee_cristal",
+"q": 1,
+"st": "forge",
+"skill": "b_cristal",
+"in": {
+"cristal": 5,
+"planche": 2,
+"corde": 1,
+"lingot_fer": 2
+}
+},
+{
+"out": "arrosoir_fer",
+"q": 1,
+"st": "forge",
+"skill": "f_eau",
+"in": {
+"lingot_fer": 4
+}
+},
+{
+"out": "fleche_fer",
+"q": 8,
+"st": "forge",
+"skill": "b_fer",
+"in": {
+"lingot_fer": 1,
+"bois": 2,
+"plume": 2
+}
+},
+{
+"out": "arbalete",
+"q": 1,
+"st": "forge",
+"skill": "c_arba",
+"in": {
+"lingot_fer": 5,
+"planche": 5,
+"corde": 4
+}
+},
+{
+"out": "gourdin_croc",
+"q": 1,
+"st": "forge",
+"skill": "c_brute",
+"in": {
+"bois": 6,
+"croc": 6,
+"griffe": 4,
+"cuir": 3
+}
+},
+{
+"out": "casque_cuir",
+"q": 1,
+"st": "etabli",
+"skill": "c_cuir",
+"in": {
+"cuir": 5,
+"corde": 2
+}
+},
+{
+"out": "plastron_cuir",
+"q": 1,
+"st": "etabli",
+"skill": "c_cuir",
+"in": {
+"cuir": 5,
+"corde": 2
+}
+},
+{
+"out": "jambieres_cuir",
+"q": 1,
+"st": "etabli",
+"skill": "c_cuir",
+"in": {
+"cuir": 5,
+"corde": 2
+}
+},
+{
+"out": "casque_os",
+"q": 1,
+"st": "etabli",
+"skill": "c_os",
+"in": {
+"os": 10,
+"cuir": 3
+}
+},
+{
+"out": "plastron_os",
+"q": 1,
+"st": "etabli",
+"skill": "c_os",
+"in": {
+"os": 10,
+"cuir": 3
+}
+},
+{
+"out": "jambieres_os",
+"q": 1,
+"st": "etabli",
+"skill": "c_os",
+"in": {
+"os": 10,
+"cuir": 3
+}
+},
+{
+"out": "casque_ecaille",
+"q": 1,
+"st": "forge",
+"skill": "c_ecaille",
+"in": {
+"ecaille": 9,
+"lingot_fer": 2
+}
+},
+{
+"out": "plastron_ecaille",
+"q": 1,
+"st": "forge",
+"skill": "c_ecaille",
+"in": {
+"ecaille": 9,
+"lingot_fer": 2
+}
+},
+{
+"out": "jambieres_ecaille",
+"q": 1,
+"st": "forge",
+"skill": "c_ecaille",
+"in": {
+"ecaille": 9,
+"lingot_fer": 2
+}
+},
+{
+"out": "casque_cristal",
+"q": 1,
+"st": "forge",
+"skill": "b_cristal",
+"in": {
+"cristal": 5,
+"lingot_fer": 5
+}
+},
+{
+"out": "plastron_cristal",
+"q": 1,
+"st": "forge",
+"skill": "b_cristal",
+"in": {
+"cristal": 5,
+"lingot_fer": 5
+}
+},
+{
+"out": "jambieres_cristal",
+"q": 1,
+"st": "forge",
+"skill": "b_cristal",
+"in": {
+"cristal": 5,
+"lingot_fer": 5
+}
+},
+{
+"out": "manteau",
+"q": 1,
+"st": "etabli",
+"skill": "s_froid",
+"in": {
+"cuir": 10,
+"plume": 8,
+"corde": 3
+}
+},
+{
+"out": "cape_plumes",
+"q": 1,
+"st": "etabli",
+"skill": "s_plane",
+"in": {
+"plume": 30,
+"cuir": 6,
+"ambre": 1
+}
+},
+{
+"out": "masque_plongee",
+"q": 1,
+"st": "etabli",
+"skill": "s_plongee",
+"in": {
+"verre": 2,
+"cuir": 3
+}
+},
+{
+"out": "viande_cuite",
+"q": 1,
+"st": "feu",
+"skill": "",
+"in": {
+"viande_crue": 1
+}
+},
+{
+"out": "poisson_cuit",
+"q": 1,
+"st": "feu",
+"skill": "",
+"in": {
+"poisson_cru": 1
+}
+},
+{
+"out": "omelette",
+"q": 1,
+"st": "feu",
+"skill": "",
+"in": {
+"oeuf": 2
+}
+},
+{
+"out": "farine",
+"q": 1,
+"st": "cuisine",
+"skill": "f_cuisine",
+"in": {
+"ble": 3
+}
+},
+{
+"out": "pain",
+"q": 1,
+"st": "cuisine",
+"skill": "f_cuisine",
+"in": {
+"farine": 1
+}
+},
+{
+"out": "soupe",
+"q": 1,
+"st": "cuisine",
+"skill": "f_cuisine",
+"in": {
+"carotte": 1,
+"pomme_terre": 1,
+"champignon": 1
+}
+},
+{
+"out": "salade",
+"q": 1,
+"st": "cuisine",
+"skill": "f_cuisine",
+"in": {
+"tomate": 2,
+"carotte": 1,
+"mais": 1
+}
+},
+{
+"out": "confiture",
+"q": 1,
+"st": "cuisine",
+"skill": "f_cuisine",
+"in": {
+"fraise": 4
+}
+},
+{
+"out": "ragout",
+"q": 1,
+"st": "cuisine",
+"skill": "f_chef",
+"in": {
+"viande_crue": 2,
+"pomme_terre": 2,
+"carotte": 1
+}
+},
+{
+"out": "tarte",
+"q": 1,
+"st": "cuisine",
+"skill": "f_chef",
+"in": {
+"citrouille": 1,
+"farine": 2,
+"oeuf": 1
+}
+},
+{
+"out": "chili",
+"q": 1,
+"st": "cuisine",
+"skill": "f_chef",
+"in": {
+"piment": 2,
+"tomate": 2,
+"viande_crue": 1
+}
+},
+{
+"out": "elixir",
+"q": 1,
+"st": "cuisine",
+"skill": "s_alchimie",
+"in": {
+"ambre": 1,
+"fruit_ambre": 1,
+"baies": 5
+}
+}
+]

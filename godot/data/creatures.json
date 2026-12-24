@@ -1,0 +1,9225 @@
+{
+"compsognathe": {
+"n": "Compsognathe",
+"k": "biped",
+"hp": 18,
+"dmg": 4,
+"spd": 7.5,
+"see": 22,
+"xp": 8,
+"herd": [
+3,
+6
+],
+"clim": [
+"tout"
+],
+"h": 0.45,
+"rng": 1.1,
+"cd": 0.8,
+"loot": {
+"viande_crue": [
+1,
+1
+],
+"os": [
+0,
+1
+]
+},
+"tier": 0,
+"cri": [
+"cri_petit",
+1.15,
+-4
+],
+"commun": true,
+"regime": "carni",
+"cat": "dino"
+},
+"velociraptor": {
+"n": "Vélociraptor",
+"k": "biped",
+"hp": 55,
+"dmg": 12,
+"spd": 9.2,
+"see": 38,
+"xp": 28,
+"herd": [
+2,
+4
+],
+"clim": [
+"tempere",
+"chaud",
+"sec"
+],
+"h": 1.05,
+"rng": 1.9,
+"cd": 1.0,
+"loot": {
+"viande_crue": [
+2,
+4
+],
+"cuir": [
+1,
+2
+],
+"os": [
+1,
+2
+],
+"plume": [
+1,
+4
+],
+"griffe": [
+0,
+1
+]
+},
+"tier": 1,
+"leap": true,
+"cri": [
+"cri_raptor",
+1.05,
+0
+],
+"commun": true,
+"meute": true,
+"coup2": "claw",
+"regime": "carni",
+"cat": "dino"
+},
+"dilophosaure": {
+"n": "Dilophosaure",
+"k": "biped",
+"hp": 70,
+"dmg": 11,
+"spd": 7.6,
+"see": 36,
+"xp": 34,
+"herd": [
+1,
+3
+],
+"clim": [
+"chaud",
+"humide"
+],
+"h": 1.5,
+"rng": 2.2,
+"cd": 1.3,
+"loot": {
+"viande_crue": [
+3,
+5
+],
+"cuir": [
+1,
+3
+],
+"os": [
+1,
+3
+],
+"croc": [
+0,
+1
+]
+},
+"tier": 1,
+"spit": true,
+"cri": [
+"cri_raptor",
+0.68,
+0
+],
+"venin": true,
+"fam": [
+"jungle",
+"marais",
+"bambou",
+"champignons"
+],
+"regime": "carni",
+"cat": "dino"
+},
+"pachycephalosaure": {
+"n": "Pachycéphalosaure",
+"k": "biped",
+"hp": 95,
+"dmg": 16,
+"spd": 8.6,
+"see": 34,
+"xp": 36,
+"herd": [
+1,
+3
+],
+"clim": [
+"tempere",
+"froid"
+],
+"h": 1.5,
+"rng": 2.1,
+"cd": 1.8,
+"loot": {
+"viande_crue": [
+3,
+5
+],
+"cuir": [
+1,
+3
+],
+"os": [
+1,
+3
+]
+},
+"tier": 1,
+"charge": true,
+"cri": [
+"cri_quad",
+1.25,
+0
+],
+"coup": "headbutt",
+"projette": true,
+"troupeau": true,
+"regime": "herbi",
+"cat": "dino"
+},
+"utahraptor": {
+"n": "Utahraptor",
+"k": "biped",
+"hp": 130,
+"dmg": 20,
+"spd": 9.8,
+"see": 42,
+"xp": 65,
+"herd": [
+2,
+3
+],
+"clim": [
+"tempere",
+"froid",
+"sec"
+],
+"h": 1.6,
+"rng": 2.5,
+"cd": 1.1,
+"loot": {
+"viande_crue": [
+4,
+6
+],
+"cuir": [
+2,
+4
+],
+"os": [
+2,
+4
+],
+"plume": [
+2,
+5
+],
+"griffe": [
+1,
+2
+]
+},
+"tier": 2,
+"leap": true,
+"cri": [
+"cri_raptor",
+0.8,
+2
+],
+"meute": true,
+"saigne": true,
+"coup2": "claw",
+"regime": "carni",
+"cat": "dino"
+},
+"parasaurolophus": {
+"n": "Parasaurolophus",
+"k": "quad",
+"hp": 160,
+"dmg": 16,
+"spd": 8.2,
+"see": 36,
+"xp": 45,
+"herd": [
+2,
+4
+],
+"clim": [
+"tempere",
+"humide"
+],
+"h": 2.2,
+"rng": 2.8,
+"cd": 1.7,
+"loot": {
+"viande_crue": [
+6,
+8
+],
+"cuir": [
+3,
+6
+],
+"os": [
+3,
+6
+]
+},
+"tier": 2,
+"cri": [
+"cri_quad",
+1.1,
+2
+],
+"coup": "headbutt",
+"renfort": true,
+"fam": [
+"marais",
+"prairie",
+"cerisiers"
+],
+"regime": "herbi",
+"cat": "dino"
+},
+"carnotaure": {
+"n": "Carnotaure",
+"k": "biped",
+"hp": 240,
+"dmg": 30,
+"spd": 10.6,
+"see": 46,
+"xp": 110,
+"herd": [
+1,
+1
+],
+"clim": [
+"sec",
+"chaud"
+],
+"h": 2.3,
+"rng": 3.2,
+"cd": 1.5,
+"loot": {
+"viande_crue": [
+7,
+9
+],
+"cuir": [
+3,
+7
+],
+"os": [
+3,
+7
+],
+"croc": [
+1,
+3
+],
+"ecaille": [
+1,
+3
+]
+},
+"tier": 3,
+"charge": true,
+"cri": [
+"cri_grand",
+1.12,
+3
+],
+"projette": true,
+"fam": [
+"savane",
+"desert",
+"badlands"
+],
+"regime": "carni",
+"cat": "dino"
+},
+"allosaure": {
+"n": "Allosaure",
+"k": "biped",
+"hp": 280,
+"dmg": 32,
+"spd": 8.8,
+"see": 46,
+"xp": 120,
+"herd": [
+1,
+2
+],
+"clim": [
+"tempere",
+"sec"
+],
+"h": 2.4,
+"rng": 3.4,
+"cd": 1.5,
+"loot": {
+"viande_crue": [
+8,
+10
+],
+"cuir": [
+4,
+8
+],
+"os": [
+4,
+8
+],
+"croc": [
+1,
+3
+],
+"ecaille": [
+1,
+3
+]
+},
+"tier": 3,
+"cri": [
+"cri_grand",
+1.0,
+3
+],
+"saigne": true,
+"renfort": true,
+"regime": "carni",
+"cat": "dino"
+},
+"baryonyx": {
+"n": "Baryonyx",
+"k": "biped",
+"hp": 230,
+"dmg": 28,
+"spd": 8.4,
+"see": 42,
+"xp": 105,
+"herd": [
+1,
+2
+],
+"clim": [
+"froid",
+"humide"
+],
+"h": 2.1,
+"rng": 3.2,
+"cd": 1.4,
+"loot": {
+"viande_crue": [
+6,
+8
+],
+"cuir": [
+3,
+6
+],
+"os": [
+3,
+6
+],
+"croc": [
+1,
+2
+],
+"griffe": [
+1,
+3
+],
+"ecaille": [
+1,
+2
+]
+},
+"tier": 3,
+"swim": true,
+"cri": [
+"cri_grand",
+1.22,
+2
+],
+"embuscade": "eau",
+"grippe": true,
+"coup2": "claw",
+"fam": [
+"marais",
+"taiga",
+"bambou"
+],
+"regime": "carni",
+"cat": "dino"
+},
+"stegosaure": {
+"n": "Stégosaure",
+"k": "quad",
+"hp": 340,
+"dmg": 34,
+"spd": 6.4,
+"see": 32,
+"xp": 115,
+"herd": [
+1,
+3
+],
+"clim": [
+"tempere",
+"chaud"
+],
+"h": 2.7,
+"rng": 3.8,
+"cd": 2.0,
+"loot": {
+"viande_crue": [
+10,
+12
+],
+"cuir": [
+5,
+10
+],
+"os": [
+5,
+10
+],
+"ecaille": [
+1,
+3
+]
+},
+"tier": 3,
+"tailhit": true,
+"cri": [
+"cri_quad",
+0.85,
+3
+],
+"coup": "headbutt",
+"saigne": true,
+"regime": "herbi",
+"cat": "dino"
+},
+"ankylosaure": {
+"n": "Ankylosaure",
+"k": "quad",
+"hp": 420,
+"dmg": 38,
+"spd": 5.6,
+"see": 28,
+"xp": 125,
+"herd": [
+1,
+2
+],
+"clim": [
+"sec",
+"froid"
+],
+"h": 1.7,
+"rng": 3.4,
+"cd": 2.2,
+"loot": {
+"viande_crue": [
+8,
+10
+],
+"cuir": [
+4,
+8
+],
+"os": [
+4,
+8
+],
+"ecaille": [
+2,
+5
+]
+},
+"tier": 3,
+"tailhit": true,
+"cri": [
+"cri_quad",
+0.95,
+2
+],
+"coup": "headbutt",
+"projette": true,
+"regime": "herbi",
+"cat": "dino"
+},
+"triceratops": {
+"n": "Tricératops",
+"k": "quad",
+"hp": 400,
+"dmg": 40,
+"spd": 8.0,
+"see": 34,
+"xp": 135,
+"herd": [
+1,
+3
+],
+"clim": [
+"tempere",
+"sec"
+],
+"h": 2.6,
+"rng": 3.8,
+"cd": 2.0,
+"loot": {
+"viande_crue": [
+11,
+13
+],
+"cuir": [
+5,
+11
+],
+"os": [
+5,
+11
+],
+"ecaille": [
+1,
+3
+]
+},
+"tier": 3,
+"charge": true,
+"cri": [
+"cri_quad",
+0.78,
+4
+],
+"coup": "headbutt",
+"troupeau": true,
+"projette": true,
+"regime": "herbi",
+"cat": "dino"
+},
+"therizinosaure": {
+"n": "Thérizinosaure",
+"k": "biped",
+"hp": 450,
+"dmg": 46,
+"spd": 7.4,
+"see": 36,
+"xp": 180,
+"herd": [
+1,
+1
+],
+"clim": [
+"humide",
+"froid"
+],
+"h": 2.6,
+"rng": 4.2,
+"cd": 1.3,
+"loot": {
+"viande_crue": [
+9,
+11
+],
+"cuir": [
+4,
+9
+],
+"os": [
+4,
+9
+],
+"griffe": [
+3,
+6
+],
+"plume": [
+4,
+8
+]
+},
+"tier": 4,
+"cri": [
+"cri_grand",
+0.82,
+4
+],
+"coup": "claw",
+"saigne": true,
+"fam": [
+"bambou",
+"sequoias",
+"taiga",
+"champignons"
+],
+"cat": "dino"
+},
+"spinosaure": {
+"n": "Spinosaure",
+"k": "biped",
+"hp": 620,
+"dmg": 48,
+"spd": 8.2,
+"see": 48,
+"xp": 260,
+"herd": [
+1,
+1
+],
+"clim": [
+"humide",
+"chaud"
+],
+"h": 2.8,
+"rng": 4.6,
+"cd": 1.6,
+"loot": {
+"viande_crue": [
+12,
+14
+],
+"cuir": [
+6,
+12
+],
+"os": [
+6,
+12
+],
+"croc": [
+2,
+5
+],
+"ecaille": [
+3,
+6
+]
+},
+"tier": 4,
+"swim": true,
+"cri": [
+"cri_trex",
+1.18,
+4
+],
+"embuscade": "eau",
+"grippe": true,
+"coup2": "claw",
+"fam": [
+"marais",
+"oasis",
+"jungle"
+],
+"regime": "carni",
+"cat": "dino"
+},
+"brachiosaure": {
+"n": "Brachiosaure",
+"k": "quad",
+"hp": 1100,
+"dmg": 60,
+"spd": 5.2,
+"see": 30,
+"xp": 300,
+"herd": [
+1,
+2
+],
+"clim": [
+"tempere",
+"humide"
+],
+"h": 5.2,
+"rng": 6.0,
+"cd": 3.0,
+"loot": {
+"viande_crue": [
+20,
+22
+],
+"cuir": [
+10,
+20
+],
+"os": [
+10,
+20
+],
+"ecaille": [
+3,
+6
+]
+},
+"tier": 4,
+"stomp": true,
+"cri": [
+"cri_quad",
+0.5,
+6
+],
+"coup": "stomp",
+"regime": "herbi",
+"cat": "dino"
+},
+"tyrannosaure": {
+"n": "Tyrannosaure",
+"k": "biped",
+"hp": 900,
+"dmg": 65,
+"spd": 9.4,
+"see": 60,
+"xp": 400,
+"herd": [
+1,
+1
+],
+"clim": [
+"tout"
+],
+"h": 3.1,
+"rng": 5.0,
+"cd": 1.8,
+"loot": {
+"viande_crue": [
+16,
+18
+],
+"cuir": [
+8,
+16
+],
+"os": [
+8,
+16
+],
+"croc": [
+4,
+8
+],
+"ecaille": [
+4,
+8
+],
+"ambre": [
+0,
+1
+]
+},
+"tier": 5,
+"roar": true,
+"cri": [
+"cri_trex",
+1.0,
+7
+],
+"commun": true,
+"grippe": true,
+"effroi": true,
+"regime": "carni",
+"cat": "dino"
+},
+"giganotosaure": {
+"n": "Giganotosaure",
+"k": "biped",
+"hp": 1300,
+"dmg": 80,
+"spd": 9.0,
+"see": 62,
+"xp": 600,
+"herd": [
+1,
+1
+],
+"clim": [
+"volcan",
+"sec",
+"froid"
+],
+"h": 3.4,
+"rng": 5.4,
+"cd": 1.8,
+"loot": {
+"viande_crue": [
+18,
+20
+],
+"cuir": [
+9,
+18
+],
+"os": [
+9,
+18
+],
+"croc": [
+5,
+9
+],
+"ecaille": [
+6,
+10
+],
+"ambre": [
+1,
+2
+]
+},
+"tier": 5,
+"roar": true,
+"cri": [
+"cri_trex",
+0.82,
+8
+],
+"effroi": true,
+"saigne": true,
+"souffle": "braise",
+"fam": [
+"volcan",
+"ossuaire",
+"badlands"
+],
+"regime": "carni",
+"cat": "dino"
+},
+"pteranodon": {
+"n": "Ptéranodon",
+"k": "fly",
+"hp": 80,
+"dmg": 15,
+"spd": 12,
+"see": 55,
+"xp": 50,
+"herd": [
+1,
+3
+],
+"clim": [
+"tout"
+],
+"h": 5.5,
+"rng": 2.4,
+"cd": 2.5,
+"loot": {
+"viande_crue": [
+1,
+3
+],
+"cuir": [
+1,
+2
+],
+"os": [
+1,
+2
+]
+},
+"tier": 2,
+"cri": [
+"cri_vol",
+1.1,
+2
+],
+"fam": [
+"lagon",
+"large",
+"lande",
+"salines",
+"badlands"
+],
+"cat": "vol"
+},
+"quetzalcoatlus": {
+"n": "Quetzalcoatlus",
+"k": "fly",
+"hp": 260,
+"dmg": 34,
+"spd": 13,
+"see": 70,
+"xp": 150,
+"herd": [
+1,
+1
+],
+"clim": [
+"tout"
+],
+"h": 9,
+"rng": 3.6,
+"cd": 3.0,
+"loot": {
+"viande_crue": [
+4,
+7
+],
+"cuir": [
+3,
+5
+],
+"os": [
+2,
+5
+],
+"plume": [
+4,
+8
+]
+},
+"tier": 4,
+"cri": [
+"cri_vol",
+0.7,
+5
+],
+"projette": true,
+"coup": "bite",
+"cat": "vol"
+},
+"requin": {
+"n": "Requin",
+"k": "swim",
+"hp": 160,
+"dmg": 26,
+"spd": 9,
+"see": 36,
+"xp": 70,
+"herd": [
+1,
+2
+],
+"clim": [
+"mer"
+],
+"h": 3.2,
+"rng": 2.2,
+"cd": 1.6,
+"loot": {
+"viande_crue": [
+4,
+6
+],
+"croc": [
+1,
+3
+],
+"cuir": [
+1,
+2
+]
+},
+"tier": 2,
+"cri": [
+"cri_mer",
+1.5,
+-8
+],
+"saigne": true,
+"prof": [
+4.5
+],
+"cat": "mer"
+},
+"plesiosaure": {
+"n": "Plésiosaure",
+"k": "swim",
+"hp": 380,
+"dmg": 36,
+"spd": 8.5,
+"see": 42,
+"xp": 150,
+"herd": [
+1,
+1
+],
+"clim": [
+"mer"
+],
+"h": 7,
+"rng": 3.6,
+"cd": 1.8,
+"loot": {
+"viande_crue": [
+6,
+10
+],
+"croc": [
+1,
+3
+],
+"ecaille": [
+2,
+4
+]
+},
+"tier": 3,
+"cri": [
+"cri_mer",
+1.1,
+1
+],
+"grippe": true,
+"prof": [
+4.5
+],
+"cat": "mer"
+},
+"mosasaure": {
+"n": "Mosasaure",
+"k": "swim",
+"hp": 950,
+"dmg": 70,
+"spd": 10,
+"see": 55,
+"xp": 420,
+"herd": [
+1,
+1
+],
+"clim": [
+"mer"
+],
+"h": 10,
+"rng": 5.0,
+"cd": 2.2,
+"loot": {
+"viande_crue": [
+12,
+18
+],
+"croc": [
+4,
+8
+],
+"ecaille": [
+5,
+9
+],
+"ambre": [
+0,
+1
+]
+},
+"tier": 5,
+"cri": [
+"cri_mer",
+0.75,
+5
+],
+"grippe": true,
+"saigne": true,
+"prof": [
+9
+],
+"cat": "mer"
+},
+"mouette": {
+"n": "Mouette",
+"k": "bird",
+"hp": 6,
+"dmg": 0,
+"spd": 7,
+"see": 14,
+"xp": 3,
+"herd": [
+2,
+7
+],
+"clim": [
+"mer"
+],
+"h": 1,
+"rng": 0,
+"cd": 1,
+"loot": {
+"plume": [
+1,
+3
+],
+"viande_crue": [
+0,
+1
+]
+},
+"tier": 0,
+"cri": [
+"oiseau_1",
+1.0,
+-3
+],
+"mer": true,
+"f": true,
+"cat": "oiseau"
+},
+"perroquet": {
+"n": "Perroquet",
+"k": "bird",
+"hp": 6,
+"dmg": 0,
+"spd": 7,
+"see": 14,
+"xp": 3,
+"herd": [
+2,
+7
+],
+"clim": [
+"chaud",
+"humide"
+],
+"h": 1,
+"rng": 0,
+"cd": 1,
+"loot": {
+"plume": [
+1,
+3
+],
+"viande_crue": [
+0,
+1
+]
+},
+"tier": 0,
+"cri": [
+"oiseau_2",
+1.0,
+-3
+],
+"cat": "oiseau"
+},
+"corbeau": {
+"n": "Corbeau",
+"k": "bird",
+"hp": 6,
+"dmg": 0,
+"spd": 7,
+"see": 14,
+"xp": 3,
+"herd": [
+2,
+7
+],
+"clim": [
+"tempere",
+"froid",
+"volcan"
+],
+"h": 1,
+"rng": 0,
+"cd": 1,
+"loot": {
+"plume": [
+1,
+3
+],
+"viande_crue": [
+0,
+1
+]
+},
+"tier": 0,
+"cri": [
+"oiseau_3",
+1.0,
+-3
+],
+"cat": "oiseau"
+},
+"flamant": {
+"n": "Flamant",
+"k": "bird",
+"hp": 6,
+"dmg": 0,
+"spd": 7,
+"see": 14,
+"xp": 3,
+"herd": [
+2,
+7
+],
+"clim": [
+"humide"
+],
+"h": 1,
+"rng": 0,
+"cd": 1,
+"loot": {
+"plume": [
+1,
+3
+],
+"viande_crue": [
+0,
+1
+]
+},
+"tier": 0,
+"cri": [
+"oiseau_3",
+0.7,
+-3
+],
+"echasse": true,
+"cat": "oiseau"
+},
+"toucan": {
+"n": "Toucan",
+"k": "bird",
+"hp": 6,
+"dmg": 0,
+"spd": 7,
+"see": 14,
+"xp": 3,
+"herd": [
+2,
+7
+],
+"clim": [
+"chaud"
+],
+"h": 1,
+"rng": 0,
+"cd": 1,
+"loot": {
+"plume": [
+1,
+3
+],
+"viande_crue": [
+0,
+1
+]
+},
+"tier": 0,
+"cri": [
+"oiseau_2",
+0.75,
+-3
+],
+"cat": "oiseau"
+},
+"aigle": {
+"n": "Aigle",
+"k": "bird",
+"hp": 6,
+"dmg": 0,
+"spd": 7,
+"see": 14,
+"xp": 3,
+"herd": [
+1,
+2
+],
+"clim": [
+"sec",
+"tempere",
+"froid"
+],
+"h": 1,
+"rng": 0,
+"cd": 1,
+"loot": {
+"plume": [
+1,
+3
+],
+"viande_crue": [
+0,
+1
+]
+},
+"tier": 0,
+"cri": [
+"oiseau_1",
+1.3,
+-2
+],
+"plane": true,
+"cat": "oiseau"
+},
+"colibri": {
+"n": "Colibri",
+"k": "bird",
+"hp": 6,
+"dmg": 0,
+"spd": 7,
+"see": 14,
+"xp": 3,
+"herd": [
+2,
+7
+],
+"clim": [
+"chaud",
+"tempere"
+],
+"h": 1,
+"rng": 0,
+"cd": 1,
+"loot": {
+"plume": [
+1,
+3
+],
+"viande_crue": [
+0,
+1
+]
+},
+"tier": 0,
+"cri": [
+"oiseau_2",
+1.7,
+-6
+],
+"vibre": true,
+"fam": [
+"cerisiers",
+"jungle",
+"oasis",
+"prairie"
+],
+"cat": "oiseau"
+},
+"chouette": {
+"n": "Chouette",
+"k": "bird",
+"hp": 6,
+"dmg": 0,
+"spd": 7,
+"see": 14,
+"xp": 3,
+"herd": [
+1,
+2
+],
+"clim": [
+"froid",
+"tempere"
+],
+"h": 1,
+"rng": 0,
+"cd": 1,
+"loot": {
+"plume": [
+1,
+3
+],
+"viande_crue": [
+0,
+1
+]
+},
+"tier": 0,
+"cri": [
+"oiseau_4",
+1.0,
+-3
+],
+"f": true,
+"heure": "nuit",
+"cat": "oiseau"
+},
+"saumon": {
+"n": "Saumon",
+"k": "fish",
+"hp": 5,
+"dmg": 0,
+"spd": 3.2,
+"see": 7,
+"xp": 4,
+"herd": [
+4,
+12
+],
+"clim": [
+"froid",
+"tempere"
+],
+"h": 0.5,
+"rng": 1,
+"cd": 1,
+"loot": {
+"poisson_cru": [
+1,
+1
+]
+},
+"tier": 0,
+"cat": "poisson",
+"cri": []
+},
+"truite": {
+"n": "Truite",
+"k": "fish",
+"hp": 5,
+"dmg": 0,
+"spd": 3.2,
+"see": 7,
+"xp": 4,
+"herd": [
+4,
+12
+],
+"clim": [
+"tempere"
+],
+"h": 0.5,
+"rng": 1,
+"cd": 1,
+"loot": {
+"poisson_cru": [
+1,
+1
+]
+},
+"tier": 0,
+"cat": "poisson",
+"cri": []
+},
+"clown": {
+"n": "Poisson-clown",
+"k": "fish",
+"hp": 5,
+"dmg": 0,
+"spd": 3.2,
+"see": 7,
+"xp": 4,
+"herd": [
+4,
+12
+],
+"clim": [
+"chaud"
+],
+"h": 0.5,
+"rng": 1,
+"cd": 1,
+"loot": {
+"poisson_cru": [
+1,
+1
+]
+},
+"tier": 0,
+"cat": "poisson",
+"cri": []
+},
+"chirurgien": {
+"n": "Poisson-chirurgien",
+"k": "fish",
+"hp": 5,
+"dmg": 0,
+"spd": 3.2,
+"see": 7,
+"xp": 4,
+"herd": [
+4,
+12
+],
+"clim": [
+"chaud"
+],
+"h": 0.5,
+"rng": 1,
+"cd": 1,
+"loot": {
+"poisson_cru": [
+1,
+1
+]
+},
+"tier": 0,
+"cat": "poisson",
+"cri": []
+},
+"thon": {
+"n": "Thon",
+"k": "fish",
+"hp": 5,
+"dmg": 0,
+"spd": 3.2,
+"see": 7,
+"xp": 4,
+"herd": [
+1,
+3
+],
+"clim": [
+"tout"
+],
+"h": 0.5,
+"rng": 1,
+"cd": 1,
+"loot": {
+"poisson_cru": [
+3,
+3
+]
+},
+"tier": 0,
+"prof": [
+4.5
+],
+"cat": "poisson",
+"cri": []
+},
+"espadon": {
+"n": "Espadon",
+"k": "fish",
+"hp": 5,
+"dmg": 0,
+"spd": 3.2,
+"see": 7,
+"xp": 4,
+"herd": [
+1,
+3
+],
+"clim": [
+"tout"
+],
+"h": 0.5,
+"rng": 1,
+"cd": 1,
+"loot": {
+"poisson_cru": [
+4,
+4
+]
+},
+"tier": 0,
+"prof": [
+4.5
+],
+"cat": "poisson",
+"cri": []
+},
+"piranha": {
+"n": "Piranha",
+"k": "fish",
+"hp": 5,
+"dmg": 5,
+"spd": 3.2,
+"see": 7,
+"xp": 4,
+"herd": [
+4,
+12
+],
+"clim": [
+"humide"
+],
+"h": 0.5,
+"rng": 1,
+"cd": 1,
+"loot": {
+"poisson_cru": [
+1,
+1
+]
+},
+"tier": 0,
+"cat": "poisson",
+"cri": []
+},
+"lanterne": {
+"n": "Poisson-lanterne",
+"k": "fish",
+"hp": 5,
+"dmg": 0,
+"spd": 3.2,
+"see": 7,
+"xp": 4,
+"herd": [
+1,
+3
+],
+"clim": [
+"tout"
+],
+"h": 0.5,
+"rng": 1,
+"cd": 1,
+"loot": {
+"poisson_cru": [
+2,
+2
+]
+},
+"tier": 0,
+"prof": [
+9
+],
+"cat": "poisson",
+"deep": true,
+"cri": []
+},
+"papillon": {
+"n": "Poisson-papillon",
+"k": "fish",
+"hp": 5,
+"dmg": 0,
+"spd": 3.2,
+"see": 7,
+"xp": 4,
+"herd": [
+4,
+12
+],
+"clim": [
+"chaud"
+],
+"h": 0.5,
+"rng": 1,
+"cd": 1,
+"loot": {
+"poisson_cru": [
+1,
+1
+]
+},
+"tier": 0,
+"cat": "poisson",
+"cri": []
+},
+"poisson_ange": {
+"n": "Poisson-ange",
+"k": "fish",
+"hp": 5,
+"dmg": 0,
+"spd": 3.2,
+"see": 7,
+"xp": 4,
+"herd": [
+4,
+12
+],
+"clim": [
+"chaud",
+"humide"
+],
+"h": 0.5,
+"rng": 1,
+"cd": 1,
+"loot": {
+"poisson_cru": [
+1,
+1
+]
+},
+"tier": 0,
+"cat": "poisson",
+"cri": []
+},
+"dodo": {
+"n": "Dodo",
+"k": "biped",
+"hp": 20,
+"dmg": 0,
+"spd": 4.5,
+"see": 9,
+"xp": 5,
+"herd": [
+2,
+4
+],
+"clim": [
+"tempere",
+"chaud",
+"humide"
+],
+"h": 0.8,
+"rng": 0,
+"cd": 1,
+"loot": {
+"viande_crue": [
+1,
+2
+],
+"plume": [
+1,
+3
+]
+},
+"tier": 0,
+"passive": true,
+"cri": [
+"dodo",
+1.0,
+-2
+],
+"cat": "elevage",
+"regime": "herbi"
+},
+"microraptor": {
+"n": "Microraptor",
+"k": "biped",
+"hp": 20,
+"dmg": 5,
+"spd": 8.4,
+"see": 26,
+"xp": 9,
+"herd": [
+2,
+5
+],
+"clim": [
+"tempere",
+"humide",
+"chaud"
+],
+"h": 0.48,
+"rng": 1.2,
+"cd": 0.8,
+"loot": {
+"viande_crue": [
+1,
+1
+],
+"plume": [
+1,
+3
+],
+"os": [
+0,
+1
+]
+},
+"tier": 0,
+"leap": true,
+"cri": [
+"cri_petit",
+1.3,
+-3
+],
+"perche": true,
+"fam": [
+"foret",
+"bambou",
+"jungle",
+"cerisiers"
+],
+"regime": "carni",
+"cat": "dino"
+},
+"archaeopteryx": {
+"n": "Archéoptéryx",
+"k": "biped",
+"hp": 18,
+"dmg": 4,
+"spd": 7.8,
+"see": 24,
+"xp": 8,
+"herd": [
+2,
+4
+],
+"clim": [
+"chaud",
+"tempere",
+"mer"
+],
+"h": 0.5,
+"rng": 1.1,
+"cd": 0.9,
+"loot": {
+"viande_crue": [
+1,
+1
+],
+"plume": [
+2,
+4
+],
+"os": [
+0,
+1
+]
+},
+"tier": 0,
+"leap": true,
+"cri": [
+"cri_petit",
+1.45,
+-4
+],
+"perche": true,
+"fam": [
+"oasis",
+"lagon",
+"cerisiers"
+],
+"regime": "carni",
+"cat": "dino"
+},
+"sinosauropteryx": {
+"n": "Sinosauroptéryx",
+"k": "biped",
+"hp": 16,
+"dmg": 4,
+"spd": 8.0,
+"see": 22,
+"xp": 7,
+"herd": [
+3,
+6
+],
+"clim": [
+"tempere",
+"froid",
+"sec"
+],
+"h": 0.42,
+"rng": 1.0,
+"cd": 0.8,
+"loot": {
+"viande_crue": [
+1,
+1
+],
+"plume": [
+1,
+2
+],
+"os": [
+0,
+1
+]
+},
+"tier": 0,
+"cri": [
+"cri_petit",
+1.4,
+-4
+],
+"perche": true,
+"leap": true,
+"venin": true,
+"fam": [
+"foret",
+"automne",
+"cerisiers"
+],
+"regime": "carni",
+"cat": "dino"
+},
+"mononykus": {
+"n": "Mononykus",
+"k": "biped",
+"hp": 24,
+"dmg": 5,
+"spd": 8.8,
+"see": 26,
+"xp": 9,
+"herd": [
+1,
+3
+],
+"clim": [
+"sec",
+"froid"
+],
+"h": 0.62,
+"rng": 1.2,
+"cd": 1.0,
+"loot": {
+"viande_crue": [
+1,
+2
+],
+"plume": [
+1,
+3
+],
+"os": [
+0,
+1
+],
+"griffe": [
+0,
+1
+]
+},
+"tier": 0,
+"cri": [
+"cri_petit",
+1.25,
+-3
+],
+"coup2": "claw",
+"heure": "nuit",
+"fam": [
+"desert",
+"salines",
+"oasis"
+],
+"cat": "dino"
+},
+"dryosaure": {
+"n": "Dryosaure",
+"k": "biped",
+"hp": 34,
+"dmg": 0,
+"spd": 9.0,
+"see": 30,
+"xp": 10,
+"herd": [
+3,
+6
+],
+"clim": [
+"tempere",
+"humide",
+"sec"
+],
+"h": 0.95,
+"rng": 0,
+"cd": 1,
+"loot": {
+"viande_crue": [
+2,
+3
+],
+"cuir": [
+1,
+2
+],
+"os": [
+0,
+1
+]
+},
+"tier": 0,
+"passive": true,
+"cri": [
+"cri_petit",
+0.75,
+-3
+],
+"fam": [
+"foret",
+"sequoias",
+"prairie"
+],
+"regime": "herbi",
+"cat": "mini"
+},
+"leaellynasaure": {
+"n": "Leaellynasaure",
+"k": "biped",
+"hp": 26,
+"dmg": 0,
+"spd": 8.2,
+"see": 26,
+"xp": 9,
+"herd": [
+2,
+5
+],
+"clim": [
+"froid"
+],
+"h": 0.55,
+"rng": 0,
+"cd": 1,
+"loot": {
+"viande_crue": [
+1,
+2
+],
+"cuir": [
+1,
+1
+],
+"plume": [
+0,
+1
+]
+},
+"tier": 0,
+"passive": true,
+"cri": [
+"cri_petit",
+1.1,
+-4
+],
+"fam": [
+"toundra",
+"taiga",
+"glacier"
+],
+"regime": "herbi",
+"cat": "mini"
+},
+"caudipteryx": {
+"n": "Caudiptéryx",
+"k": "biped",
+"hp": 28,
+"dmg": 0,
+"spd": 8.0,
+"see": 24,
+"xp": 9,
+"herd": [
+2,
+4
+],
+"clim": [
+"tempere",
+"humide",
+"chaud"
+],
+"h": 0.75,
+"rng": 0,
+"cd": 1,
+"loot": {
+"viande_crue": [
+1,
+2
+],
+"plume": [
+3,
+6
+],
+"os": [
+0,
+1
+]
+},
+"tier": 0,
+"passive": true,
+"cri": [
+"cri_petit",
+0.95,
+-3
+],
+"fam": [
+"cerisiers",
+"bambou",
+"oasis"
+],
+"regime": "herbi",
+"cat": "mini"
+},
+"yi": {
+"n": "Yi",
+"k": "biped",
+"hp": 18,
+"dmg": 5,
+"spd": 7.4,
+"see": 26,
+"xp": 9,
+"herd": [
+2,
+4
+],
+"clim": [
+"chaud",
+"humide",
+"volcan"
+],
+"h": 0.4,
+"rng": 1.1,
+"cd": 0.9,
+"loot": {
+"viande_crue": [
+1,
+1
+],
+"plume": [
+1,
+2
+],
+"os": [
+0,
+1
+],
+"cuir": [
+0,
+1
+]
+},
+"tier": 0,
+"leap": true,
+"perche": true,
+"plane": true,
+"cri": [
+"cri_petit",
+1.55,
+-3
+],
+"heure": "nuit",
+"fam": [
+"jungle",
+"champignons",
+"volcan"
+],
+"regime": "carni",
+"cat": "dino"
+},
+"halszkaraptor": {
+"n": "Halszkaraptor",
+"k": "biped",
+"hp": 22,
+"dmg": 5,
+"spd": 7.2,
+"see": 24,
+"xp": 9,
+"herd": [
+2,
+5
+],
+"clim": [
+"humide",
+"mer",
+"froid"
+],
+"h": 0.45,
+"rng": 1.2,
+"cd": 0.9,
+"loot": {
+"viande_crue": [
+1,
+1
+],
+"plume": [
+1,
+3
+],
+"os": [
+0,
+1
+]
+},
+"tier": 0,
+"swim": true,
+"rive": true,
+"cri": [
+"cri_petit",
+1.2,
+-3
+],
+"fam": [
+"marais",
+"lagon",
+"oasis"
+],
+"regime": "carni",
+"cat": "dino"
+},
+"heterodontosaure": {
+"n": "Hétérodontosaure",
+"k": "biped",
+"hp": 30,
+"dmg": 7,
+"spd": 7.8,
+"see": 22,
+"xp": 11,
+"herd": [
+2,
+4
+],
+"clim": [
+"sec",
+"volcan",
+"chaud"
+],
+"h": 0.48,
+"rng": 1.1,
+"cd": 1.1,
+"loot": {
+"viande_crue": [
+1,
+2
+],
+"cuir": [
+1,
+1
+],
+"croc": [
+0,
+1
+]
+},
+"tier": 0,
+"charge": true,
+"cri": [
+"cri_quad",
+1.7,
+-4
+],
+"saigne": true,
+"troupeau": true,
+"fam": [
+"badlands",
+"savane",
+"ossuaire"
+],
+"regime": "herbi",
+"cat": "dino"
+},
+"troodon": {
+"n": "Troodon",
+"k": "biped",
+"hp": 52,
+"dmg": 11,
+"spd": 9.4,
+"see": 48,
+"xp": 30,
+"herd": [
+2,
+5
+],
+"clim": [
+"froid",
+"tempere"
+],
+"h": 0.95,
+"rng": 1.8,
+"cd": 1.0,
+"loot": {
+"viande_crue": [
+2,
+4
+],
+"cuir": [
+1,
+2
+],
+"os": [
+1,
+2
+],
+"plume": [
+1,
+4
+],
+"griffe": [
+0,
+1
+]
+},
+"tier": 1,
+"leap": true,
+"cri": [
+"cri_raptor",
+1.35,
+-2
+],
+"heure": "nuit",
+"meute": true,
+"renfort": true,
+"fam": [
+"foret",
+"taiga",
+"lande"
+],
+"regime": "carni",
+"cat": "dino"
+},
+"oviraptor": {
+"n": "Oviraptor",
+"k": "biped",
+"hp": 62,
+"dmg": 12,
+"spd": 8.6,
+"see": 34,
+"xp": 30,
+"herd": [
+1,
+3
+],
+"clim": [
+"sec",
+"chaud"
+],
+"h": 1.05,
+"rng": 1.8,
+"cd": 1.1,
+"loot": {
+"viande_crue": [
+2,
+4
+],
+"cuir": [
+1,
+2
+],
+"os": [
+1,
+2
+],
+"plume": [
+2,
+5
+]
+},
+"tier": 1,
+"cri": [
+"cri_raptor",
+1.45,
+-2
+],
+"leap": true,
+"fam": [
+"desert",
+"badlands",
+"bambou"
+],
+"cat": "dino"
+},
+"gallimimus": {
+"n": "Gallimimus",
+"k": "biped",
+"hp": 90,
+"dmg": 11,
+"spd": 11.6,
+"see": 42,
+"xp": 34,
+"herd": [
+3,
+7
+],
+"clim": [
+"tempere",
+"sec"
+],
+"h": 1.9,
+"rng": 2.4,
+"cd": 1.3,
+"loot": {
+"viande_crue": [
+4,
+6
+],
+"cuir": [
+2,
+4
+],
+"os": [
+2,
+4
+]
+},
+"tier": 1,
+"cri": [
+"cri_raptor",
+1.2,
+-1
+],
+"troupeau": true,
+"charge": true,
+"renfort": true,
+"fam": [
+"savane",
+"prairie"
+],
+"regime": "herbi",
+"cat": "dino"
+},
+"struthiomimus": {
+"n": "Struthiomimus",
+"k": "biped",
+"hp": 80,
+"dmg": 13,
+"spd": 11.0,
+"see": 40,
+"xp": 34,
+"herd": [
+2,
+5
+],
+"clim": [
+"sec",
+"chaud",
+"tempere"
+],
+"h": 1.6,
+"rng": 2.3,
+"cd": 1.4,
+"loot": {
+"viande_crue": [
+3,
+5
+],
+"cuir": [
+1,
+3
+],
+"os": [
+1,
+3
+],
+"plume": [
+3,
+7
+]
+},
+"tier": 1,
+"cri": [
+"cri_raptor",
+1.12,
+-1
+],
+"troupeau": true,
+"charge": true,
+"fam": [
+"lande",
+"prairie",
+"automne"
+],
+"regime": "herbi",
+"cat": "dino"
+},
+"coelophysis": {
+"n": "Coelophysis",
+"k": "biped",
+"hp": 42,
+"dmg": 9,
+"spd": 9.0,
+"see": 32,
+"xp": 22,
+"herd": [
+4,
+8
+],
+"clim": [
+"sec",
+"volcan"
+],
+"h": 0.85,
+"rng": 1.6,
+"cd": 0.9,
+"loot": {
+"viande_crue": [
+1,
+3
+],
+"cuir": [
+1,
+1
+],
+"os": [
+1,
+1
+],
+"croc": [
+0,
+1
+]
+},
+"tier": 1,
+"cri": [
+"cri_petit",
+0.9,
+-2
+],
+"meute": true,
+"saigne": true,
+"fam": [
+"badlands",
+"desert",
+"ossuaire"
+],
+"regime": "carni",
+"cat": "dino"
+},
+"guanlong": {
+"n": "Guanlong",
+"k": "biped",
+"hp": 68,
+"dmg": 13,
+"spd": 8.8,
+"see": 36,
+"xp": 32,
+"herd": [
+1,
+3
+],
+"clim": [
+"froid",
+"tempere"
+],
+"h": 1.15,
+"rng": 2.0,
+"cd": 1.1,
+"loot": {
+"viande_crue": [
+2,
+4
+],
+"cuir": [
+1,
+2
+],
+"os": [
+1,
+2
+],
+"plume": [
+2,
+4
+],
+"croc": [
+0,
+1
+]
+},
+"tier": 1,
+"leap": true,
+"cri": [
+"cri_raptor",
+1.02,
+0
+],
+"embuscade": "herbe",
+"fam": [
+"bambou",
+"cerisiers",
+"automne"
+],
+"regime": "carni",
+"cat": "dino"
+},
+"masiakasaure": {
+"n": "Masiakasaure",
+"k": "biped",
+"hp": 50,
+"dmg": 11,
+"spd": 8.8,
+"see": 32,
+"xp": 26,
+"herd": [
+2,
+5
+],
+"clim": [
+"chaud",
+"volcan",
+"mer"
+],
+"h": 0.95,
+"rng": 1.7,
+"cd": 1.0,
+"loot": {
+"viande_crue": [
+2,
+4
+],
+"cuir": [
+1,
+2
+],
+"os": [
+1,
+2
+],
+"croc": [
+1,
+2
+]
+},
+"tier": 1,
+"cri": [
+"cri_petit",
+0.8,
+-1
+],
+"leap": true,
+"saigne": true,
+"meute": true,
+"fam": [
+"jungle",
+"salines",
+"savane"
+],
+"regime": "carni",
+"cat": "dino"
+},
+"deinonychus": {
+"n": "Deinonychus",
+"k": "biped",
+"hp": 105,
+"dmg": 18,
+"spd": 10.0,
+"see": 42,
+"xp": 56,
+"herd": [
+2,
+5
+],
+"clim": [
+"tempere",
+"humide"
+],
+"h": 1.25,
+"rng": 2.1,
+"cd": 1.0,
+"loot": {
+"viande_crue": [
+3,
+5
+],
+"cuir": [
+1,
+3
+],
+"os": [
+1,
+3
+],
+"plume": [
+3,
+6
+],
+"griffe": [
+1,
+2
+]
+},
+"tier": 2,
+"leap": true,
+"cri": [
+"cri_raptor",
+0.94,
+1
+],
+"meute": true,
+"saigne": true,
+"coup2": "claw",
+"regime": "carni",
+"cat": "dino"
+},
+"cryolophosaure": {
+"n": "Cryolophosaure",
+"k": "biped",
+"hp": 165,
+"dmg": 22,
+"spd": 8.6,
+"see": 42,
+"xp": 72,
+"herd": [
+1,
+2
+],
+"clim": [
+"froid"
+],
+"h": 1.9,
+"rng": 2.8,
+"cd": 1.4,
+"loot": {
+"viande_crue": [
+5,
+7
+],
+"cuir": [
+2,
+5
+],
+"os": [
+2,
+5
+],
+"croc": [
+0,
+2
+],
+"ecaille": [
+0,
+2
+]
+},
+"tier": 2,
+"cri": [
+"cri_grand",
+1.3,
+2
+],
+"souffle": "givre",
+"fam": [
+"glacier",
+"toundra",
+"taiga"
+],
+"regime": "carni",
+"cat": "dino"
+},
+"irritator": {
+"n": "Irritator",
+"k": "biped",
+"hp": 140,
+"dmg": 20,
+"spd": 8.8,
+"see": 40,
+"xp": 64,
+"herd": [
+1,
+2
+],
+"clim": [
+"humide",
+"mer",
+"chaud"
+],
+"h": 1.7,
+"rng": 2.7,
+"cd": 1.2,
+"loot": {
+"viande_crue": [
+4,
+6
+],
+"cuir": [
+2,
+4
+],
+"os": [
+2,
+4
+],
+"croc": [
+1,
+2
+],
+"griffe": [
+1,
+2
+]
+},
+"tier": 2,
+"swim": true,
+"cri": [
+"cri_grand",
+1.4,
+1
+],
+"embuscade": "eau",
+"saigne": true,
+"fam": [
+"jungle",
+"marais",
+"lagon"
+],
+"regime": "carni",
+"cat": "dino"
+},
+"monolophosaure": {
+"n": "Monolophosaure",
+"k": "biped",
+"hp": 150,
+"dmg": 21,
+"spd": 8.8,
+"see": 42,
+"xp": 68,
+"herd": [
+1,
+3
+],
+"clim": [
+"chaud",
+"humide",
+"tempere",
+"volcan"
+],
+"h": 1.7,
+"rng": 2.7,
+"cd": 1.3,
+"loot": {
+"viande_crue": [
+4,
+6
+],
+"cuir": [
+2,
+4
+],
+"os": [
+2,
+4
+],
+"croc": [
+1,
+2
+]
+},
+"tier": 2,
+"roar": true,
+"cri": [
+"cri_grand",
+1.25,
+2
+],
+"souffle": "braise",
+"renfort": true,
+"fam": [
+"volcan",
+"salines",
+"badlands"
+],
+"regime": "carni",
+"cat": "dino"
+},
+"stygimoloch": {
+"n": "Stygimoloch",
+"k": "biped",
+"hp": 120,
+"dmg": 20,
+"spd": 9.0,
+"see": 34,
+"xp": 58,
+"herd": [
+1,
+3
+],
+"clim": [
+"tempere",
+"sec",
+"volcan"
+],
+"h": 1.35,
+"rng": 2.1,
+"cd": 1.7,
+"loot": {
+"viande_crue": [
+4,
+6
+],
+"cuir": [
+2,
+4
+],
+"os": [
+2,
+4
+]
+},
+"tier": 2,
+"charge": true,
+"cri": [
+"cri_quad",
+1.35,
+0
+],
+"coup": "headbutt",
+"projette": true,
+"troupeau": true,
+"fam": [
+"lande",
+"taiga",
+"cristal"
+],
+"regime": "herbi",
+"cat": "dino"
+},
+"dracorex": {
+"n": "Dracorex",
+"k": "biped",
+"hp": 115,
+"dmg": 19,
+"spd": 9.2,
+"see": 36,
+"xp": 58,
+"herd": [
+1,
+3
+],
+"clim": [
+"volcan",
+"froid",
+"sec",
+"cristal"
+],
+"h": 1.4,
+"rng": 2.1,
+"cd": 1.6,
+"loot": {
+"viande_crue": [
+4,
+6
+],
+"cuir": [
+2,
+4
+],
+"os": [
+2,
+4
+],
+"croc": [
+0,
+1
+]
+},
+"tier": 2,
+"charge": true,
+"cri": [
+"cri_quad",
+1.45,
+0
+],
+"coup": "headbutt",
+"projette": true,
+"fam": [
+"cristal",
+"ossuaire",
+"champignons"
+],
+"regime": "herbi",
+"cat": "dino"
+},
+"corythosaure": {
+"n": "Corythosaure",
+"k": "quad",
+"hp": 170,
+"dmg": 17,
+"spd": 8.0,
+"see": 38,
+"xp": 46,
+"herd": [
+3,
+6
+],
+"clim": [
+"tempere",
+"humide"
+],
+"h": 2.2,
+"rng": 2.8,
+"cd": 1.7,
+"loot": {
+"viande_crue": [
+6,
+8
+],
+"cuir": [
+3,
+6
+],
+"os": [
+3,
+6
+]
+},
+"tier": 2,
+"cri": [
+"cri_quad",
+1.15,
+3
+],
+"coup": "headbutt",
+"renfort": true,
+"troupeau": true,
+"fam": [
+"cerisiers",
+"prairie",
+"automne"
+],
+"regime": "herbi",
+"cat": "dino"
+},
+"tsintaosaure": {
+"n": "Tsintaosaure",
+"k": "quad",
+"hp": 185,
+"dmg": 19,
+"spd": 7.8,
+"see": 36,
+"xp": 50,
+"herd": [
+2,
+5
+],
+"clim": [
+"chaud",
+"humide"
+],
+"h": 2.3,
+"rng": 2.9,
+"cd": 1.7,
+"loot": {
+"viande_crue": [
+6,
+8
+],
+"cuir": [
+3,
+6
+],
+"os": [
+3,
+6
+]
+},
+"tier": 2,
+"cri": [
+"cri_quad",
+1.2,
+3
+],
+"coup": "headbutt",
+"charge": true,
+"renfort": true,
+"fam": [
+"bambou",
+"cerisiers"
+],
+"regime": "herbi",
+"cat": "dino"
+},
+"maiasaure": {
+"n": "Maïasaure",
+"k": "quad",
+"hp": 200,
+"dmg": 19,
+"spd": 7.8,
+"see": 38,
+"xp": 52,
+"herd": [
+4,
+8
+],
+"clim": [
+"tempere",
+"froid",
+"sec"
+],
+"h": 2.3,
+"rng": 2.9,
+"cd": 1.7,
+"loot": {
+"viande_crue": [
+7,
+9
+],
+"cuir": [
+3,
+7
+],
+"os": [
+3,
+7
+]
+},
+"tier": 2,
+"troupeau": true,
+"renfort": true,
+"charge": true,
+"cri": [
+"cri_quad",
+1.0,
+3
+],
+"coup": "stomp",
+"fam": [
+"prairie",
+"savane",
+"lande"
+],
+"regime": "herbi",
+"cat": "dino"
+},
+"ceratosaure": {
+"n": "Cératosaure",
+"k": "biped",
+"hp": 245,
+"dmg": 31,
+"spd": 9.2,
+"see": 46,
+"xp": 112,
+"herd": [
+1,
+2
+],
+"clim": [
+"volcan",
+"sec"
+],
+"h": 2.1,
+"rng": 3.1,
+"cd": 1.5,
+"loot": {
+"viande_crue": [
+7,
+9
+],
+"cuir": [
+3,
+7
+],
+"os": [
+3,
+7
+],
+"croc": [
+2,
+4
+],
+"ecaille": [
+1,
+3
+]
+},
+"tier": 3,
+"cri": [
+"cri_grand",
+1.18,
+3
+],
+"souffle": "braise",
+"fam": [
+"volcan",
+"badlands",
+"savane"
+],
+"regime": "carni",
+"cat": "dino"
+},
+"megalosaure": {
+"n": "Mégalosaure",
+"k": "biped",
+"hp": 300,
+"dmg": 33,
+"spd": 8.4,
+"see": 44,
+"xp": 122,
+"herd": [
+1,
+2
+],
+"clim": [
+"tempere",
+"humide"
+],
+"h": 2.2,
+"rng": 3.5,
+"cd": 1.6,
+"loot": {
+"viande_crue": [
+8,
+10
+],
+"cuir": [
+4,
+8
+],
+"os": [
+4,
+8
+],
+"croc": [
+1,
+3
+],
+"griffe": [
+1,
+2
+],
+"ecaille": [
+1,
+3
+]
+},
+"tier": 3,
+"cri": [
+"cri_grand",
+1.08,
+3
+],
+"embuscade": "herbe",
+"saigne": true,
+"fam": [
+"foret",
+"sequoias",
+"automne"
+],
+"regime": "carni",
+"cat": "dino"
+},
+"majungasaure": {
+"n": "Majungasaure",
+"k": "biped",
+"hp": 290,
+"dmg": 34,
+"spd": 8.6,
+"see": 44,
+"xp": 120,
+"herd": [
+1,
+2
+],
+"clim": [
+"chaud",
+"sec"
+],
+"h": 1.75,
+"rng": 3.2,
+"cd": 1.5,
+"loot": {
+"viande_crue": [
+8,
+10
+],
+"cuir": [
+4,
+8
+],
+"os": [
+4,
+8
+],
+"croc": [
+1,
+3
+],
+"ecaille": [
+2,
+4
+]
+},
+"tier": 3,
+"cri": [
+"cri_grand",
+1.2,
+2
+],
+"charge": true,
+"projette": true,
+"fam": [
+"savane",
+"badlands"
+],
+"regime": "carni",
+"cat": "dino"
+},
+"suchomimus": {
+"n": "Suchomimus",
+"k": "biped",
+"hp": 320,
+"dmg": 32,
+"spd": 8.2,
+"see": 44,
+"xp": 128,
+"herd": [
+1,
+2
+],
+"clim": [
+"humide",
+"mer"
+],
+"h": 2.5,
+"rng": 3.8,
+"cd": 1.5,
+"loot": {
+"viande_crue": [
+8,
+10
+],
+"cuir": [
+4,
+8
+],
+"os": [
+4,
+8
+],
+"croc": [
+2,
+4
+],
+"griffe": [
+1,
+3
+],
+"ecaille": [
+1,
+3
+]
+},
+"tier": 3,
+"swim": true,
+"cri": [
+"cri_grand",
+1.05,
+3
+],
+"embuscade": "eau",
+"grippe": true,
+"coup2": "claw",
+"fam": [
+"oasis",
+"marais"
+],
+"regime": "carni",
+"cat": "dino"
+},
+"gigantoraptor": {
+"n": "Gigantoraptor",
+"k": "biped",
+"hp": 310,
+"dmg": 34,
+"spd": 9.8,
+"see": 46,
+"xp": 125,
+"herd": [
+1,
+2
+],
+"clim": [
+"sec",
+"froid"
+],
+"h": 2.9,
+"rng": 3.6,
+"cd": 1.4,
+"loot": {
+"viande_crue": [
+8,
+10
+],
+"cuir": [
+4,
+8
+],
+"os": [
+4,
+8
+],
+"plume": [
+6,
+12
+],
+"griffe": [
+2,
+4
+]
+},
+"tier": 3,
+"cri": [
+"cri_raptor",
+0.55,
+4
+],
+"projette": true,
+"coup2": "claw",
+"fam": [
+"desert",
+"bambou",
+"badlands"
+],
+"cat": "dino"
+},
+"concavenator": {
+"n": "Concavenator",
+"k": "biped",
+"hp": 260,
+"dmg": 31,
+"spd": 9.4,
+"see": 46,
+"xp": 115,
+"herd": [
+1,
+2
+],
+"clim": [
+"sec",
+"chaud"
+],
+"h": 2.0,
+"rng": 3.1,
+"cd": 1.4,
+"loot": {
+"viande_crue": [
+7,
+9
+],
+"cuir": [
+3,
+7
+],
+"os": [
+3,
+7
+],
+"croc": [
+1,
+3
+],
+"plume": [
+0,
+3
+],
+"ecaille": [
+1,
+3
+]
+},
+"tier": 3,
+"cri": [
+"cri_grand",
+1.1,
+3
+],
+"embuscade": "herbe",
+"saigne": true,
+"fam": [
+"savane",
+"lande",
+"oasis"
+],
+"regime": "carni",
+"cat": "dino"
+},
+"austroraptor": {
+"n": "Austroraptor",
+"k": "biped",
+"hp": 220,
+"dmg": 29,
+"spd": 10.2,
+"see": 48,
+"xp": 108,
+"herd": [
+1,
+3
+],
+"clim": [
+"mer",
+"froid",
+"humide"
+],
+"h": 1.9,
+"rng": 3.0,
+"cd": 1.2,
+"loot": {
+"viande_crue": [
+6,
+8
+],
+"cuir": [
+3,
+6
+],
+"os": [
+3,
+6
+],
+"plume": [
+4,
+8
+],
+"griffe": [
+2,
+3
+]
+},
+"tier": 3,
+"leap": true,
+"swim": true,
+"cri": [
+"cri_raptor",
+0.72,
+2
+],
+"rive": true,
+"saigne": true,
+"fam": [
+"toundra",
+"lagon",
+"marais"
+],
+"regime": "carni",
+"cat": "dino"
+},
+"iguanodon": {
+"n": "Iguanodon",
+"k": "quad",
+"hp": 360,
+"dmg": 33,
+"spd": 7.4,
+"see": 36,
+"xp": 118,
+"herd": [
+2,
+5
+],
+"clim": [
+"tempere",
+"humide"
+],
+"h": 2.4,
+"rng": 3.3,
+"cd": 1.8,
+"loot": {
+"viande_crue": [
+10,
+12
+],
+"cuir": [
+5,
+10
+],
+"os": [
+5,
+10
+],
+"griffe": [
+1,
+2
+]
+},
+"tier": 3,
+"cri": [
+"cri_quad",
+0.95,
+3
+],
+"coup": "claw",
+"troupeau": true,
+"charge": true,
+"fam": [
+"foret",
+"prairie",
+"sequoias"
+],
+"regime": "herbi",
+"cat": "dino"
+},
+"lambeosaure": {
+"n": "Lambéosaure",
+"k": "quad",
+"hp": 300,
+"dmg": 26,
+"spd": 7.6,
+"see": 38,
+"xp": 100,
+"herd": [
+2,
+5
+],
+"clim": [
+"humide",
+"chaud"
+],
+"h": 2.4,
+"rng": 3.1,
+"cd": 1.8,
+"loot": {
+"viande_crue": [
+9,
+11
+],
+"cuir": [
+4,
+9
+],
+"os": [
+4,
+9
+]
+},
+"tier": 3,
+"cri": [
+"cri_quad",
+1.05,
+3
+],
+"coup": "headbutt",
+"renfort": true,
+"tailhit": true,
+"fam": [
+"marais",
+"automne"
+],
+"regime": "herbi",
+"cat": "dino"
+},
+"edmontosaure": {
+"n": "Edmontosaure",
+"k": "quad",
+"hp": 380,
+"dmg": 30,
+"spd": 7.8,
+"see": 36,
+"xp": 115,
+"herd": [
+3,
+7
+],
+"clim": [
+"froid",
+"tempere"
+],
+"h": 2.7,
+"rng": 3.4,
+"cd": 1.9,
+"loot": {
+"viande_crue": [
+12,
+14
+],
+"cuir": [
+6,
+12
+],
+"os": [
+6,
+12
+]
+},
+"tier": 3,
+"cri": [
+"cri_quad",
+0.88,
+3
+],
+"coup": "stomp",
+"troupeau": true,
+"charge": true,
+"projette": true,
+"fam": [
+"taiga",
+"toundra",
+"lande"
+],
+"regime": "herbi",
+"cat": "dino"
+},
+"ouranosaure": {
+"n": "Ouranosaure",
+"k": "quad",
+"hp": 310,
+"dmg": 28,
+"spd": 7.6,
+"see": 36,
+"xp": 104,
+"herd": [
+2,
+4
+],
+"clim": [
+"sec",
+"volcan"
+],
+"h": 2.2,
+"rng": 3.1,
+"cd": 1.8,
+"loot": {
+"viande_crue": [
+9,
+11
+],
+"cuir": [
+4,
+9
+],
+"os": [
+4,
+9
+],
+"ecaille": [
+0,
+2
+]
+},
+"tier": 3,
+"cri": [
+"cri_quad",
+1.02,
+3
+],
+"coup": "claw",
+"tailhit": true,
+"fam": [
+"savane",
+"oasis",
+"desert"
+],
+"regime": "herbi",
+"cat": "dino"
+},
+"olorotitan": {
+"n": "Olorotitan",
+"k": "quad",
+"hp": 340,
+"dmg": 29,
+"spd": 7.8,
+"see": 38,
+"xp": 110,
+"herd": [
+2,
+4
+],
+"clim": [
+"froid",
+"sec",
+"mer"
+],
+"h": 2.6,
+"rng": 3.3,
+"cd": 1.8,
+"loot": {
+"viande_crue": [
+10,
+12
+],
+"cuir": [
+5,
+10
+],
+"os": [
+5,
+10
+]
+},
+"tier": 3,
+"cri": [
+"cri_quad",
+0.92,
+4
+],
+"coup": "headbutt",
+"renfort": true,
+"tailhit": true,
+"fam": [
+"lagon",
+"marais",
+"oasis"
+],
+"regime": "herbi",
+"cat": "dino"
+},
+"albertosaure": {
+"n": "Albertosaure",
+"k": "biped",
+"hp": 440,
+"dmg": 42,
+"spd": 10.4,
+"see": 52,
+"xp": 185,
+"herd": [
+2,
+3
+],
+"clim": [
+"froid",
+"tempere"
+],
+"h": 2.6,
+"rng": 4.0,
+"cd": 1.5,
+"loot": {
+"viande_crue": [
+10,
+12
+],
+"cuir": [
+5,
+10
+],
+"os": [
+5,
+10
+],
+"croc": [
+2,
+5
+],
+"ecaille": [
+2,
+4
+]
+},
+"tier": 4,
+"cri": [
+"cri_grand",
+0.86,
+4
+],
+"renfort": true,
+"meute": true,
+"grippe": true,
+"fam": [
+"lande",
+"foret",
+"taiga"
+],
+"regime": "carni",
+"cat": "dino"
+},
+"gorgosaure": {
+"n": "Gorgosaure",
+"k": "biped",
+"hp": 470,
+"dmg": 44,
+"spd": 9.8,
+"see": 52,
+"xp": 190,
+"herd": [
+1,
+2
+],
+"clim": [
+"tempere",
+"volcan",
+"sec"
+],
+"h": 2.5,
+"rng": 4.0,
+"cd": 1.5,
+"loot": {
+"viande_crue": [
+10,
+12
+],
+"cuir": [
+5,
+10
+],
+"os": [
+5,
+10
+],
+"croc": [
+3,
+5
+],
+"plume": [
+2,
+5
+],
+"ecaille": [
+2,
+4
+]
+},
+"tier": 4,
+"cri": [
+"cri_grand",
+0.92,
+4
+],
+"saigne": true,
+"embuscade": "herbe",
+"fam": [
+"automne",
+"prairie",
+"sequoias"
+],
+"regime": "carni",
+"cat": "dino"
+},
+"yutyrannus": {
+"n": "Yutyrannus",
+"k": "biped",
+"hp": 560,
+"dmg": 47,
+"spd": 9.0,
+"see": 52,
+"xp": 235,
+"herd": [
+1,
+2
+],
+"clim": [
+"froid"
+],
+"h": 2.6,
+"rng": 4.2,
+"cd": 1.6,
+"loot": {
+"viande_crue": [
+12,
+14
+],
+"cuir": [
+6,
+12
+],
+"os": [
+6,
+12
+],
+"croc": [
+3,
+5
+],
+"plume": [
+8,
+14
+],
+"ecaille": [
+1,
+3
+]
+},
+"tier": 4,
+"roar": true,
+"cri": [
+"cri_trex",
+1.12,
+5
+],
+"effroi": true,
+"souffle": "givre",
+"fam": [
+"glacier",
+"toundra",
+"taiga"
+],
+"regime": "carni",
+"cat": "dino"
+},
+"deinocheirus": {
+"n": "Deinocheirus",
+"k": "biped",
+"hp": 640,
+"dmg": 48,
+"spd": 7.2,
+"see": 40,
+"xp": 250,
+"herd": [
+1,
+1
+],
+"clim": [
+"humide",
+"chaud"
+],
+"h": 2.9,
+"rng": 4.8,
+"cd": 1.9,
+"loot": {
+"viande_crue": [
+14,
+16
+],
+"cuir": [
+7,
+14
+],
+"os": [
+7,
+14
+],
+"griffe": [
+4,
+7
+],
+"plume": [
+5,
+9
+]
+},
+"tier": 4,
+"swim": true,
+"cri": [
+"cri_quad",
+0.68,
+5
+],
+"coup": "claw",
+"projette": true,
+"fam": [
+"marais",
+"champignons"
+],
+"cat": "dino"
+},
+"carcharodontosaure": {
+"n": "Carcharodontosaure",
+"k": "biped",
+"hp": 1200,
+"dmg": 76,
+"spd": 9.2,
+"see": 62,
+"xp": 540,
+"herd": [
+1,
+1
+],
+"clim": [
+"sec",
+"chaud"
+],
+"h": 3.3,
+"rng": 5.3,
+"cd": 1.8,
+"loot": {
+"viande_crue": [
+18,
+20
+],
+"cuir": [
+9,
+18
+],
+"os": [
+9,
+18
+],
+"croc": [
+6,
+10
+],
+"ecaille": [
+5,
+9
+],
+"ambre": [
+1,
+2
+]
+},
+"tier": 5,
+"roar": true,
+"cri": [
+"cri_trex",
+0.95,
+6
+],
+"effroi": true,
+"saigne": true,
+"fam": [
+"desert",
+"oasis",
+"savane"
+],
+"regime": "carni",
+"cat": "dino"
+},
+"tarbosaure": {
+"n": "Tarbosaure",
+"k": "biped",
+"hp": 980,
+"dmg": 70,
+"spd": 9.0,
+"see": 58,
+"xp": 440,
+"herd": [
+1,
+1
+],
+"clim": [
+"froid",
+"sec",
+"volcan"
+],
+"h": 2.9,
+"rng": 4.9,
+"cd": 1.7,
+"loot": {
+"viande_crue": [
+16,
+18
+],
+"cuir": [
+8,
+16
+],
+"os": [
+8,
+16
+],
+"croc": [
+5,
+8
+],
+"ecaille": [
+4,
+8
+],
+"ambre": [
+0,
+2
+]
+},
+"tier": 5,
+"roar": true,
+"cri": [
+"cri_trex",
+1.08,
+6
+],
+"effroi": true,
+"grippe": true,
+"fam": [
+"badlands",
+"lande",
+"ossuaire"
+],
+"regime": "carni",
+"cat": "dino"
+},
+"acrocanthosaure": {
+"n": "Acrocanthosaure",
+"k": "biped",
+"hp": 1080,
+"dmg": 72,
+"spd": 9.4,
+"see": 60,
+"xp": 480,
+"herd": [
+1,
+1
+],
+"clim": [
+"tempere",
+"humide"
+],
+"h": 3.2,
+"rng": 5.1,
+"cd": 1.8,
+"loot": {
+"viande_crue": [
+17,
+19
+],
+"cuir": [
+8,
+17
+],
+"os": [
+8,
+17
+],
+"croc": [
+4,
+8
+],
+"griffe": [
+2,
+4
+],
+"ecaille": [
+5,
+9
+],
+"ambre": [
+0,
+2
+]
+},
+"tier": 5,
+"roar": true,
+"cri": [
+"cri_trex",
+1.05,
+6
+],
+"effroi": true,
+"grippe": true,
+"fam": [
+"foret",
+"sequoias",
+"jungle"
+],
+"regime": "carni",
+"cat": "dino"
+},
+"protoceratops": {
+"n": "Protocératops",
+"k": "quad",
+"hp": 38,
+"dmg": 7,
+"spd": 6.4,
+"see": 22,
+"xp": 11,
+"herd": [
+3,
+6
+],
+"clim": [
+"sec",
+"chaud"
+],
+"h": 0.78,
+"rng": 1.5,
+"cd": 1.2,
+"loot": {
+"viande_crue": [
+2,
+4
+],
+"cuir": [
+1,
+2
+],
+"os": [
+1,
+2
+]
+},
+"tier": 0,
+"cri": [
+"cri_quad",
+1.5,
+-2
+],
+"coup": "bite",
+"grippe": true,
+"fam": [
+"desert",
+"badlands",
+"salines"
+],
+"regime": "herbi",
+"cat": "dino"
+},
+"styracosaure": {
+"n": "Styracosaure",
+"k": "quad",
+"hp": 330,
+"dmg": 37,
+"spd": 8.2,
+"see": 34,
+"xp": 120,
+"herd": [
+1,
+3
+],
+"clim": [
+"sec",
+"tempere"
+],
+"h": 1.95,
+"rng": 3.2,
+"cd": 1.9,
+"loot": {
+"viande_crue": [
+8,
+10
+],
+"cuir": [
+4,
+8
+],
+"os": [
+4,
+8
+],
+"ecaille": [
+1,
+3
+]
+},
+"tier": 3,
+"charge": true,
+"cri": [
+"cri_quad",
+0.9,
+3
+],
+"coup": "headbutt",
+"saigne": true,
+"fam": [
+"badlands",
+"savane",
+"automne"
+],
+"regime": "herbi",
+"cat": "dino"
+},
+"centrosaure": {
+"n": "Centrosaure",
+"k": "quad",
+"hp": 300,
+"dmg": 33,
+"spd": 8.4,
+"see": 34,
+"xp": 108,
+"herd": [
+2,
+4
+],
+"clim": [
+"tempere",
+"humide"
+],
+"h": 1.9,
+"rng": 3.1,
+"cd": 1.8,
+"loot": {
+"viande_crue": [
+8,
+10
+],
+"cuir": [
+4,
+8
+],
+"os": [
+4,
+8
+],
+"ecaille": [
+1,
+2
+]
+},
+"tier": 3,
+"charge": true,
+"cri": [
+"cri_quad",
+0.98,
+3
+],
+"coup": "headbutt",
+"troupeau": true,
+"fam": [
+"prairie",
+"lande"
+],
+"regime": "herbi",
+"cat": "dino"
+},
+"pachyrhinosaure": {
+"n": "Pachyrhinosaure",
+"k": "quad",
+"hp": 420,
+"dmg": 40,
+"spd": 7.4,
+"see": 32,
+"xp": 132,
+"herd": [
+1,
+3
+],
+"clim": [
+"froid"
+],
+"h": 2.35,
+"rng": 3.5,
+"cd": 2.1,
+"loot": {
+"viande_crue": [
+10,
+12
+],
+"cuir": [
+5,
+10
+],
+"os": [
+5,
+10
+],
+"ecaille": [
+1,
+3
+]
+},
+"tier": 3,
+"charge": true,
+"cri": [
+"cri_quad",
+0.84,
+3
+],
+"coup": "headbutt",
+"projette": true,
+"souffle": "givre",
+"fam": [
+"toundra",
+"glacier",
+"taiga"
+],
+"regime": "herbi",
+"cat": "dino"
+},
+"kosmoceratops": {
+"n": "Kosmocératops",
+"k": "quad",
+"hp": 220,
+"dmg": 25,
+"spd": 8.0,
+"see": 34,
+"xp": 68,
+"herd": [
+1,
+3
+],
+"clim": [
+"humide",
+"chaud",
+"cristal"
+],
+"h": 1.8,
+"rng": 3.0,
+"cd": 1.8,
+"loot": {
+"viande_crue": [
+7,
+9
+],
+"cuir": [
+3,
+7
+],
+"os": [
+3,
+7
+],
+"ecaille": [
+0,
+2
+]
+},
+"tier": 2,
+"charge": true,
+"cri": [
+"cri_quad",
+1.02,
+3
+],
+"coup": "headbutt",
+"renfort": true,
+"fam": [
+"cristal",
+"jungle",
+"cerisiers"
+],
+"regime": "herbi",
+"cat": "dino"
+},
+"torosaure": {
+"n": "Torosaure",
+"k": "quad",
+"hp": 540,
+"dmg": 50,
+"spd": 7.8,
+"see": 36,
+"xp": 195,
+"herd": [
+1,
+2
+],
+"clim": [
+"sec",
+"tempere"
+],
+"h": 2.75,
+"rng": 4.1,
+"cd": 2.1,
+"loot": {
+"viande_crue": [
+13,
+15
+],
+"cuir": [
+6,
+13
+],
+"os": [
+6,
+13
+],
+"ecaille": [
+2,
+4
+]
+},
+"tier": 4,
+"charge": true,
+"cri": [
+"cri_quad",
+0.72,
+4
+],
+"coup": "headbutt",
+"troupeau": true,
+"projette": true,
+"fam": [
+"savane",
+"prairie"
+],
+"regime": "herbi",
+"cat": "dino"
+},
+"einiosaure": {
+"n": "Einiosaure",
+"k": "quad",
+"hp": 235,
+"dmg": 27,
+"spd": 8.2,
+"see": 33,
+"xp": 72,
+"herd": [
+2,
+3
+],
+"clim": [
+"froid",
+"tempere"
+],
+"h": 1.95,
+"rng": 3.2,
+"cd": 1.8,
+"loot": {
+"viande_crue": [
+7,
+9
+],
+"cuir": [
+3,
+7
+],
+"os": [
+3,
+7
+],
+"ecaille": [
+0,
+2
+]
+},
+"tier": 2,
+"charge": true,
+"cri": [
+"cri_quad",
+1.05,
+2
+],
+"coup": "headbutt",
+"projette": true,
+"fam": [
+"lande",
+"toundra",
+"sequoias"
+],
+"regime": "herbi",
+"cat": "dino"
+},
+"nasutoceratops": {
+"n": "Nasutocératops",
+"k": "quad",
+"hp": 310,
+"dmg": 36,
+"spd": 8.8,
+"see": 35,
+"xp": 115,
+"herd": [
+1,
+3
+],
+"clim": [
+"humide",
+"chaud"
+],
+"h": 1.9,
+"rng": 3.2,
+"cd": 1.9,
+"loot": {
+"viande_crue": [
+8,
+10
+],
+"cuir": [
+4,
+8
+],
+"os": [
+4,
+8
+],
+"ecaille": [
+1,
+3
+]
+},
+"tier": 3,
+"charge": true,
+"cri": [
+"cri_quad",
+0.88,
+4
+],
+"coup": "headbutt",
+"projette": true,
+"troupeau": true,
+"regime": "herbi",
+"fam": [
+"marais",
+"jungle",
+"lagon"
+],
+"cat": "dino"
+},
+"huayangosaure": {
+"n": "Huayangosaure",
+"k": "quad",
+"hp": 130,
+"dmg": 16,
+"spd": 7.0,
+"see": 28,
+"xp": 38,
+"herd": [
+1,
+3
+],
+"clim": [
+"froid",
+"humide"
+],
+"h": 1.4,
+"rng": 2.4,
+"cd": 1.7,
+"loot": {
+"viande_crue": [
+4,
+6
+],
+"cuir": [
+2,
+4
+],
+"os": [
+2,
+4
+],
+"ecaille": [
+0,
+1
+]
+},
+"tier": 1,
+"tailhit": true,
+"cri": [
+"cri_quad",
+1.2,
+1
+],
+"coup": "headbutt",
+"saigne": true,
+"fam": [
+"foret",
+"bambou"
+],
+"regime": "herbi",
+"cat": "dino"
+},
+"kentrosaure": {
+"n": "Kentrosaure",
+"k": "quad",
+"hp": 205,
+"dmg": 24,
+"spd": 7.2,
+"see": 30,
+"xp": 62,
+"herd": [
+1,
+3
+],
+"clim": [
+"sec",
+"chaud"
+],
+"h": 1.55,
+"rng": 3.0,
+"cd": 1.8,
+"loot": {
+"viande_crue": [
+5,
+7
+],
+"cuir": [
+2,
+5
+],
+"os": [
+2,
+5
+],
+"ecaille": [
+1,
+2
+]
+},
+"tier": 2,
+"tailhit": true,
+"cri": [
+"cri_quad",
+1.08,
+2
+],
+"coup": "headbutt",
+"saigne": true,
+"charge": true,
+"fam": [
+"savane",
+"jungle"
+],
+"regime": "herbi",
+"cat": "dino"
+},
+"tuojiangosaure": {
+"n": "Tuojiangosaure",
+"k": "quad",
+"hp": 310,
+"dmg": 33,
+"spd": 6.6,
+"see": 32,
+"xp": 112,
+"herd": [
+1,
+2
+],
+"clim": [
+"humide",
+"tempere"
+],
+"h": 2.15,
+"rng": 3.6,
+"cd": 2.0,
+"loot": {
+"viande_crue": [
+9,
+11
+],
+"cuir": [
+4,
+9
+],
+"os": [
+4,
+9
+],
+"ecaille": [
+1,
+3
+]
+},
+"tier": 3,
+"tailhit": true,
+"cri": [
+"cri_quad",
+0.94,
+2
+],
+"coup": "headbutt",
+"saigne": true,
+"fam": [
+"bambou",
+"cerisiers"
+],
+"regime": "herbi",
+"cat": "dino"
+},
+"gastonia": {
+"n": "Gastonia",
+"k": "quad",
+"hp": 265,
+"dmg": 27,
+"spd": 6.2,
+"see": 28,
+"xp": 75,
+"herd": [
+1,
+2
+],
+"clim": [
+"sec",
+"volcan"
+],
+"h": 1.3,
+"rng": 3.0,
+"cd": 2.0,
+"loot": {
+"viande_crue": [
+5,
+7
+],
+"cuir": [
+2,
+5
+],
+"os": [
+2,
+5
+],
+"ecaille": [
+2,
+4
+]
+},
+"tier": 2,
+"tailhit": true,
+"cri": [
+"cri_quad",
+1.05,
+2
+],
+"coup": "headbutt",
+"saigne": true,
+"fam": [
+"ossuaire",
+"badlands",
+"salines"
+],
+"regime": "herbi",
+"cat": "dino"
+},
+"euoplocephale": {
+"n": "Euoplocéphale",
+"k": "quad",
+"hp": 430,
+"dmg": 40,
+"spd": 5.8,
+"see": 28,
+"xp": 128,
+"herd": [
+1,
+2
+],
+"clim": [
+"sec",
+"tempere"
+],
+"h": 1.55,
+"rng": 3.4,
+"cd": 2.2,
+"loot": {
+"viande_crue": [
+8,
+10
+],
+"cuir": [
+4,
+8
+],
+"os": [
+4,
+8
+],
+"ecaille": [
+2,
+5
+]
+},
+"tier": 3,
+"tailhit": true,
+"cri": [
+"cri_quad",
+0.9,
+2
+],
+"coup": "headbutt",
+"projette": true,
+"fam": [
+"badlands",
+"automne",
+"lande"
+],
+"regime": "herbi",
+"cat": "dino"
+},
+"sauropelta": {
+"n": "Sauropelta",
+"k": "quad",
+"hp": 390,
+"dmg": 34,
+"spd": 6.4,
+"see": 30,
+"xp": 122,
+"herd": [
+1,
+2
+],
+"clim": [
+"froid",
+"tempere"
+],
+"h": 1.65,
+"rng": 3.2,
+"cd": 2.1,
+"loot": {
+"viande_crue": [
+8,
+10
+],
+"cuir": [
+4,
+8
+],
+"os": [
+4,
+8
+],
+"ecaille": [
+2,
+5
+]
+},
+"tier": 3,
+"charge": true,
+"cri": [
+"cri_quad",
+1.0,
+2
+],
+"coup": "headbutt",
+"saigne": true,
+"fam": [
+"sequoias",
+"taiga",
+"foret"
+],
+"regime": "herbi",
+"cat": "dino"
+},
+"plateosaure": {
+"n": "Platéosaure",
+"k": "quad",
+"hp": 185,
+"dmg": 19,
+"spd": 8.6,
+"see": 34,
+"xp": 54,
+"herd": [
+2,
+5
+],
+"clim": [
+"tempere",
+"froid"
+],
+"h": 1.95,
+"rng": 3.0,
+"cd": 1.6,
+"loot": {
+"viande_crue": [
+6,
+8
+],
+"cuir": [
+3,
+6
+],
+"os": [
+3,
+6
+],
+"griffe": [
+0,
+2
+]
+},
+"tier": 2,
+"cri": [
+"cri_quad",
+0.9,
+3
+],
+"coup": "claw",
+"troupeau": true,
+"charge": true,
+"fam": [
+"lande",
+"foret",
+"desert"
+],
+"regime": "herbi",
+"cat": "dino"
+},
+"amargasaure": {
+"n": "Amargasaure",
+"k": "quad",
+"hp": 430,
+"dmg": 35,
+"spd": 6.8,
+"see": 32,
+"xp": 140,
+"herd": [
+1,
+2
+],
+"clim": [
+"volcan",
+"sec"
+],
+"h": 2.3,
+"rng": 4.4,
+"cd": 2.2,
+"loot": {
+"viande_crue": [
+9,
+11
+],
+"cuir": [
+4,
+9
+],
+"os": [
+4,
+9
+],
+"ecaille": [
+2,
+4
+]
+},
+"tier": 3,
+"tailhit": true,
+"cri": [
+"cri_quad",
+0.66,
+4
+],
+"coup": "tail",
+"souffle": "braise",
+"fam": [
+"volcan",
+"salines",
+"desert"
+],
+"regime": "herbi",
+"cat": "dino"
+},
+"shunosaure": {
+"n": "Shunosaure",
+"k": "quad",
+"hp": 460,
+"dmg": 38,
+"spd": 6.2,
+"see": 32,
+"xp": 145,
+"herd": [
+1,
+3
+],
+"clim": [
+"humide",
+"tempere"
+],
+"h": 2.5,
+"rng": 4.6,
+"cd": 2.3,
+"loot": {
+"viande_crue": [
+10,
+12
+],
+"cuir": [
+5,
+10
+],
+"os": [
+5,
+10
+],
+"ecaille": [
+1,
+3
+]
+},
+"tier": 3,
+"tailhit": true,
+"cri": [
+"cri_quad",
+0.62,
+4
+],
+"coup": "tail",
+"projette": true,
+"saigne": true,
+"regime": "herbi",
+"fam": [
+"bambou",
+"cerisiers",
+"foret"
+],
+"cat": "dino"
+},
+"camarasaure": {
+"n": "Camarasaure",
+"k": "quad",
+"hp": 780,
+"dmg": 50,
+"spd": 5.8,
+"see": 30,
+"xp": 235,
+"herd": [
+1,
+3
+],
+"clim": [
+"chaud",
+"tempere"
+],
+"h": 3.5,
+"rng": 5.2,
+"cd": 2.6,
+"loot": {
+"viande_crue": [
+16,
+18
+],
+"cuir": [
+8,
+16
+],
+"os": [
+8,
+16
+],
+"ecaille": [
+2,
+5
+]
+},
+"tier": 4,
+"stomp": true,
+"cri": [
+"cri_quad",
+0.58,
+5
+],
+"coup": "stomp",
+"renfort": true,
+"fam": [
+"sequoias",
+"jungle",
+"automne"
+],
+"regime": "herbi",
+"cat": "dino"
+},
+"diplodocus": {
+"n": "Diplodocus",
+"k": "quad",
+"hp": 860,
+"dmg": 48,
+"spd": 6.0,
+"see": 32,
+"xp": 260,
+"herd": [
+1,
+3
+],
+"clim": [
+"tempere",
+"sec"
+],
+"h": 3.6,
+"rng": 6.6,
+"cd": 2.6,
+"loot": {
+"viande_crue": [
+18,
+20
+],
+"cuir": [
+9,
+18
+],
+"os": [
+9,
+18
+],
+"ecaille": [
+2,
+5
+]
+},
+"tier": 4,
+"tailhit": true,
+"cri": [
+"cri_quad",
+0.52,
+5
+],
+"coup": "stomp",
+"fam": [
+"prairie",
+"savane",
+"sequoias"
+],
+"regime": "herbi",
+"cat": "dino"
+},
+"apatosaure": {
+"n": "Apatosaure",
+"k": "quad",
+"hp": 1150,
+"dmg": 58,
+"spd": 5.2,
+"see": 30,
+"xp": 310,
+"herd": [
+1,
+2
+],
+"clim": [
+"humide",
+"tempere"
+],
+"h": 3.9,
+"rng": 6.2,
+"cd": 2.9,
+"loot": {
+"viande_crue": [
+20,
+22
+],
+"cuir": [
+10,
+20
+],
+"os": [
+10,
+20
+],
+"ecaille": [
+3,
+6
+]
+},
+"tier": 4,
+"stomp": true,
+"tailhit": true,
+"cri": [
+"cri_quad",
+0.48,
+6
+],
+"coup": "stomp",
+"fam": [
+"foret",
+"marais"
+],
+"regime": "herbi",
+"cat": "dino"
+},
+"argentinosaure": {
+"n": "Argentinosaure",
+"k": "quad",
+"hp": 2400,
+"dmg": 85,
+"spd": 4.8,
+"see": 34,
+"xp": 700,
+"herd": [
+1,
+1
+],
+"clim": [
+"chaud",
+"sec",
+"tempere"
+],
+"h": 6.8,
+"rng": 8.5,
+"cd": 3.4,
+"loot": {
+"viande_crue": [
+32,
+34
+],
+"cuir": [
+16,
+32
+],
+"os": [
+16,
+32
+],
+"ecaille": [
+6,
+12
+],
+"ambre": [
+1,
+2
+]
+},
+"tier": 5,
+"stomp": true,
+"cri": [
+"cri_quad",
+0.38,
+8
+],
+"coup": "stomp",
+"effroi": true,
+"fam": [
+"savane",
+"ossuaire",
+"prairie"
+],
+"regime": "herbi",
+"cat": "dino",
+"roar": true
+},
+"lystrosaure": {
+"n": "Lystrosaure",
+"k": "quad",
+"hp": 32,
+"dmg": 6,
+"spd": 5.6,
+"see": 18,
+"xp": 9,
+"herd": [
+3,
+7
+],
+"clim": [
+"froid",
+"sec",
+"tempere",
+"humide"
+],
+"h": 0.62,
+"rng": 1.2,
+"cd": 1.1,
+"loot": {
+"viande_crue": [
+2,
+4
+],
+"cuir": [
+1,
+2
+],
+"os": [
+1,
+2
+]
+},
+"tier": 0,
+"cri": [
+"cri_fauve",
+1.6,
+-3
+],
+"coup": "bite",
+"grippe": true,
+"fam": [
+"toundra",
+"ossuaire",
+"lande"
+],
+"regime": "herbi",
+"cat": "dino"
+},
+"edaphosaure": {
+"n": "Édaphosaure",
+"k": "quad",
+"hp": 85,
+"dmg": 10,
+"spd": 5.4,
+"see": 24,
+"xp": 26,
+"herd": [
+1,
+4
+],
+"clim": [
+"humide",
+"chaud"
+],
+"h": 1.0,
+"rng": 2.0,
+"cd": 1.5,
+"loot": {
+"viande_crue": [
+4,
+6
+],
+"cuir": [
+2,
+4
+],
+"os": [
+2,
+4
+]
+},
+"tier": 1,
+"tailhit": true,
+"corps": "reptile",
+"cri": [
+"cri_siffle",
+0.95,
+0
+],
+"fam": [
+"marais",
+"champignons",
+"jungle"
+],
+"regime": "herbi",
+"cat": "dino"
+},
+"dimetrodon": {
+"n": "Dimétrodon",
+"k": "quad",
+"hp": 105,
+"dmg": 16,
+"spd": 7.8,
+"see": 34,
+"xp": 40,
+"herd": [
+1,
+3
+],
+"clim": [
+"sec",
+"chaud",
+"volcan"
+],
+"h": 1.05,
+"rng": 2.1,
+"cd": 1.2,
+"loot": {
+"viande_crue": [
+4,
+6
+],
+"cuir": [
+2,
+4
+],
+"os": [
+2,
+4
+],
+"croc": [
+1,
+2
+]
+},
+"tier": 1,
+"corps": "reptile",
+"cri": [
+"cri_siffle",
+0.8,
+2
+],
+"embuscade": "herbe",
+"saigne": true,
+"grippe": true,
+"fam": [
+"badlands",
+"oasis",
+"desert"
+],
+"regime": "carni",
+"cat": "dino"
+},
+"moschops": {
+"n": "Moschops",
+"k": "quad",
+"hp": 135,
+"dmg": 15,
+"spd": 6.8,
+"see": 28,
+"xp": 39,
+"herd": [
+2,
+4
+],
+"clim": [
+"froid",
+"tempere",
+"cristal"
+],
+"h": 1.45,
+"rng": 2.2,
+"cd": 1.7,
+"loot": {
+"viande_crue": [
+5,
+7
+],
+"cuir": [
+2,
+5
+],
+"os": [
+2,
+5
+]
+},
+"tier": 1,
+"charge": true,
+"cri": [
+"cri_fauve",
+0.75,
+2
+],
+"coup": "headbutt",
+"projette": true,
+"troupeau": true,
+"fam": [
+"lande",
+"toundra",
+"badlands"
+],
+"regime": "herbi",
+"cat": "dino"
+},
+"inostrancevia": {
+"n": "Inostrancevia",
+"k": "quad",
+"hp": 175,
+"dmg": 27,
+"spd": 9.0,
+"see": 42,
+"xp": 70,
+"herd": [
+1,
+3
+],
+"clim": [
+"froid",
+"volcan",
+"sec"
+],
+"h": 1.25,
+"rng": 2.4,
+"cd": 1.2,
+"loot": {
+"viande_crue": [
+5,
+7
+],
+"cuir": [
+2,
+5
+],
+"os": [
+2,
+5
+],
+"croc": [
+2,
+4
+]
+},
+"tier": 2,
+"leap": true,
+"cri": [
+"cri_fauve",
+0.8,
+2
+],
+"coup": "bite",
+"saigne": true,
+"embuscade": "herbe",
+"heure": "nuit",
+"regime": "carni",
+"f": true,
+"fam": [
+"taiga",
+"toundra",
+"volcan",
+"badlands"
+],
+"cat": "dino"
+},
+"scutosaure": {
+"n": "Scutosaure",
+"k": "quad",
+"hp": 260,
+"dmg": 22,
+"spd": 5.8,
+"see": 26,
+"xp": 58,
+"herd": [
+1,
+3
+],
+"clim": [
+"sec",
+"volcan"
+],
+"h": 1.35,
+"rng": 2.6,
+"cd": 1.9,
+"loot": {
+"viande_crue": [
+6,
+8
+],
+"cuir": [
+3,
+6
+],
+"os": [
+3,
+6
+],
+"ecaille": [
+2,
+4
+]
+},
+"tier": 2,
+"charge": true,
+"cri": [
+"cri_quad",
+0.8,
+2
+],
+"coup": "headbutt",
+"projette": true,
+"fam": [
+"salines",
+"badlands",
+"ossuaire"
+],
+"regime": "herbi",
+"cat": "dino"
+},
+"estemmenosuchus": {
+"n": "Estemmenosuchus",
+"k": "quad",
+"hp": 290,
+"dmg": 31,
+"spd": 7.0,
+"see": 30,
+"xp": 104,
+"herd": [
+1,
+3
+],
+"clim": [
+"froid",
+"humide"
+],
+"h": 1.6,
+"rng": 2.8,
+"cd": 1.9,
+"loot": {
+"viande_crue": [
+9,
+11
+],
+"cuir": [
+4,
+9
+],
+"os": [
+4,
+9
+],
+"croc": [
+1,
+2
+]
+},
+"tier": 3,
+"charge": true,
+"cri": [
+"cri_fauve",
+0.6,
+3
+],
+"coup": "headbutt",
+"projette": true,
+"troupeau": true,
+"regime": "herbi",
+"fam": [
+"taiga",
+"marais",
+"champignons"
+],
+"cat": "dino"
+},
+"meiolania": {
+"n": "Meiolania",
+"k": "quad",
+"hp": 330,
+"dmg": 21,
+"spd": 3.8,
+"see": 22,
+"xp": 66,
+"herd": [
+1,
+2
+],
+"clim": [
+"chaud",
+"humide",
+"cristal"
+],
+"h": 1.15,
+"rng": 2.4,
+"cd": 2.1,
+"loot": {
+"viande_crue": [
+6,
+8
+],
+"cuir": [
+3,
+6
+],
+"os": [
+3,
+6
+],
+"ecaille": [
+3,
+6
+]
+},
+"tier": 2,
+"tailhit": true,
+"swim": true,
+"cri": [
+"cri_quad",
+0.7,
+-1
+],
+"coup": "bite",
+"grippe": true,
+"rive": true,
+"regime": "herbi",
+"f": true,
+"fam": [
+"lagon",
+"jungle",
+"marais"
+],
+"cat": "dino"
+},
+"kaprosuchus": {
+"n": "Kaprosuchus",
+"k": "quad",
+"hp": 170,
+"dmg": 25,
+"spd": 10.0,
+"see": 42,
+"xp": 72,
+"herd": [
+1,
+3
+],
+"clim": [
+"chaud",
+"sec"
+],
+"h": 1.35,
+"rng": 2.6,
+"cd": 1.2,
+"loot": {
+"viande_crue": [
+5,
+7
+],
+"cuir": [
+2,
+5
+],
+"os": [
+2,
+5
+],
+"croc": [
+2,
+4
+],
+"ecaille": [
+1,
+2
+]
+},
+"tier": 2,
+"charge": true,
+"cri": [
+"cri_siffle",
+0.95,
+3
+],
+"coup": "bite",
+"saigne": true,
+"projette": true,
+"meute": true,
+"regime": "carni",
+"fam": [
+"savane",
+"oasis",
+"badlands"
+],
+"cat": "dino"
+},
+"postosuchus": {
+"n": "Postosuchus",
+"k": "quad",
+"hp": 290,
+"dmg": 32,
+"spd": 8.6,
+"see": 42,
+"xp": 112,
+"herd": [
+1,
+2
+],
+"clim": [
+"sec",
+"chaud"
+],
+"h": 1.65,
+"rng": 3.0,
+"cd": 1.4,
+"loot": {
+"viande_crue": [
+7,
+9
+],
+"cuir": [
+3,
+7
+],
+"os": [
+3,
+7
+],
+"croc": [
+1,
+3
+],
+"ecaille": [
+1,
+3
+]
+},
+"tier": 3,
+"cri": [
+"cri_siffle",
+0.85,
+3
+],
+"embuscade": "herbe",
+"grippe": true,
+"fam": [
+"desert",
+"badlands",
+"savane"
+],
+"regime": "carni",
+"cat": "dino"
+},
+"megalania": {
+"n": "Mégalania",
+"k": "quad",
+"hp": 180,
+"dmg": 22,
+"spd": 8.0,
+"see": 40,
+"xp": 66,
+"herd": [
+1,
+2
+],
+"clim": [
+"chaud",
+"sec"
+],
+"h": 1.0,
+"rng": 2.6,
+"cd": 1.3,
+"loot": {
+"viande_crue": [
+5,
+7
+],
+"cuir": [
+2,
+5
+],
+"os": [
+2,
+5
+],
+"croc": [
+1,
+2
+],
+"ecaille": [
+1,
+2
+]
+},
+"tier": 2,
+"f": true,
+"corps": "reptile",
+"cri": [
+"cri_siffle",
+0.75,
+3
+],
+"embuscade": "herbe",
+"venin": true,
+"saigne": true,
+"fam": [
+"savane",
+"desert",
+"jungle"
+],
+"regime": "carni",
+"cat": "dino"
+},
+"sarcosuchus": {
+"n": "Sarcosuchus",
+"k": "quad",
+"hp": 560,
+"dmg": 50,
+"spd": 7.6,
+"see": 38,
+"xp": 215,
+"herd": [
+1,
+2
+],
+"clim": [
+"humide",
+"chaud"
+],
+"h": 1.3,
+"rng": 3.9,
+"cd": 1.6,
+"loot": {
+"viande_crue": [
+11,
+13
+],
+"cuir": [
+5,
+11
+],
+"os": [
+5,
+11
+],
+"croc": [
+3,
+6
+],
+"ecaille": [
+3,
+6
+]
+},
+"tier": 4,
+"swim": true,
+"corps": "reptile",
+"cri": [
+"cri_siffle",
+0.62,
+5
+],
+"embuscade": "eau",
+"grippe": true,
+"coup2": "tail",
+"rive": true,
+"fam": [
+"marais",
+"oasis",
+"jungle"
+],
+"regime": "carni",
+"cat": "dino"
+},
+"deinosuchus": {
+"n": "Deinosuchus",
+"k": "quad",
+"hp": 1000,
+"dmg": 70,
+"spd": 7.4,
+"see": 40,
+"xp": 430,
+"herd": [
+1,
+1
+],
+"clim": [
+"humide",
+"tempere",
+"chaud"
+],
+"h": 1.55,
+"rng": 4.2,
+"cd": 1.8,
+"loot": {
+"viande_crue": [
+16,
+18
+],
+"cuir": [
+8,
+16
+],
+"os": [
+8,
+16
+],
+"croc": [
+4,
+8
+],
+"ecaille": [
+5,
+9
+],
+"ambre": [
+0,
+1
+]
+},
+"tier": 5,
+"swim": true,
+"corps": "reptile",
+"cri": [
+"cri_siffle",
+0.5,
+6
+],
+"embuscade": "eau",
+"grippe": true,
+"saigne": true,
+"rive": true,
+"fam": [
+"marais",
+"lagon",
+"kelp"
+],
+"regime": "carni",
+"cat": "dino"
+},
+"ichthyosaure": {
+"n": "Ichtyosaure",
+"k": "swim",
+"hp": 95,
+"dmg": 14,
+"spd": 12.5,
+"see": 34,
+"xp": 45,
+"herd": [
+2,
+4
+],
+"clim": [
+"mer"
+],
+"h": 3.4,
+"rng": 2.0,
+"cd": 1.4,
+"loot": {
+"viande_crue": [
+3,
+5
+],
+"croc": [
+0,
+2
+],
+"cuir": [
+1,
+2
+]
+},
+"tier": 1,
+"cri": [
+"cri_mer",
+1.6,
+-3
+],
+"prof": [
+4.5
+],
+"cat": "mer"
+},
+"requin_marteau": {
+"n": "Requin-marteau",
+"k": "swim",
+"hp": 170,
+"dmg": 25,
+"spd": 9.8,
+"see": 46,
+"xp": 75,
+"herd": [
+1,
+3
+],
+"clim": [
+"chaud",
+"humide",
+"mer"
+],
+"h": 3.6,
+"rng": 2.2,
+"cd": 1.5,
+"loot": {
+"viande_crue": [
+4,
+6
+],
+"croc": [
+1,
+3
+],
+"cuir": [
+1,
+2
+]
+},
+"tier": 2,
+"cri": [
+"cri_mer",
+1.4,
+-6
+],
+"saigne": true,
+"prof": [
+4
+],
+"cat": "mer"
+},
+"archelon": {
+"n": "Archelon",
+"k": "swim",
+"hp": 340,
+"dmg": 18,
+"spd": 5.0,
+"see": 16,
+"xp": 85,
+"herd": [
+1,
+1
+],
+"clim": [
+"chaud",
+"humide"
+],
+"h": 4.0,
+"rng": 2.4,
+"cd": 2.4,
+"loot": {
+"viande_crue": [
+6,
+9
+],
+"ecaille": [
+4,
+8
+]
+},
+"tier": 2,
+"regime": "herbi",
+"cri": [
+"cri_mer",
+1.25,
+-4
+],
+"prof": [
+4
+],
+"cat": "mer"
+},
+"helicoprion": {
+"n": "Hélicoprion",
+"k": "swim",
+"hp": 260,
+"dmg": 36,
+"spd": 9.4,
+"see": 40,
+"xp": 125,
+"herd": [
+1,
+2
+],
+"clim": [
+"froid",
+"tempere",
+"mer"
+],
+"h": 5.2,
+"rng": 2.8,
+"cd": 1.7,
+"loot": {
+"viande_crue": [
+5,
+8
+],
+"croc": [
+4,
+8
+],
+"cuir": [
+2,
+3
+]
+},
+"tier": 3,
+"cri": [
+"cri_mer",
+1.3,
+-4
+],
+"saigne": true,
+"prof": [
+5
+],
+"cat": "mer"
+},
+"elasmosaure": {
+"n": "Élasmosaure",
+"k": "swim",
+"hp": 520,
+"dmg": 42,
+"spd": 7.8,
+"see": 46,
+"xp": 200,
+"herd": [
+1,
+1
+],
+"clim": [
+"froid",
+"tempere"
+],
+"h": 11.5,
+"rng": 5.4,
+"cd": 1.8,
+"loot": {
+"viande_crue": [
+9,
+13
+],
+"croc": [
+2,
+4
+],
+"ecaille": [
+2,
+5
+]
+},
+"tier": 3,
+"cri": [
+"cri_mer",
+1.05,
+2
+],
+"grippe": true,
+"prof": [
+6
+],
+"cat": "mer"
+},
+"dunkleosteus": {
+"n": "Dunkleosteus",
+"k": "swim",
+"hp": 640,
+"dmg": 58,
+"spd": 6.8,
+"see": 32,
+"xp": 260,
+"herd": [
+1,
+1
+],
+"clim": [
+"tempere",
+"froid",
+"mer"
+],
+"h": 7.0,
+"rng": 3.4,
+"cd": 2.3,
+"loot": {
+"viande_crue": [
+8,
+12
+],
+"ecaille": [
+6,
+10
+],
+"os": [
+4,
+8
+]
+},
+"tier": 4,
+"cri": [
+"cri_mer",
+0.95,
+3
+],
+"grippe": true,
+"embuscade": "eau",
+"prof": [
+6
+],
+"cat": "mer"
+},
+"tylosaure": {
+"n": "Tylosaure",
+"k": "swim",
+"hp": 580,
+"dmg": 52,
+"spd": 10.6,
+"see": 50,
+"xp": 250,
+"herd": [
+1,
+2
+],
+"clim": [
+"mer"
+],
+"h": 9.8,
+"rng": 4.4,
+"cd": 1.8,
+"loot": {
+"viande_crue": [
+10,
+14
+],
+"croc": [
+3,
+6
+],
+"ecaille": [
+4,
+7
+]
+},
+"tier": 4,
+"cri": [
+"cri_mer",
+0.88,
+3
+],
+"saigne": true,
+"prof": [
+6
+],
+"cat": "mer"
+},
+"liopleurodon": {
+"n": "Liopleurodon",
+"k": "swim",
+"hp": 780,
+"dmg": 62,
+"spd": 9.2,
+"see": 48,
+"xp": 330,
+"herd": [
+1,
+1
+],
+"clim": [
+"mer"
+],
+"h": 7.5,
+"rng": 4.4,
+"cd": 2.1,
+"loot": {
+"viande_crue": [
+11,
+16
+],
+"croc": [
+4,
+7
+],
+"ecaille": [
+3,
+6
+]
+},
+"tier": 4,
+"cri": [
+"cri_mer",
+0.82,
+4
+],
+"grippe": true,
+"embuscade": "eau",
+"prof": [
+8
+],
+"cat": "mer"
+},
+"kronosaure": {
+"n": "Kronosaure",
+"k": "swim",
+"hp": 1020,
+"dmg": 72,
+"spd": 9.4,
+"see": 52,
+"xp": 430,
+"herd": [
+1,
+1
+],
+"clim": [
+"tempere",
+"chaud"
+],
+"h": 9.5,
+"rng": 4.8,
+"cd": 2.2,
+"loot": {
+"viande_crue": [
+12,
+18
+],
+"croc": [
+5,
+9
+],
+"ecaille": [
+5,
+9
+],
+"ambre": [
+0,
+1
+]
+},
+"tier": 5,
+"cri": [
+"cri_mer",
+0.78,
+4
+],
+"grippe": true,
+"saigne": true,
+"prof": [
+8
+],
+"cat": "mer"
+},
+"basilosaure": {
+"n": "Basilosaure",
+"k": "swim",
+"hp": 1150,
+"dmg": 68,
+"spd": 9.6,
+"see": 58,
+"xp": 450,
+"herd": [
+1,
+1
+],
+"clim": [
+"chaud",
+"humide",
+"mer"
+],
+"h": 14,
+"rng": 5.2,
+"cd": 2.3,
+"loot": {
+"viande_crue": [
+16,
+24
+],
+"croc": [
+3,
+6
+],
+"cuir": [
+6,
+10
+],
+"ambre": [
+0,
+1
+]
+},
+"tier": 5,
+"cri": [
+"cri_mer",
+0.7,
+5
+],
+"grippe": true,
+"prof": [
+9
+],
+"cat": "mer"
+},
+"megalodon": {
+"n": "Mégalodon",
+"k": "swim",
+"hp": 1450,
+"dmg": 90,
+"spd": 11.0,
+"see": 64,
+"xp": 620,
+"herd": [
+1,
+1
+],
+"clim": [
+"mer"
+],
+"h": 11.7,
+"rng": 5.4,
+"cd": 2.4,
+"loot": {
+"viande_crue": [
+16,
+24
+],
+"croc": [
+8,
+14
+],
+"cuir": [
+4,
+7
+],
+"ambre": [
+1,
+2
+]
+},
+"tier": 5,
+"cri": [
+"cri_mer",
+0.65,
+4
+],
+"saigne": true,
+"grippe": true,
+"prof": [
+9
+],
+"cat": "mer"
+},
+"dimorphodon": {
+"n": "Dimorphodon",
+"k": "fly",
+"hp": 26,
+"dmg": 7,
+"spd": 11,
+"see": 40,
+"xp": 20,
+"herd": [
+2,
+5
+],
+"clim": [
+"tempere",
+"humide"
+],
+"h": 1.6,
+"rng": 1.5,
+"cd": 1.7,
+"loot": {
+"viande_crue": [
+1,
+1
+],
+"cuir": [
+0,
+1
+],
+"os": [
+0,
+1
+]
+},
+"tier": 0,
+"cri": [
+"cri_vol",
+1.45,
+-1
+],
+"ras": true,
+"saigne": true,
+"fam": [
+"lande",
+"lagon",
+"foret"
+],
+"cat": "vol"
+},
+"rhamphorhynchus": {
+"n": "Rhamphorhynchus",
+"k": "fly",
+"hp": 30,
+"dmg": 8,
+"spd": 13,
+"see": 42,
+"xp": 24,
+"herd": [
+2,
+5
+],
+"clim": [
+"chaud",
+"humide",
+"mer"
+],
+"h": 1.9,
+"rng": 1.6,
+"cd": 1.8,
+"loot": {
+"viande_crue": [
+1,
+2
+],
+"croc": [
+0,
+1
+],
+"cuir": [
+0,
+1
+]
+},
+"tier": 1,
+"cri": [
+"cri_vol",
+1.6,
+-2
+],
+"ras": true,
+"fam": [
+"lagon",
+"kelp",
+"marais"
+],
+"cat": "vol"
+},
+"nyctosaure": {
+"n": "Nyctosaure",
+"k": "fly",
+"hp": 60,
+"dmg": 12,
+"spd": 14,
+"see": 52,
+"xp": 42,
+"herd": [
+1,
+3
+],
+"clim": [
+"mer",
+"froid",
+"sec"
+],
+"h": 2.8,
+"rng": 1.9,
+"cd": 2.2,
+"loot": {
+"viande_crue": [
+1,
+2
+],
+"cuir": [
+1,
+2
+],
+"os": [
+1,
+2
+]
+},
+"tier": 1,
+"cri": [
+"cri_vol",
+1.2,
+1
+],
+"heure": "nuit",
+"fam": [
+"large",
+"mer_froide",
+"lande"
+],
+"cat": "vol"
+},
+"tapejara": {
+"n": "Tapejara",
+"k": "fly",
+"hp": 95,
+"dmg": 17,
+"spd": 12,
+"see": 50,
+"xp": 60,
+"herd": [
+1,
+3
+],
+"clim": [
+"chaud",
+"humide"
+],
+"h": 3.6,
+"rng": 2.1,
+"cd": 2.3,
+"loot": {
+"viande_crue": [
+2,
+3
+],
+"cuir": [
+1,
+2
+],
+"plume": [
+1,
+3
+]
+},
+"tier": 2,
+"cri": [
+"cri_vol",
+1.3,
+0
+],
+"venin": true,
+"fam": [
+"jungle",
+"lagon",
+"cerisiers"
+],
+"cat": "vol"
+},
+"dsungariptere": {
+"n": "Dsungariptère",
+"k": "fly",
+"hp": 110,
+"dmg": 20,
+"spd": 11.5,
+"see": 52,
+"xp": 68,
+"herd": [
+1,
+2
+],
+"clim": [
+"sec",
+"froid"
+],
+"h": 3.3,
+"rng": 2.1,
+"cd": 2.4,
+"loot": {
+"viande_crue": [
+2,
+3
+],
+"cuir": [
+1,
+2
+],
+"os": [
+1,
+3
+]
+},
+"tier": 2,
+"cri": [
+"cri_vol",
+1.0,
+2
+],
+"saigne": true,
+"fam": [
+"salines",
+"desert",
+"badlands"
+],
+"cat": "vol"
+},
+"hatzegopteryx": {
+"n": "Hatzegopteryx",
+"k": "fly",
+"hp": 560,
+"dmg": 56,
+"spd": 12.5,
+"see": 76,
+"xp": 300,
+"herd": [
+1,
+1
+],
+"clim": [
+"volcan",
+"froid",
+"sec",
+"tempere"
+],
+"h": 11,
+"rng": 4.6,
+"cd": 3.0,
+"loot": {
+"viande_crue": [
+8,
+12
+],
+"cuir": [
+4,
+7
+],
+"os": [
+4,
+7
+],
+"plume": [
+4,
+8
+],
+"ambre": [
+0,
+1
+]
+},
+"tier": 5,
+"roar": true,
+"cri": [
+"cri_vol",
+0.58,
+6
+],
+"projette": true,
+"effroi": true,
+"alt": [
+2,
+400
+],
+"fam": [
+"ossuaire",
+"volcan",
+"taiga",
+"glacier"
+],
+"cat": "vol"
+},
+"heron": {
+"n": "Héron cendré",
+"k": "bird",
+"hp": 8,
+"dmg": 0,
+"spd": 6.5,
+"see": 18,
+"xp": 4,
+"herd": [
+1,
+2
+],
+"clim": [
+"humide",
+"tempere"
+],
+"h": 1.7,
+"rng": 0,
+"cd": 1,
+"loot": {
+"plume": [
+2,
+4
+],
+"viande_crue": [
+0,
+1
+]
+},
+"tier": 0,
+"fam": [
+"marais",
+"bambou",
+"lagon",
+"foret"
+],
+"echasse": true,
+"cri": [
+"oiseau_3",
+0.8,
+-4
+],
+"cat": "oiseau"
+},
+"pelican": {
+"n": "Pélican",
+"k": "bird",
+"hp": 12,
+"dmg": 0,
+"spd": 6.5,
+"see": 14,
+"xp": 4,
+"herd": [
+2,
+5
+],
+"clim": [
+"mer",
+"chaud",
+"humide"
+],
+"h": 2.6,
+"rng": 0,
+"cd": 1,
+"loot": {
+"plume": [
+2,
+4
+],
+"viande_crue": [
+0,
+2
+]
+},
+"tier": 0,
+"cri": [
+"oiseau_3",
+0.62,
+-3
+],
+"mer": true,
+"cat": "oiseau"
+},
+"martin_pecheur": {
+"n": "Martin-pêcheur",
+"k": "bird",
+"hp": 5,
+"dmg": 0,
+"spd": 8.5,
+"see": 14,
+"xp": 4,
+"herd": [
+1,
+2
+],
+"clim": [
+"humide",
+"tempere"
+],
+"h": 0.6,
+"rng": 0,
+"cd": 1,
+"loot": {
+"plume": [
+1,
+3
+],
+"viande_crue": [
+0,
+1
+]
+},
+"tier": 0,
+"fam": [
+"marais",
+"foret",
+"cerisiers"
+],
+"cri": [
+"oiseau_2",
+1.4,
+-4
+],
+"cat": "oiseau"
+},
+"macareux": {
+"n": "Macareux",
+"k": "bird",
+"hp": 6,
+"dmg": 0,
+"spd": 7.5,
+"see": 12,
+"xp": 4,
+"herd": [
+3,
+8
+],
+"clim": [
+"froid",
+"mer"
+],
+"h": 0.7,
+"rng": 0,
+"cd": 1,
+"loot": {
+"plume": [
+1,
+3
+],
+"viande_crue": [
+0,
+1
+]
+},
+"tier": 0,
+"cri": [
+"oiseau_3",
+0.9,
+-5
+],
+"mer": true,
+"cat": "oiseau"
+},
+"vautour": {
+"n": "Vautour",
+"k": "bird",
+"hp": 14,
+"dmg": 0,
+"spd": 6.5,
+"see": 20,
+"xp": 5,
+"herd": [
+2,
+4
+],
+"clim": [
+"sec",
+"volcan",
+"chaud"
+],
+"h": 2.7,
+"rng": 0,
+"cd": 1,
+"loot": {
+"plume": [
+2,
+5
+],
+"viande_crue": [
+0,
+1
+]
+},
+"tier": 0,
+"cri": [
+"oiseau_1",
+0.7,
+-3
+],
+"plane": true,
+"fam": [
+"desert",
+"ossuaire",
+"badlands",
+"savane"
+],
+"cat": "oiseau"
+},
+"cardinal": {
+"n": "Cardinal rouge",
+"k": "bird",
+"hp": 5,
+"dmg": 0,
+"spd": 7.5,
+"see": 13,
+"xp": 3,
+"herd": [
+2,
+4
+],
+"clim": [
+"tempere",
+"froid"
+],
+"h": 0.5,
+"rng": 0,
+"cd": 1,
+"loot": {
+"plume": [
+1,
+3
+],
+"viande_crue": [
+0,
+1
+]
+},
+"tier": 0,
+"cri": [
+"oiseau_2",
+1.25,
+-5
+],
+"cat": "oiseau"
+},
+"canard": {
+"n": "Canard colvert",
+"k": "bird",
+"hp": 9,
+"dmg": 0,
+"spd": 7,
+"see": 14,
+"xp": 4,
+"herd": [
+3,
+7
+],
+"clim": [
+"tempere",
+"humide",
+"froid"
+],
+"h": 1.0,
+"rng": 0,
+"cd": 1,
+"loot": {
+"plume": [
+1,
+3
+],
+"viande_crue": [
+0,
+2
+]
+},
+"tier": 0,
+"cri": [
+"dodo",
+1.5,
+-6
+],
+"mer": true,
+"cat": "oiseau"
+},
+"hirondelle": {
+"n": "Hirondelle",
+"k": "bird",
+"hp": 4,
+"dmg": 0,
+"spd": 10.5,
+"see": 14,
+"xp": 3,
+"herd": [
+4,
+8
+],
+"clim": [
+"tempere",
+"chaud",
+"sec"
+],
+"h": 0.5,
+"rng": 0,
+"cd": 1,
+"loot": {
+"plume": [
+1,
+3
+],
+"viande_crue": [
+0,
+0
+]
+},
+"tier": 0,
+"cri": [
+"oiseau_2",
+1.6,
+-7
+],
+"f": true,
+"cat": "oiseau"
+},
+"confuciusornis": {
+"n": "Confuciusornis",
+"k": "bird",
+"hp": 7,
+"dmg": 0,
+"spd": 7,
+"see": 14,
+"xp": 5,
+"herd": [
+2,
+6
+],
+"clim": [
+"tempere",
+"humide",
+"volcan"
+],
+"h": 1.0,
+"rng": 0,
+"cd": 1,
+"loot": {
+"plume": [
+2,
+5
+],
+"viande_crue": [
+0,
+1
+]
+},
+"tier": 0,
+"fam": [
+"cerisiers",
+"bambou",
+"automne",
+"volcan"
+],
+"cri": [
+"cri_petit",
+1.5,
+-8
+],
+"cat": "oiseau"
+},
+"paon": {
+"n": "Paon",
+"k": "bird",
+"hp": 12,
+"dmg": 0,
+"spd": 5.5,
+"see": 15,
+"xp": 5,
+"herd": [
+1,
+3
+],
+"clim": [
+"humide",
+"chaud"
+],
+"h": 1.8,
+"rng": 0,
+"cd": 1,
+"loot": {
+"plume": [
+4,
+9
+],
+"viande_crue": [
+0,
+1
+]
+},
+"tier": 0,
+"fam": [
+"jungle",
+"cerisiers",
+"bambou",
+"oasis"
+],
+"cri": [
+"oiseau_1",
+0.75,
+-1
+],
+"cat": "oiseau"
+},
+"morpho": {
+"n": "Morpho bleu",
+"k": "bird",
+"hp": 2,
+"dmg": 0,
+"spd": 3.2,
+"see": 7,
+"xp": 3,
+"herd": [
+2,
+5
+],
+"clim": [
+"humide",
+"chaud"
+],
+"h": 0.5,
+"rng": 0,
+"cd": 1,
+"loot": {
+"fibre": [
+0,
+1
+]
+},
+"tier": 0,
+"fam": [
+"jungle",
+"bambou",
+"champignons"
+],
+"heure": "jour",
+"cri": [],
+"ras": true,
+"corps": "papillon",
+"cat": "oiseau"
+},
+"monarque": {
+"n": "Monarque",
+"k": "bird",
+"hp": 2,
+"dmg": 0,
+"spd": 3.2,
+"see": 7,
+"xp": 3,
+"herd": [
+4,
+9
+],
+"clim": [
+"tempere",
+"sec"
+],
+"h": 0.4,
+"rng": 0,
+"cd": 1,
+"loot": {
+"fibre": [
+0,
+1
+]
+},
+"tier": 0,
+"fam": [
+"prairie",
+"automne",
+"foret"
+],
+"heure": "jour",
+"cri": [],
+"ras": true,
+"corps": "papillon",
+"cat": "oiseau"
+},
+"machaon": {
+"n": "Machaon",
+"k": "bird",
+"hp": 2,
+"dmg": 0,
+"spd": 3.4,
+"see": 7,
+"xp": 3,
+"herd": [
+2,
+5
+],
+"clim": [
+"tempere",
+"froid"
+],
+"h": 0.45,
+"rng": 0,
+"cd": 1,
+"loot": {
+"fibre": [
+0,
+1
+]
+},
+"tier": 0,
+"fam": [
+"prairie",
+"cerisiers",
+"lande",
+"toundra"
+],
+"heure": "jour",
+"cri": [],
+"ras": true,
+"corps": "papillon",
+"cat": "oiseau"
+},
+"meganeura": {
+"n": "Meganeura",
+"k": "fly",
+"hp": 16,
+"dmg": 5,
+"spd": 9.5,
+"see": 24,
+"xp": 12,
+"herd": [
+1,
+4
+],
+"clim": [
+"humide",
+"chaud"
+],
+"h": 1.1,
+"rng": 1.2,
+"cd": 1.4,
+"loot": {
+"ecaille": [
+0,
+1
+],
+"fibre": [
+0,
+1
+]
+},
+"tier": 0,
+"corps": "libellule",
+"f": true,
+"cri": [
+"cri_insecte",
+0.8,
+-2
+],
+"ras": true,
+"venin": true,
+"fam": [
+"marais",
+"jungle",
+"champignons"
+],
+"cat": "vol"
+},
+"carpe": {
+"n": "Carpe koï",
+"k": "fish",
+"hp": 5,
+"dmg": 0,
+"spd": 2.8,
+"see": 7,
+"xp": 4,
+"herd": [
+3,
+7
+],
+"clim": [
+"humide",
+"tempere"
+],
+"h": 0.5,
+"rng": 1,
+"cd": 1,
+"loot": {
+"poisson_cru": [
+1,
+1
+]
+},
+"tier": 0,
+"f": true,
+"cat": "poisson",
+"cri": []
+},
+"brochet": {
+"n": "Brochet",
+"k": "fish",
+"hp": 10,
+"dmg": 4,
+"spd": 4.2,
+"see": 7,
+"xp": 6,
+"herd": [
+1,
+2
+],
+"clim": [
+"tempere",
+"froid"
+],
+"h": 0.5,
+"rng": 1,
+"cd": 1,
+"loot": {
+"poisson_cru": [
+2,
+2
+]
+},
+"tier": 0,
+"cat": "poisson",
+"cri": []
+},
+"poisson_globe": {
+"n": "Poisson-globe",
+"k": "fish",
+"hp": 8,
+"dmg": 0,
+"spd": 2.0,
+"see": 7,
+"xp": 4,
+"herd": [
+1,
+3
+],
+"clim": [
+"chaud"
+],
+"h": 0.5,
+"rng": 1,
+"cd": 1,
+"loot": {
+"poisson_cru": [
+1,
+1
+]
+},
+"tier": 0,
+"cat": "poisson",
+"cri": []
+},
+"poisson_lion": {
+"n": "Poisson-lion",
+"k": "fish",
+"hp": 8,
+"dmg": 0,
+"spd": 2.0,
+"see": 7,
+"xp": 4,
+"herd": [
+1,
+3
+],
+"clim": [
+"chaud"
+],
+"h": 0.5,
+"rng": 1,
+"cd": 1,
+"loot": {
+"poisson_cru": [
+1,
+1
+]
+},
+"tier": 0,
+"venin": true,
+"cat": "poisson",
+"cri": []
+},
+"coelacanthe": {
+"n": "Cœlacanthe",
+"k": "fish",
+"hp": 24,
+"dmg": 0,
+"spd": 2.6,
+"see": 7,
+"xp": 4,
+"herd": [
+1,
+2
+],
+"clim": [
+"tout"
+],
+"h": 0.5,
+"rng": 1,
+"cd": 1,
+"loot": {
+"poisson_cru": [
+3,
+3
+],
+"ecaille": [
+1,
+2
+]
+},
+"tier": 0,
+"prof": [
+7
+],
+"cat": "poisson",
+"deep": true,
+"cri": []
+},
+"poisson_lune": {
+"n": "Poisson-lune",
+"k": "fish",
+"hp": 40,
+"dmg": 0,
+"spd": 1.6,
+"see": 7,
+"xp": 4,
+"herd": [
+1,
+1
+],
+"clim": [
+"tempere",
+"chaud"
+],
+"h": 0.5,
+"rng": 1,
+"cd": 1,
+"loot": {
+"poisson_cru": [
+4,
+4
+]
+},
+"tier": 0,
+"prof": [
+4
+],
+"cat": "poisson",
+"cri": []
+},
+"murene": {
+"n": "Murène",
+"k": "fish",
+"hp": 26,
+"dmg": 9,
+"spd": 3.4,
+"see": 7,
+"xp": 8,
+"herd": [
+1,
+1
+],
+"clim": [
+"chaud"
+],
+"h": 0.5,
+"rng": 1,
+"cd": 1,
+"loot": {
+"poisson_cru": [
+2,
+2
+],
+"croc": [
+0,
+1
+]
+},
+"tier": 0,
+"corps": "anguille",
+"cri": [
+"cri_siffle",
+1.5,
+-10
+],
+"embuscade": "eau",
+"saigne": true,
+"f": true,
+"cat": "poisson"
+},
+"anguille": {
+"n": "Anguille",
+"k": "fish",
+"hp": 14,
+"dmg": 5,
+"spd": 3.2,
+"see": 7,
+"xp": 6,
+"herd": [
+1,
+3
+],
+"clim": [
+"tempere",
+"humide"
+],
+"h": 0.5,
+"rng": 1,
+"cd": 1,
+"loot": {
+"poisson_cru": [
+1,
+1
+]
+},
+"tier": 0,
+"corps": "anguille",
+"decharge": true,
+"cri": [
+"cri_mer",
+1.9,
+-12
+],
+"heure": "nuit",
+"f": true,
+"cat": "poisson"
+},
+"regalec": {
+"n": "Régalec",
+"k": "fish",
+"hp": 45,
+"dmg": 0,
+"spd": 2.4,
+"see": 7,
+"xp": 4,
+"herd": [
+1,
+1
+],
+"clim": [
+"tout"
+],
+"h": 0.5,
+"rng": 1,
+"cd": 1,
+"loot": {
+"poisson_cru": [
+5,
+5
+]
+},
+"tier": 0,
+"corps": "anguille",
+"prof": [
+8
+],
+"cat": "poisson",
+"deep": true,
+"cri": []
+},
+"raie_manta": {
+"n": "Raie manta",
+"k": "fish",
+"hp": 60,
+"dmg": 0,
+"spd": 3.4,
+"see": 7,
+"xp": 4,
+"herd": [
+1,
+3
+],
+"clim": [
+"chaud",
+"mer"
+],
+"h": 0.5,
+"rng": 1,
+"cd": 1,
+"loot": {
+"poisson_cru": [
+4,
+4
+],
+"cuir": [
+2,
+3
+]
+},
+"tier": 0,
+"corps": "raie",
+"f": true,
+"cri": [
+"cri_mer",
+1.7,
+-10
+],
+"cat": "poisson"
+},
+"raie_pastenague": {
+"n": "Raie pastenague",
+"k": "fish",
+"hp": 20,
+"dmg": 0,
+"spd": 2.8,
+"see": 7,
+"xp": 4,
+"herd": [
+1,
+3
+],
+"clim": [
+"chaud",
+"humide"
+],
+"h": 0.5,
+"rng": 1,
+"cd": 1,
+"loot": {
+"poisson_cru": [
+2,
+2
+],
+"cuir": [
+0,
+1
+],
+"griffe": [
+0,
+1
+]
+},
+"tier": 0,
+"corps": "raie",
+"f": true,
+"venin": true,
+"cri": [
+"cri_mer",
+2.0,
+-14
+],
+"cat": "poisson"
+},
+"meduse": {
+"n": "Méduse rose",
+"k": "fish",
+"hp": 4,
+"dmg": 3,
+"spd": 1.0,
+"see": 7,
+"xp": 4,
+"herd": [
+4,
+10
+],
+"clim": [
+"chaud",
+"tempere",
+"mer"
+],
+"h": 0.5,
+"rng": 1,
+"cd": 1,
+"loot": {
+"fibre": [
+0,
+1
+]
+},
+"tier": 0,
+"derive": true,
+"venin": true,
+"f": true,
+"corps": "meduse",
+"cat": "poisson",
+"cri": []
+},
+"meduse_lune": {
+"n": "Méduse luminescente",
+"k": "fish",
+"hp": 4,
+"dmg": 0,
+"spd": 1.0,
+"see": 7,
+"xp": 4,
+"herd": [
+4,
+10
+],
+"clim": [
+"tout"
+],
+"h": 0.5,
+"rng": 1,
+"cd": 1,
+"loot": {
+"fibre": [
+0,
+1
+],
+"cristal": [
+0,
+1
+]
+},
+"tier": 0,
+"derive": true,
+"f": true,
+"heure": "nuit",
+"corps": "meduse",
+"cat": "poisson",
+"deep": true,
+"prof": [
+9
+],
+"cri": []
+},
+"cyanee": {
+"n": "Cyanée à crinière",
+"k": "fish",
+"hp": 18,
+"dmg": 9,
+"spd": 1.0,
+"see": 7,
+"xp": 4,
+"herd": [
+1,
+2
+],
+"clim": [
+"froid",
+"mer"
+],
+"h": 0.5,
+"rng": 1,
+"cd": 1,
+"loot": {
+"fibre": [
+1,
+3
+]
+},
+"tier": 0,
+"derive": true,
+"venin": true,
+"decharge": true,
+"f": true,
+"prof": [
+4
+],
+"corps": "meduse",
+"cat": "poisson",
+"cri": []
+},
+"hippocampe": {
+"n": "Hippocampe",
+"k": "fish",
+"hp": 3,
+"dmg": 0,
+"spd": 1.2,
+"see": 7,
+"xp": 4,
+"herd": [
+2,
+4
+],
+"clim": [
+"chaud"
+],
+"h": 0.5,
+"rng": 1,
+"cd": 1,
+"loot": {
+"poisson_cru": [
+1,
+1
+]
+},
+"tier": 0,
+"corps": "dresse",
+"cat": "poisson",
+"cri": []
+},
+"calmar": {
+"n": "Calmar",
+"k": "fish",
+"hp": 12,
+"dmg": 0,
+"spd": 5.0,
+"see": 7,
+"xp": 4,
+"herd": [
+2,
+5
+],
+"clim": [
+"tout"
+],
+"h": 0.5,
+"rng": 1,
+"cd": 1,
+"loot": {
+"poisson_cru": [
+2,
+2
+]
+},
+"tier": 0,
+"corps": "recule",
+"cri": [
+"cri_mer",
+1.8,
+-12
+],
+"prof": [
+6
+],
+"cat": "poisson"
+},
+"ammonite": {
+"n": "Ammonite",
+"k": "fish",
+"hp": 16,
+"dmg": 0,
+"spd": 1.8,
+"see": 7,
+"xp": 4,
+"herd": [
+2,
+5
+],
+"clim": [
+"mer",
+"chaud",
+"tempere"
+],
+"h": 0.5,
+"rng": 1,
+"cd": 1,
+"loot": {
+"poisson_cru": [
+1,
+1
+],
+"ecaille": [
+1,
+2
+],
+"cristal": [
+0,
+1
+]
+},
+"tier": 0,
+"f": true,
+"corps": "recule",
+"cat": "poisson",
+"cri": []
+},
+"anomalocaris": {
+"n": "Anomalocaris",
+"k": "fish",
+"hp": 34,
+"dmg": 8,
+"spd": 3.8,
+"see": 7,
+"xp": 8,
+"herd": [
+1,
+2
+],
+"clim": [
+"mer",
+"froid"
+],
+"h": 0.5,
+"rng": 1,
+"cd": 1,
+"loot": {
+"poisson_cru": [
+2,
+2
+],
+"ecaille": [
+1,
+3
+]
+},
+"tier": 0,
+"cri": [
+"cri_insecte",
+0.7,
+-4
+],
+"grippe": true,
+"prof": [
+3
+],
+"cat": "poisson"
+},
+"lezard": {
+"n": "Lézard ocellé",
+"k": "quad",
+"hp": 10,
+"dmg": 0,
+"spd": 6.5,
+"see": 10,
+"xp": 4,
+"herd": [
+1,
+3
+],
+"clim": [
+"sec",
+"chaud",
+"tempere"
+],
+"h": 0.27,
+"rng": 0,
+"cd": 1,
+"loot": {
+"viande_crue": [
+0,
+1
+],
+"ecaille": [
+0,
+1
+]
+},
+"tier": 0,
+"passive": true,
+"cri": [
+"cri_siffle",
+1.9,
+-13
+],
+"corps": "reptile",
+"cat": "mini"
+},
+"cameleon": {
+"n": "Caméléon",
+"k": "quad",
+"hp": 10,
+"dmg": 0,
+"spd": 1.6,
+"see": 8,
+"xp": 5,
+"herd": [
+1,
+1
+],
+"clim": [
+"humide",
+"chaud"
+],
+"h": 0.39,
+"rng": 0,
+"cd": 1,
+"loot": {
+"viande_crue": [
+0,
+1
+],
+"ecaille": [
+0,
+1
+]
+},
+"tier": 0,
+"passive": true,
+"fam": [
+"jungle",
+"bambou",
+"champignons"
+],
+"cri": [
+"cri_siffle",
+1.7,
+-14
+],
+"cat": "mini"
+},
+"salamandre": {
+"n": "Salamandre tachetée",
+"k": "quad",
+"hp": 10,
+"dmg": 0,
+"spd": 2.4,
+"see": 8,
+"xp": 5,
+"herd": [
+1,
+3
+],
+"clim": [
+"tempere",
+"humide",
+"volcan"
+],
+"h": 0.16,
+"rng": 0,
+"cd": 1,
+"loot": {
+"viande_crue": [
+0,
+1
+]
+},
+"tier": 0,
+"passive": true,
+"swim": true,
+"cri": [
+"cri_siffle",
+2.0,
+-15
+],
+"corps": "reptile",
+"f": true,
+"cat": "mini"
+},
+"axolotl": {
+"n": "Axolotl",
+"k": "quad",
+"hp": 12,
+"dmg": 0,
+"spd": 2.6,
+"see": 8,
+"xp": 6,
+"herd": [
+1,
+3
+],
+"clim": [
+"humide"
+],
+"h": 0.23,
+"rng": 0,
+"cd": 1,
+"loot": {
+"viande_crue": [
+0,
+1
+]
+},
+"tier": 0,
+"passive": true,
+"swim": true,
+"rive": true,
+"fam": [
+"marais",
+"bambou",
+"champignons"
+],
+"cri": [
+"cri_petit",
+1.8,
+-12
+],
+"corps": "reptile",
+"cat": "mini"
+},
+"grenouille": {
+"n": "Grenouille géante",
+"k": "quad",
+"hp": 12,
+"dmg": 0,
+"spd": 5.0,
+"see": 9,
+"xp": 4,
+"herd": [
+1,
+4
+],
+"clim": [
+"humide",
+"tempere",
+"chaud"
+],
+"h": 0.25,
+"rng": 0,
+"cd": 1,
+"loot": {
+"viande_crue": [
+1,
+1
+]
+},
+"tier": 0,
+"passive": true,
+"swim": true,
+"cri": [
+"cri_siffle",
+1.35,
+-9
+],
+"f": true,
+"rive": true,
+"cat": "mini"
+},
+"tortue": {
+"n": "Tortue géante",
+"k": "quad",
+"hp": 120,
+"dmg": 0,
+"spd": 1.5,
+"see": 10,
+"xp": 14,
+"herd": [
+1,
+2
+],
+"clim": [
+"sec",
+"chaud",
+"humide"
+],
+"h": 0.62,
+"rng": 0,
+"cd": 1,
+"loot": {
+"viande_crue": [
+3,
+5
+],
+"ecaille": [
+3,
+6
+]
+},
+"tier": 0,
+"passive": true,
+"cri": [
+"cri_siffle",
+0.9,
+-11
+],
+"f": true,
+"cat": "mini"
+},
+"scarabee": {
+"n": "Scarabée-rhinocéros géant",
+"k": "quad",
+"hp": 28,
+"dmg": 0,
+"spd": 2.6,
+"see": 8,
+"xp": 8,
+"herd": [
+1,
+2
+],
+"clim": [
+"chaud",
+"humide",
+"tempere"
+],
+"h": 0.41,
+"rng": 0,
+"cd": 1,
+"loot": {
+"ecaille": [
+1,
+2
+]
+},
+"tier": 0,
+"passive": true,
+"cri": [
+"cri_insecte",
+1.3,
+-9
+],
+"corps": "insecte",
+"cat": "mini"
+},
+"crabe": {
+"n": "Crabe rouge",
+"k": "quad",
+"hp": 22,
+"dmg": 5,
+"spd": 4.2,
+"see": 12,
+"xp": 7,
+"herd": [
+2,
+5
+],
+"clim": [
+"chaud",
+"mer",
+"humide"
+],
+"h": 0.3,
+"rng": 1.1,
+"cd": 1.2,
+"loot": {
+"poisson_cru": [
+1,
+2
+],
+"ecaille": [
+0,
+1
+]
+},
+"tier": 0,
+"coup": "claw",
+"rive": true,
+"cat": "dino",
+"fam": [
+"lagon",
+"oasis",
+"marais"
+],
+"cri": [
+"cri_insecte",
+1.55,
+-8
+],
+"corps": "crabe"
+},
+"serpent_corail": {
+"n": "Serpent corail",
+"k": "quad",
+"hp": 14,
+"dmg": 6,
+"spd": 5.0,
+"see": 14,
+"xp": 9,
+"herd": [
+1,
+1
+],
+"clim": [
+"sec",
+"chaud",
+"humide"
+],
+"h": 0.11,
+"rng": 1.2,
+"cd": 1.6,
+"loot": {
+"viande_crue": [
+0,
+1
+],
+"croc": [
+0,
+1
+],
+"ecaille": [
+0,
+1
+]
+},
+"tier": 0,
+"venin": true,
+"cri": [
+"cri_siffle",
+1.7,
+-5
+],
+"embuscade": "herbe",
+"corps": "serpent",
+"cat": "dino",
+"regime": "carni"
+},
+"cobra": {
+"n": "Cobra royal",
+"k": "quad",
+"hp": 38,
+"dmg": 11,
+"spd": 5.8,
+"see": 20,
+"xp": 22,
+"herd": [
+1,
+1
+],
+"clim": [
+"chaud",
+"humide",
+"sec"
+],
+"h": 0.57,
+"rng": 1.7,
+"cd": 1.7,
+"loot": {
+"viande_crue": [
+1,
+1
+],
+"croc": [
+1,
+2
+],
+"ecaille": [
+0,
+2
+]
+},
+"tier": 1,
+"venin": true,
+"spit": true,
+"cri": [
+"cri_siffle",
+1.15,
+0
+],
+"embuscade": "herbe",
+"corps": "serpent",
+"regime": "carni",
+"cat": "dino"
+},
+"araignee": {
+"n": "Araignée géante",
+"k": "quad",
+"hp": 58,
+"dmg": 12,
+"spd": 7.8,
+"see": 26,
+"xp": 30,
+"herd": [
+1,
+3
+],
+"clim": [
+"humide",
+"tempere",
+"volcan"
+],
+"h": 0.45,
+"rng": 1.7,
+"cd": 1.2,
+"loot": {
+"ecaille": [
+1,
+2
+],
+"fibre": [
+3,
+7
+],
+"croc": [
+0,
+1
+]
+},
+"tier": 1,
+"leap": true,
+"venin": true,
+"heure": "nuit",
+"fam": [
+"champignons",
+"jungle",
+"foret",
+"ossuaire"
+],
+"cri": [
+"cri_insecte",
+0.95,
+-1
+],
+"perche": true,
+"corps": "insecte",
+"regime": "carni",
+"f": true,
+"cat": "dino"
+},
+"scorpion": {
+"n": "Scorpion géant",
+"k": "quad",
+"hp": 120,
+"dmg": 19,
+"spd": 6.6,
+"see": 26,
+"xp": 55,
+"herd": [
+1,
+2
+],
+"clim": [
+"sec",
+"volcan"
+],
+"h": 0.89,
+"rng": 2.4,
+"cd": 1.6,
+"loot": {
+"ecaille": [
+2,
+4
+],
+"griffe": [
+1,
+2
+]
+},
+"tier": 2,
+"tailhit": true,
+"venin": true,
+"coup": "claw",
+"cri": [
+"cri_insecte",
+0.68,
+1
+],
+"grippe": true,
+"corps": "scorpion",
+"fam": [
+"desert",
+"badlands",
+"salines",
+"volcan"
+],
+"regime": "carni",
+"cat": "dino"
+},
+"arthropleura": {
+"n": "Arthropleura",
+"k": "quad",
+"hp": 170,
+"dmg": 18,
+"spd": 5.2,
+"see": 20,
+"xp": 60,
+"herd": [
+1,
+2
+],
+"clim": [
+"humide",
+"tempere",
+"chaud"
+],
+"h": 0.36,
+"rng": 2.2,
+"cd": 1.5,
+"loot": {
+"ecaille": [
+4,
+7
+]
+},
+"tier": 2,
+"fam": [
+"champignons",
+"marais",
+"sequoias",
+"jungle"
+],
+"cri": [
+"cri_insecte",
+0.8,
+0
+],
+"embuscade": "herbe",
+"grippe": true,
+"corps": "mille",
+"cat": "dino"
+},
+"titanoboa": {
+"n": "Titanoboa",
+"k": "quad",
+"hp": 360,
+"dmg": 34,
+"spd": 6.2,
+"see": 30,
+"xp": 140,
+"herd": [
+1,
+1
+],
+"clim": [
+"humide",
+"chaud"
+],
+"h": 0.56,
+"rng": 3.2,
+"cd": 2.0,
+"loot": {
+"viande_crue": [
+8,
+12
+],
+"cuir": [
+3,
+6
+],
+"ecaille": [
+2,
+5
+],
+"croc": [
+1,
+2
+]
+},
+"tier": 3,
+"swim": true,
+"grippe": true,
+"fam": [
+"jungle",
+"marais"
+],
+"cri": [
+"cri_siffle",
+0.62,
+4
+],
+"embuscade": "eau",
+"corps": "serpent",
+"regime": "carni",
+"cat": "dino"
+},
+"loup": {
+"n": "Loup géant",
+"k": "quad",
+"hp": 70,
+"dmg": 13,
+"spd": 9.6,
+"see": 44,
+"xp": 34,
+"herd": [
+3,
+5
+],
+"clim": [
+"froid",
+"tempere"
+],
+"h": 1.34,
+"rng": 1.9,
+"cd": 1.1,
+"loot": {
+"viande_crue": [
+2,
+4
+],
+"cuir": [
+1,
+2
+],
+"os": [
+1,
+2
+],
+"croc": [
+0,
+2
+]
+},
+"tier": 1,
+"leap": true,
+"meute": true,
+"regime": "carni",
+"cri": [
+"cri_fauve",
+1.25,
+1
+],
+"fam": [
+"taiga",
+"toundra",
+"foret",
+"automne",
+"lande"
+],
+"renfort": true,
+"cat": "dino"
+},
+"megaloceros": {
+"n": "Mégalocéros",
+"k": "quad",
+"hp": 210,
+"dmg": 22,
+"spd": 9.8,
+"see": 42,
+"xp": 70,
+"herd": [
+2,
+5
+],
+"clim": [
+"froid",
+"tempere"
+],
+"h": 3.8,
+"rng": 2.8,
+"cd": 1.8,
+"loot": {
+"viande_crue": [
+6,
+8
+],
+"cuir": [
+3,
+6
+],
+"os": [
+3,
+6
+]
+},
+"tier": 2,
+"charge": true,
+"troupeau": true,
+"coup": "headbutt",
+"regime": "herbi",
+"cri": [
+"cri_quad",
+1.3,
+1
+],
+"fam": [
+"taiga",
+"toundra",
+"automne",
+"lande",
+"sequoias"
+],
+"cat": "dino"
+},
+"smilodon": {
+"n": "Smilodon",
+"k": "quad",
+"hp": 250,
+"dmg": 34,
+"spd": 10.2,
+"see": 42,
+"xp": 125,
+"herd": [
+1,
+2
+],
+"clim": [
+"froid",
+"tempere",
+"sec"
+],
+"h": 1.36,
+"rng": 2.6,
+"cd": 1.4,
+"loot": {
+"viande_crue": [
+5,
+7
+],
+"cuir": [
+2,
+5
+],
+"os": [
+2,
+5
+],
+"croc": [
+2,
+4
+]
+},
+"tier": 3,
+"leap": true,
+"embuscade": "herbe",
+"saigne": true,
+"regime": "carni",
+"cri": [
+"cri_fauve",
+0.9,
+1
+],
+"fam": [
+"toundra",
+"savane",
+"lande",
+"prairie"
+],
+"cat": "dino"
+},
+"titanis": {
+"n": "Titanis",
+"k": "biped",
+"hp": 240,
+"dmg": 30,
+"spd": 11.0,
+"see": 48,
+"xp": 115,
+"herd": [
+1,
+2
+],
+"clim": [
+"sec",
+"chaud",
+"tempere"
+],
+"h": 3.4,
+"rng": 3.2,
+"cd": 1.4,
+"loot": {
+"viande_crue": [
+5,
+7
+],
+"cuir": [
+2,
+5
+],
+"os": [
+2,
+5
+],
+"plume": [
+4,
+8
+],
+"griffe": [
+1,
+3
+]
+},
+"tier": 3,
+"leap": true,
+"projette": true,
+"regime": "carni",
+"cri": [
+"cri_raptor",
+0.62,
+3
+],
+"fam": [
+"savane",
+"prairie",
+"desert",
+"badlands"
+],
+"cat": "dino"
+},
+"entelodonte": {
+"n": "Entélodonte",
+"k": "quad",
+"hp": 330,
+"dmg": 34,
+"spd": 8.6,
+"see": 40,
+"xp": 130,
+"herd": [
+1,
+3
+],
+"clim": [
+"tempere",
+"sec",
+"volcan"
+],
+"h": 1.85,
+"rng": 2.9,
+"cd": 1.6,
+"loot": {
+"viande_crue": [
+8,
+10
+],
+"cuir": [
+4,
+8
+],
+"os": [
+4,
+8
+],
+"croc": [
+1,
+3
+]
+},
+"tier": 3,
+"charge": true,
+"grippe": true,
+"regime": "carni",
+"cri": [
+"cri_fauve",
+0.9,
+1
+],
+"fam": [
+"badlands",
+"ossuaire",
+"savane",
+"foret"
+],
+"cat": "dino"
+},
+"glyptodon": {
+"n": "Glyptodon",
+"k": "quad",
+"hp": 460,
+"dmg": 36,
+"spd": 4.6,
+"see": 24,
+"xp": 125,
+"herd": [
+1,
+2
+],
+"clim": [
+"sec",
+"tempere",
+"chaud"
+],
+"h": 1.46,
+"rng": 3.2,
+"cd": 2.2,
+"loot": {
+"viande_crue": [
+8,
+10
+],
+"cuir": [
+4,
+8
+],
+"os": [
+4,
+8
+],
+"ecaille": [
+4,
+8
+]
+},
+"tier": 3,
+"tailhit": true,
+"projette": true,
+"regime": "herbi",
+"cri": [
+"cri_quad",
+1.1,
+2
+],
+"fam": [
+"savane",
+"prairie",
+"desert",
+"salines"
+],
+"cat": "dino"
+},
+"ours_cavernes": {
+"n": "Ours des cavernes",
+"k": "quad",
+"hp": 420,
+"dmg": 40,
+"spd": 8.4,
+"see": 36,
+"xp": 150,
+"herd": [
+1,
+1
+],
+"clim": [
+"froid",
+"tempere"
+],
+"h": 1.78,
+"rng": 2.9,
+"cd": 1.7,
+"loot": {
+"viande_crue": [
+9,
+11
+],
+"cuir": [
+4,
+9
+],
+"os": [
+4,
+9
+],
+"griffe": [
+2,
+4
+]
+},
+"tier": 3,
+"coup": "claw",
+"saigne": true,
+"regime": "carni",
+"cri": [
+"cri_fauve",
+0.62,
+4
+],
+"fam": [
+"taiga",
+"glacier",
+"sequoias",
+"foret"
+],
+"effroi": true,
+"cat": "dino",
+"roar": true
+},
+"rhinoceros_laineux": {
+"n": "Rhinocéros laineux",
+"k": "quad",
+"hp": 480,
+"dmg": 44,
+"spd": 8.6,
+"see": 30,
+"xp": 165,
+"herd": [
+1,
+2
+],
+"clim": [
+"froid"
+],
+"h": 2.1,
+"rng": 3.4,
+"cd": 2.0,
+"loot": {
+"viande_crue": [
+12,
+14
+],
+"cuir": [
+6,
+12
+],
+"os": [
+6,
+12
+]
+},
+"tier": 4,
+"charge": true,
+"projette": true,
+"coup": "headbutt",
+"regime": "herbi",
+"cri": [
+"cri_quad",
+0.8,
+4
+],
+"fam": [
+"toundra",
+"glacier",
+"lande"
+],
+"cat": "dino"
+},
+"mammouth": {
+"n": "Mammouth laineux",
+"k": "quad",
+"hp": 950,
+"dmg": 58,
+"spd": 6.6,
+"see": 36,
+"xp": 300,
+"herd": [
+1,
+3
+],
+"clim": [
+"froid"
+],
+"h": 3.8,
+"rng": 5.0,
+"cd": 2.6,
+"loot": {
+"viande_crue": [
+20,
+22
+],
+"cuir": [
+10,
+20
+],
+"os": [
+6,
+12
+]
+},
+"tier": 4,
+"stomp": true,
+"charge": true,
+"projette": true,
+"troupeau": true,
+"coup": "headbutt",
+"regime": "herbi",
+"cri": [
+"cri_fauve",
+0.9,
+1
+],
+"fam": [
+"toundra",
+"glacier",
+"taiga"
+],
+"cat": "dino"
+}
+}

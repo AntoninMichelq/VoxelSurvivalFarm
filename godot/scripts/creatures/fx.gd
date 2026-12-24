@@ -1,0 +1,279 @@
+class_name CreatureFx extends Node3D
+## Effets des creatures : eclats de voxels, desagregation, crachat, souffle, etincelles, onde de choc, secousse, aveuglement,
+## et les etats que leurs coups laissent sur le joueur local (hemorragie, venin, gel, feu, effroi, choc, saisie).
+const SHADER := """
+shader_type spatial;
+render_mode diffuse_burley, specular_disabled, cull_back;
+uniform float t = 0.0; uniform float vie = 1.6; uniform float sol = -1000.0; uniform float grav = 11.0; uniform float lueur = 0.0;
+varying vec3 tint;
+void vertex(){
+	tint = COLOR.rgb;
+	vec3 v = INSTANCE_CUSTOM.xyz; float k = INSTANCE_CUSTOM.w;
+	float tt = max(t - k, 0.0);
+	vec3 o = MODEL_MATRIX[3].xyz; float r = length(MODEL_MATRIX[0].xyz);
+	vec3 p = o + v * tt - vec3(0.0, .5 * grav * tt * tt, 0.0);
+	if (p.y < sol + r * .5) { p.y = sol + r * .5; float s = min(tt, .7); p.xz = o.xz + v.xz * s; }
+	float a = t < k ? 1.0 : clamp((vie - tt) / (vie * .4), 0.0, 1.0);
+	float w = min(tt, .8) * (v.x + v.z) * 2.0; float c = cos(w), s2 = sin(w);
+	vec3 q = VERTEX * r * a; q = vec3(q.x * c - q.y * s2, q.x * s2 + q.y * c, q.z);
+	VERTEX = (inverse(MODEL_MATRIX) * vec4(p + q, 1.0)).xyz;
+}
+void fragment(){ ALBEDO = tint; ROUGHNESS = .95; EMISSION = tint * lueur; }
+"""
+const BLIND := """
+shader_type canvas_item;
+uniform float force = 0.0;
+float h(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 45758.5); }
+void fragment(){
+	vec2 c = floor(UV * vec2(64.0, 36.0)); vec2 q = c / vec2(64.0, 36.0) - .5;
+	float n = h(floor(c / 3.0)) * .5 + h(c) * .2;
+	float coul = h(vec2(c.x, 3.0)) * .25 * (1.0 - force) * smoothstep(.0, 1.0, UV.y);
+	float m = step((1.0 - length(q * vec2(1.25, 1.1)) * 1.25) * .85 + n * .4 - coul, force * .98); // les bords d'abord, le centre reste trouble
+	vec3 col = mix(vec3(.10, .22, .03), vec3(.42, .62, .10), h(c + 9.0));
+	COLOR = vec4(col, m * .97 * smoothstep(0.0, .15, force));
+}
+"""
+const ETATS := """
+shader_type canvas_item;
+uniform vec4 teinte : source_color = vec4(.5, .0, .0, 1.0); uniform float force = 0.0; uniform float bat = 1.0;
+float h(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 45758.5); }
+void fragment(){
+	vec2 c = floor(UV * vec2(96.0, 54.0)); vec2 q = abs(c / vec2(96.0, 54.0) - .5) * 2.0;
+	float b = pow(max(q.x, q.y), 5.0) + pow(q.x * q.y, 2.0) * .8;
+	float a = clamp((b - .34 + h(c) * .22) * 1.1, 0.0, 1.0) * force * (.75 + .25 * sin(TIME * 6.0 * bat));
+	COLOR = vec4(teinte.rgb * (.75 + .5 * h(c + 7.0)), a);
+}
+"""
+## etat -> [couleur du bord, force, battement, message, cause de mort]
+const SUITES := {"saigne": [Color("8a1010"), .75, 1.0, "Tu saignes : mange quelque chose pour refermer la plaie", "Une hémorragie"], "venin": [Color("5f9a14"), .8, .6, "Du venin coule dans tes veines : mange pour le combattre", "Le venin"],
+	"gel": [Color("a8dcf6"), .9, .2, "Le froid t'engourdit", "Le froid"], "brule": [Color("ff7a1c"), .95, 2.2, "Tu brûles : saute à l'eau !", "Les flammes"], "effroi": [Color("1a1420"), .9, 1.6, "", ""],
+	"choc": [Color("9ff4ff"), 1.0, 4.0, "", ""], "grippe": [Color("5a0a12"), 1.0, 2.5, "Saisi ! Frappe ou saute pour te dégager", ""]}
+var _shader: Shader
+var _box: BoxMesh
+var _alive: Array = [] ## [noeud, materiau, age, duree]
+var _shots: Array = [] ## [noeud, depart, arrivee, age, duree]
+var _pts := {} ## kind -> [[nom de piece, point local, couleur], ...]
+var _blind_layer: CanvasLayer; var _blind_mat: ShaderMaterial; var _blind := 0.0
+var etats := {} ## etat du joueur local -> [secondes restantes, force]
+var _voile: ColorRect; var _voile_mat: ShaderMaterial; var _dit := {}; var _jets: Array = [] ## _jets : [creature, sorte, reste, prochain]
+var _goutte := 0.0
+func _ready() -> void:
+	_shader = Shader.new(); _shader.code = SHADER
+	_box = BoxMesh.new(); _box.size = Vector3.ONE
+	Game.event.connect(_on_event)
+func _on_event(n: String, d: Dictionary) -> void:
+	if n == "aveugle": _start_blind(float(d.get("t", 3.0)))
+	elif n == "secousse": shake(float(d.get("p", .3)))
+	elif n == "etat": _subir(String(d.get("n", "")), float(d.get("t", 1.0)), float(d.get("a", 0.0)))
+	elif n == "eat": etats.erase("saigne"); if etats.has("venin"): etats.venin[0] *= .4
+func _process(dt: float) -> void:
+	var i := _alive.size() - 1
+	while i >= 0:
+		var e: Array = _alive[i]; e[2] += dt; (e[1] as ShaderMaterial).set_shader_parameter("t", e[2])
+		if e[2] > e[3]: (e[0] as Node).queue_free(); _alive.remove_at(i)
+		i -= 1
+	i = _shots.size() - 1
+	while i >= 0:
+		var s: Array = _shots[i]; s[3] += dt; var u: float = minf(s[3] / s[4], 1.0)
+		var p: Vector3 = (s[1] as Vector3).lerp(s[2], u); p.y += sin(u * PI) * 1.1
+		(s[0] as Node3D).position = p; (s[0] as Node3D).rotation = Vector3(s[3] * 9, s[3] * 6, 0)
+		if u >= 1.0:
+			burst(s[2], [lin("9fd32c"), lin("5f8f16"), lin("d9ef6a")], 26, .09, 3.5)
+			(s[0] as Node).queue_free(); _shots.remove_at(i)
+		i -= 1
+	i = _jets.size() - 1
+	while i >= 0:
+		var j: Array = _jets[i]; j[2] -= dt; j[3] -= dt
+		if j[2] <= 0.0 or not is_instance_valid(j[0]) or (j[0] as Creature).dead: _jets.remove_at(i)
+		elif j[3] <= 0.0: j[3] = .06; _puff(j[0], j[1])
+		i -= 1
+	_souffrir(dt)
+	if _blind > 0.0:
+		_blind = maxf(_blind - dt, 0.0)
+		_blind_mat.set_shader_parameter("force", clampf(_blind / 2.6, 0.0, .95))
+		_blind_layer.visible = _blind > 0.0
+# ------------------------------------------------------------------ etats du joueur local
+func _subir(n: String, t: float, a: float) -> void:
+	var p := Game.player
+	if p == null: return
+	if n == "lache": etats.erase("grippe"); return
+	if n == "projete": # souleve de terre
+		if p is CharacterBody3D: p.velocity.y = maxf(p.velocity.y, a); p.set("on_ground", false); p.set("_air_t", .2)
+		return
+	if not SUITES.has(n): return
+	var e: Array = etats.get(n, [0.0, 0.0]); etats[n] = [maxf(e[0], t), maxf(e[1], a)]
+	var now := Time.get_ticks_msec(); var txt: String = SUITES[n][3]
+	if txt != "" and now - int(_dit.get(n, -99999)) > 40000: _dit[n] = now; Game.toast.emit(txt, "mal")
+	if n == "choc": shake(.5)
+func _souffrir(dt: float) -> void:
+	var p := Game.player
+	if etats.is_empty():
+		if _voile and _voile.visible: _voile.visible = false
+		return
+	if p == null or not p is CharacterBody3D or bool(p.get("dead")): etats.clear(); return
+	var hard: float = [.6, 1.0, 1.15, 1.3][clampi(int(Settings.v.difficulte), 0, 3)] * (0.0 if float(p.get("_invuln")) > 0.0 else 1.0); var best := ""; var force := 0.0
+	for n: String in etats.keys():
+		var e: Array = etats[n]; e[0] -= dt
+		if e[0] <= 0.0: etats.erase(n); continue
+		match n:
+			"saigne", "venin", "brule":
+				if n == "brule" and bool(p.get("swimming")): etats.erase(n); continue
+				if hard > 0.0: p.call("_bleed", dt * float(e[1]) * hard, SUITES[n][4])
+				if n == "venin": p.set("_slow", maxf(p.get("_slow"), .16)); p.call("kick", sin(clockf() * 2.3) * dt * .05, cos(clockf() * 1.7) * dt * .035)
+			"gel": p.set("_slow", maxf(p.get("_slow"), .42)); p.set("exposure", maxf(float(p.get("exposure")) - dt * .06, -.8))
+			"effroi": p.set("_slow", maxf(p.get("_slow"), .45)); if randf() < dt * 7.0: shake(.12)
+			"choc": p.set("stun", maxf(p.get("stun"), .1)); if randf() < dt * 12.0: shake(.15)
+			"grippe": _tenu(p, int(e[1]))
+		var f := float(SUITES[n][1]) * clampf(e[0], 0.0, 1.0)
+		if f > force: force = f; best = n
+	_goutte -= dt
+	if etats.has("saigne") and _goutte <= 0.0: _goutte = .45; burst(p.global_position + Vector3(0, .9, 0), [lin("a01818"), lin("7a0f0f")], 3, .035, 1.0)
+	if etats.has("brule") and _goutte <= 0.0: _goutte = .12; _rise(p.global_position + Vector3(0, .5, 0), [lin("ff9a2a"), lin("ff5a14"), lin("ffd24a")], 3, .07, 1.6)
+	if best == "": return
+	if _voile == null: _make_voile()
+	_voile.visible = true; _voile_mat.set_shader_parameter("teinte", SUITES[best][0]); _voile_mat.set_shader_parameter("force", force); _voile_mat.set_shader_parameter("bat", SUITES[best][2])
+func clockf() -> float: return Time.get_ticks_msec() * .001
+## Tenu dans une gueule : immobilise et tire vers elle, par la vitesse pour ne jamais traverser un mur.
+func _tenu(p: CharacterBody3D, id: int) -> void:
+	var c: Creature = get_parent().list.get(id)
+	if c == null or c.dead: etats.erase("grippe"); return
+	p.set("stun", maxf(p.get("stun"), .12)); var to := c.head_pos() + c.fwd() * .25 - Vector3(0, 1.1, 0) - p.global_position
+	if not bool(p.get("swimming")): to.y = clampf(to.y, 0.0, .5)
+	p.velocity = (to * 7.0).limit_length(7.5)
+	if Input.is_action_just_pressed("sauter") or Input.is_action_just_pressed("attaquer"): get_parent().struggle(); shake(.1)
+func _make_voile() -> void:
+	var l := CanvasLayer.new(); l.layer = 0; add_child(l)
+	_voile = ColorRect.new(); _voile.set_anchors_preset(Control.PRESET_FULL_RECT); _voile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var s := Shader.new(); s.code = ETATS; _voile_mat = ShaderMaterial.new(); _voile_mat.shader = s; _voile.material = _voile_mat; l.add_child(_voile)
+# ------------------------------------------------------------------ souffles, etincelles, froissements
+func gather(c: Creature, t: float, kind: int) -> void: ## l'inspiration qui annonce le souffle
+	if _far(c.global_position, 80.0): return
+	var o := c.head_pos(); var xf: Array[Transform3D] = []; var cc := PackedColorArray(); var cu := PackedColorArray(); var cols := _souffle_cols(kind); var life := maxf(t, .3)
+	for i in 34:
+		var d := (c.fwd() * randf_range(.4, 1.6) + Vector3(randf() - .5, randf() - .4, randf() - .5) * 1.6) * (1.0 + c.height * .35); var k := randf() * life * .6
+		xf.append(Transform3D(Basis.from_scale(Vector3.ONE * randf_range(.03, .08) * (1.0 + c.height * .2)), o + d)); var v := -d / maxf(life - k, .2)
+		cc.append(cols[i % cols.size()]); cu.append(Color(v.x, v.y, v.z, k))
+	_emit(xf, cc, cu, life, -1000.0, 1.5, 0.0)
+func jet(c: Creature, t: float, kind: int) -> void: _jets.append([c, kind, t, 0.0])
+func _souffle_cols(kind: int) -> Array: return [lin("ffd24a"), lin("ff8a1e"), lin("ff4a12"), lin("5a4a44")] if kind == 1 else [lin("ffffff"), lin("bfe8ff"), lin("7cc8f4"), lin("dff4ff")]
+func _puff(c: Creature, kind: int) -> void:
+	var o := c.head_pos() + c.fwd() * (.3 + c.height * .12)
+	if _far(o, 90.0): return
+	var xf: Array[Transform3D] = []; var cc := PackedColorArray(); var cu := PackedColorArray(); var cols := _souffle_cols(kind); var sp := clampf(4.5 + c.height * 2.0, 5.5, 12.0) / .62
+	for i in 13:
+		var v := (c.fwd() + Vector3(0, -.06 - clampf((o.y - c.position.y - 1.0) * .07, 0.0, .4), 0)).rotated(Vector3.UP, randf_range(-.34, .34)) * sp * randf_range(.75, 1.05) + Vector3(0, randf_range(-.9, .9), 0)
+		xf.append(Transform3D(Basis.from_scale(Vector3.ONE * randf_range(.08, .20) * (.8 + c.height * .14)), o + v * randf() * .05)); cc.append(cols[randi() % cols.size()]); cu.append(Color(v.x, v.y, v.z, 0))
+	_emit(xf, cc, cu, .62, _ground(o), 1.3 if kind == 1 else .5, -1.5 if kind == 1 else 1.5)
+func _rise(o: Vector3, cols: Array, n: int, size: float, power: float) -> void:
+	var xf: Array[Transform3D] = []; var cc := PackedColorArray(); var cu := PackedColorArray()
+	for i in n:
+		xf.append(Transform3D(Basis.from_scale(Vector3.ONE * size * randf_range(.6, 1.3)), o + Vector3(randf() - .5, randf() * .8, randf() - .5) * .7))
+		cc.append(cols[i % cols.size()]); cu.append(Color((randf() - .5) * .5, power * randf_range(.6, 1.2), (randf() - .5) * .5, 0))
+	_emit(xf, cc, cu, .7, -1000.0, 1.4, -1.0)
+## Ce qui trahit une bete a l'affut : 0 herbe froissee ou terre grattee, 1 bulles, 2 feuilles qui tombent de l'arbre.
+func rustle(pos: Vector3, h: float, kind: int) -> void:
+	if _far(pos, 60.0): return
+	var o := Vector3(pos.x, maxf(_ground(pos), 0.0), pos.z)
+	match kind:
+		1: _rise(Vector3(pos.x, -.15, pos.z), [lin("dff2f6"), lin("a8d8e4")], 9, .07, .8); Sfx.at("nage", o, -4.0, .7)
+		2:
+			var xf: Array[Transform3D] = []; var cc := PackedColorArray(); var cu := PackedColorArray(); var g := [lin("6f9a3a"), lin("4f7a2c"), lin("93b04a")]
+			for i in 12: xf.append(Transform3D(Basis.from_scale(Vector3.ONE * randf_range(.05, .09)), pos + Vector3(randf() - .5, randf() * .6, randf() - .5) * 1.8)); cc.append(g[i % 3]); cu.append(Color(randf() - .5, 0, randf() - .5, randf() * .5))
+			_emit(xf, cc, cu, 2.4, o.y, 0.0, 1.6); Sfx.at("bruisse", pos, 0.0, 1.1)
+		_:
+			var b: Color = Game.world.map_color(pos.x, pos.z).srgb_to_linear() if Game.world and Game.world.has_method("map_color") else lin("6f9a3a")
+			burst(o + Vector3(0, .25 + h * .3, 0), [b, b.lightened(.2), b.darkened(.3)], 10, .05, 1.7); Sfx.at("bruisse", o, 1.0, .85)
+func spark(c: Creature, r: float, boom: bool) -> void: ## decharge electrique et ses etincelles d'annonce
+	var o := c.position + Vector3(0, c.center.y, 0)
+	if _far(o, 70.0): return
+	var xf: Array[Transform3D] = []; var cc := PackedColorArray(); var cu := PackedColorArray(); var g := [lin("e8ffff"), lin("7ce8ff"), lin("4aa8ff")]; var n := 70 if boom else 26
+	for i in n:
+		var d := Vector3(randf() - .5, randf() - .5, randf() - .5).normalized(); var v := d * (r * randf_range(1.4, 2.4) if boom else .7)
+		xf.append(Transform3D(Basis.from_scale(Vector3.ONE * randf_range(.05, .13)), o + d * c.radius * (.6 if boom else 1.1))); cc.append(g[i % 3]); cu.append(Color(v.x, v.y, v.z, 0.0 if boom else randf() * .6))
+	_emit(xf, cc, cu, .5 if boom else .8, -1000.0, 2.5, 0.0)
+func shake(p: float) -> void:
+	if Game.player and Game.player.has_method("shake"): Game.player.shake(clampf(p, 0.0, .9))
+func _start_blind(t: float) -> void:
+	if _blind_layer == null:
+		_blind_layer = CanvasLayer.new(); _blind_layer.layer = 0; add_child(_blind_layer)
+		var r := ColorRect.new(); r.set_anchors_preset(Control.PRESET_FULL_RECT); r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var s := Shader.new(); s.code = BLIND; _blind_mat = ShaderMaterial.new(); _blind_mat.shader = s; r.material = _blind_mat; _blind_layer.add_child(r)
+	_blind = maxf(_blind, t)
+func _emit(xf: Array[Transform3D], cols: PackedColorArray, custom: PackedColorArray, life: float, ground: float, glow := 0.0, grav := 11.0) -> void:
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true
+	mm.mesh = _box; mm.instance_count = xf.size()
+	for i in xf.size():
+		mm.set_instance_transform(i, xf[i]); mm.set_instance_color(i, cols[i]); mm.set_instance_custom_data(i, custom[i])
+	var n := MultiMeshInstance3D.new(); n.multimesh = mm; n.extra_cull_margin = 8.0
+	var m := ShaderMaterial.new(); m.shader = _shader; m.set_shader_parameter("vie", life); m.set_shader_parameter("sol", ground); m.set_shader_parameter("lueur", glow); m.set_shader_parameter("grav", grav)
+	n.material_override = m; add_child(n); _alive.append([n, m, 0.0, life + 1.6])
+func burst(pos: Vector3, cols: Array, n: int, size: float, power: float, dir := Vector3.ZERO) -> void:
+	if _far(pos, 90.0) or cols.is_empty(): return
+	var xf: Array[Transform3D] = []; var cc := PackedColorArray(); var cu := PackedColorArray()
+	for i in n:
+		var s := size * randf_range(.6, 1.3)
+		xf.append(Transform3D(Basis.from_scale(Vector3.ONE * s), pos + Vector3(randf() - .5, randf() - .5, randf() - .5) * size * 3.0))
+		var v := (Vector3(randf() - .5, randf_range(-.1, .9), randf() - .5) * 1.6 + dir) * power
+		cc.append(cols[i % cols.size()]); cu.append(Color(v.x, v.y, v.z, 0))
+	_emit(xf, cc, cu, 1.0, _ground(pos))
+func ring(pos: Vector3, r: float) -> void: ## onde de choc du pietinement
+	if _far(pos, 110.0): return
+	var xf: Array[Transform3D] = []; var cc := PackedColorArray(); var cu := PackedColorArray(); var n := 90
+	var base := Color("8a7350")
+	if Game.world and Game.world.has_method("map_color"): base = Game.world.map_color(pos.x, pos.z)
+	base = base.srgb_to_linear()
+	for i in n:
+		var a := TAU * i / n; var d := Vector3(cos(a), 0, sin(a)); var s := randf_range(.08, .22)
+		xf.append(Transform3D(Basis.from_scale(Vector3.ONE * s), pos + d * randf_range(.6, 1.4) + Vector3(0, .1, 0)))
+		var v := d * r * randf_range(1.1, 1.7) + Vector3(0, randf_range(1.5, 4.0), 0)
+		cc.append(base.darkened(randf() * .35)); cu.append(Color(v.x, v.y, v.z, randf() * .08))
+	_emit(xf, cc, cu, 1.1, _ground(pos))
+func spit(from: Vector3, to: Vector3, t: float) -> void:
+	var n := Node3D.new(); add_child(n); n.position = from
+	var mat := StandardMaterial3D.new(); mat.albedo_color = Color("a8d92f"); mat.emission_enabled = true; mat.emission = Color("4f7a10")
+	for i in 7:
+		var m := MeshInstance3D.new(); m.mesh = _box; m.material_override = mat; m.scale = Vector3.ONE * randf_range(.07, .17)
+		m.position = Vector3(randf() - .5, randf() - .5, randf() - .5) * .28; n.add_child(m)
+	_shots.append([n, from, to, 0.0, maxf(t, .05)])
+## Le cadavre se transforme en voxels a ses propres couleurs.
+func dissolve(c: Creature) -> void:
+	if _far(c.global_position, 110.0): return
+	var pts := _sample(c)
+	var xf: Array[Transform3D] = []; var cc := PackedColorArray(); var cu := PackedColorArray()
+	var size := clampf(c.radius * .085, .02, .2); var inv := c.global_position
+	for e in pts:
+		var part: Node3D = c.parts.get(e[0])
+		if part == null: continue
+		var p: Vector3 = part.global_transform * (e[1] as Vector3)
+		var out := (p - inv).normalized() * randf_range(.2, 1.2)
+		xf.append(Transform3D(Basis.from_scale(Vector3.ONE * size * randf_range(.7, 1.3)), p))
+		cc.append(e[2]); cu.append(Color(out.x, randf_range(.4, 2.2), out.z, clampf((p.y - inv.y) / maxf(c.radius, .3), 0, 1) * .5 + randf() * .25))
+	if xf.size() > 0: _emit(xf, cc, cu, 1.8, _ground(inv), .5 if c.alpha else 0.0)
+func colors_of(c: Creature) -> Array:
+	var r := []; var pts := _sample(c)
+	if pts.is_empty(): return [lin("b5452f"), lin("7a4a30")]
+	for i in 5: r.append(pts[randi() % pts.size()][2])
+	r.append(lin("a83226")); return r
+func _sample(c: Creature) -> Array:
+	if _pts.has(c.kind): return _pts[c.kind]
+	var out := []; var total := 0; var arrs := []
+	for n in c.parts:
+		var mi := c.parts[n] as MeshInstance3D
+		if mi == null or mi.mesh == null or mi.mesh.get_surface_count() == 0: continue
+		var a := mi.mesh.surface_get_arrays(0)
+		if a.is_empty() or a[Mesh.ARRAY_VERTEX] == null: continue
+		arrs.append([n, a]); total += (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	for e in arrs:
+		var v: PackedVector3Array = e[1][Mesh.ARRAY_VERTEX]; var col = e[1][Mesh.ARRAY_COLOR]
+		var k := int(ceil(420.0 * v.size() / maxi(total, 1)))
+		for i in k:
+			var j := randi() % v.size()
+			var q: Color = (col as PackedColorArray)[j] if col is PackedColorArray and (col as PackedColorArray).size() > j else Color("8a6a4a")
+			out.append([e[0], v[j], Color(q.r, q.g, q.b)])
+	_pts[c.kind] = out
+	return out
+static func lin(h: String) -> Color: return Color(h).srgb_to_linear()
+func _ground(p: Vector3) -> float: return Game.world.height(p.x, p.z) if Game.world else 0.0
+func _far(p: Vector3, d: float) -> bool:
+	var cam := get_viewport().get_camera_3d()
+	return cam != null and cam.global_position.distance_squared_to(p) > d * d

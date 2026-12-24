@@ -1,0 +1,390 @@
+{
+"commandes": [
+{
+"id": "carotte",
+"n": [
+4,
+8
+],
+"jour": 1
+},
+{
+"id": "ble",
+"n": [
+6,
+12
+],
+"jour": 1
+},
+{
+"id": "pomme_terre",
+"n": [
+4,
+9
+],
+"jour": 1
+},
+{
+"id": "baies",
+"n": [
+8,
+15
+],
+"jour": 1
+},
+{
+"id": "viande_cuite",
+"n": [
+2,
+5
+],
+"jour": 1
+},
+{
+"id": "poisson_cuit",
+"n": [
+2,
+4
+],
+"jour": 1
+},
+{
+"id": "champignon",
+"n": [
+4,
+8
+],
+"jour": 1
+},
+{
+"id": "fraise",
+"n": [
+4,
+8
+],
+"jour": 3
+},
+{
+"id": "tomate",
+"n": [
+4,
+8
+],
+"jour": 4
+},
+{
+"id": "mais",
+"n": [
+4,
+8
+],
+"jour": 5
+},
+{
+"id": "oeuf",
+"n": [
+4,
+8
+],
+"jour": 5
+},
+{
+"id": "pain",
+"n": [
+2,
+4
+],
+"jour": 5
+},
+{
+"id": "piment",
+"n": [
+4,
+8
+],
+"jour": 7
+},
+{
+"id": "citrouille",
+"n": [
+2,
+4
+],
+"jour": 7
+},
+{
+"id": "omelette",
+"n": [
+2,
+4
+],
+"jour": 7
+},
+{
+"id": "salade",
+"n": [
+2,
+3
+],
+"jour": 8
+},
+{
+"id": "soupe",
+"n": [
+2,
+4
+],
+"jour": 8
+},
+{
+"id": "confiture",
+"n": [
+2,
+4
+],
+"jour": 8
+},
+{
+"id": "melon",
+"n": [
+2,
+4
+],
+"jour": 9
+},
+{
+"id": "ragout",
+"n": [
+2,
+3
+],
+"jour": 10
+},
+{
+"id": "tarte",
+"n": [
+1,
+3
+],
+"jour": 12
+},
+{
+"id": "chili",
+"n": [
+1,
+3
+],
+"jour": 12
+},
+{
+"id": "fruit_ambre",
+"n": [
+1,
+2
+],
+"jour": 16
+}
+],
+"achats": [
+{
+"id": "graine_ble",
+"prix": 4,
+"max": 40,
+"niveau": 1,
+"chance": 1.0,
+"desc": "Pousse en 2 jours, aime le climat tempéré"
+},
+{
+"id": "graine_carotte",
+"prix": 5,
+"max": 40,
+"niveau": 1,
+"chance": 1.0,
+"desc": "Pousse en 2 jours, aime le climat tempéré"
+},
+{
+"id": "graine_pomme_terre",
+"prix": 6,
+"max": 30,
+"niveau": 1,
+"chance": 1.0,
+"desc": "Pousse en 3 jours, aime le climat froid"
+},
+{
+"id": "graine_fraise",
+"prix": 10,
+"max": 20,
+"niveau": 2,
+"chance": 1.0,
+"desc": "Pousse en 3 jours, aime le climat tempéré"
+},
+{
+"id": "graine_tomate",
+"prix": 12,
+"max": 20,
+"niveau": 3,
+"chance": 0.8,
+"desc": "Pousse en 3 jours, aime le climat chaud"
+},
+{
+"id": "graine_mais",
+"prix": 14,
+"max": 20,
+"niveau": 4,
+"chance": 0.8,
+"desc": "Pousse en 4 jours, aime le climat chaud"
+},
+{
+"id": "graine_piment",
+"prix": 20,
+"max": 15,
+"niveau": 5,
+"chance": 0.8,
+"desc": "Pousse en 4 jours, aime le climat chaud"
+},
+{
+"id": "graine_citrouille",
+"prix": 28,
+"max": 10,
+"niveau": 6,
+"chance": 0.8,
+"desc": "Pousse en 5 jours, aime le climat tempéré"
+},
+{
+"id": "graine_melon",
+"prix": 36,
+"max": 10,
+"niveau": 8,
+"chance": 0.55,
+"desc": "Pousse en 5 jours, aime le climat chaud"
+},
+{
+"id": "graine_fruit_ambre",
+"prix": 320,
+"max": 2,
+"niveau": 12,
+"chance": 0.3,
+"desc": "Pousse en 7 jours, aime le climat de partout"
+},
+{
+"id": "dodo",
+"nom": "Dodo apprivoisé",
+"prix": 150,
+"max": 2,
+"niveau": 5,
+"desc": "Rejoint le nichoir le plus proche"
+},
+{
+"id": "compost",
+"prix": 14,
+"max": 15,
+"desc": "Pousse 35 % plus rapide et meilleure qualité"
+},
+{
+"id": "ambre",
+"prix": 260,
+"max": 1,
+"niveau": 10,
+"chance": 0.35,
+"desc": "Résine fossile très rare"
+},
+{
+"id": "fleche",
+"prix": 4,
+"max": 60,
+"desc": "Pour l'arc et la baliste"
+},
+{
+"id": "bandage",
+"prix": 28,
+"max": 5,
+"desc": "Rend 35 points de vie"
+},
+{
+"id": "corde",
+"prix": 11,
+"max": 15,
+"desc": "Toujours utile"
+},
+{
+"id": "cuir",
+"prix": 18,
+"max": 10,
+"chance": 0.6,
+"desc": "Peau tannée"
+},
+{
+"id": "lingot_cuivre",
+"prix": 48,
+"max": 6,
+"niveau": 4,
+"chance": 0.6,
+"desc": "Métal prêt à forger"
+},
+{
+"id": "lingot_fer",
+"prix": 80,
+"max": 5,
+"niveau": 8,
+"chance": 0.5,
+"desc": "Métal prêt à forger"
+},
+{
+"id": "oeuf_dino",
+"prix": 420,
+"max": 1,
+"niveau": 12,
+"chance": 0.15,
+"desc": "Une curiosité de collectionneur"
+}
+],
+"bonus": [
+{
+"id": "graine_fraise",
+"n": 3,
+"jour": 1
+},
+{
+"id": "compost",
+"n": 4,
+"jour": 1
+},
+{
+"id": "graine_citrouille",
+"n": 2,
+"jour": 5
+},
+{
+"id": "graine_melon",
+"n": 2,
+"jour": 7
+},
+{
+"id": "lingot_fer",
+"n": 2,
+"jour": 8
+},
+{
+"id": "ambre",
+"n": 1,
+"jour": 10
+},
+{
+"id": "bandage",
+"n": 2,
+"jour": 1
+}
+],
+"clients": [
+"Maître Ignace, cuisinier",
+"Odile l'herboriste",
+"Le vieux Barnabé",
+"Sœur Capucine",
+"Gaspard le pêcheur",
+"Mireille l'aubergiste",
+"Capitaine Fernand",
+"Les jumeaux Pic et Poc",
+"Docteur Fougère",
+"Tante Aglaé"
+]
+}

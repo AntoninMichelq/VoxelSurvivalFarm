@@ -1,0 +1,415 @@
+class_name Creatures extends Node3D
+## Faune : simulation sur l'hote, diffusion compacte ~12 Hz, interpolation chez les invites. API : list, ray, hit, noise, spawn_at, hunting.
+signal struck(id: int, peer: int, dmg: float) ## hote : un joueur vient d'etre touche
+const ACTS: Array[String] = ["cry", "roar", "bite", "claw", "headbutt", "wall", "tail", "stomp", "boom", "leap", "charge", "dive", "spit", "splash", "crache", "grab", "secoue", "souffle", "jet", "appel", "affut", "eclat", "decharge", "gratte"]
+const ALT_BLOOD := 1.35 ## une proie qui saigne se sent de loin
+const NET_DT := 1.0 / 12.0
+const Q := 0.02 ## pas de quantification des positions (m)
+var list := {} ## id -> Creature
+var fx: CreatureFx
+var spawner: CreatureSpawner
+# --- etat partage par les cerveaux (hote)
+var brains: Array[CreatureBrain] = []; var land: Array[CreatureBrain] = []
+var prey := {} ## peer -> CreaturePrey (vivants)
+var eyes := {} ## peer -> derniere position connue, morts compris : qui voit quoi
+var alerted: Array = [] ## creatures entrees en chasse depuis la derniere lecture (statistiques, essais)
+var spits: Array = []; var clock := 0.0; var night := false; var has_builds := false; var difficulty := 1; var temper := 1.0; var sight := 1.0
+var cost_ms := 0.0 ## cout moyen de l'IA par image
+var _kinds: Array = []; var _kind_i := {}; var _next := 1; var _queue: Array = []; var _net_t := 0.0; var _tidy := 0.0; var _frame := 0; var _gone := {}; var _los_q := PhysicsRayQueryParameters3D.new()
+var _aim := [0, 0] ## derniere creature visee a la tete : [id, ms]
+var _herds := 0
+var hunts := 0 ## chasses entre dinosaures en cours
+var _res := {} ## especes dont les modeles sont charges : kind -> [scenes] ; _wait : en cours de chargement
+var _wait := {}; var _rank_t := 0.0
+func _ready() -> void:
+	fx = CreatureFx.new(); fx.name = "Fx"; add_child(fx)
+	_kinds = Data.creatures.keys(); _kinds.sort()
+	for i in _kinds.size(): _kind_i[_kinds[i]] = i
+	spawner = CreatureSpawner.new(); spawner.m = self
+	Net.register_op("hit", _hit_check, _hit_apply)
+	Game.event.connect(_on_event)
+func _exit_tree() -> void: ## rompt les references croisees troupeau <-> cerveaux
+	for b in brains: b.herd = {}
+	brains.clear(); land.clear(); _queue.clear()
+# ------------------------------------------------------------------ interface publique
+func ray(from: Vector3, dir: Vector3, dist: float) -> Dictionary:
+	var best: Creature = null; var bd := dist; var crit := false; dir = dir.normalized()
+	for c: Creature in list.values():
+		if c.dead: continue
+		var h := c.ray_test(from, dir, bd)
+		if h >= 0.0: best = c; bd = h; crit = c.ray_crit
+	if best == null: return {}
+	if crit: _aim = [best.id, Time.get_ticks_msec()]
+	return {"kind": "creature", "id": best.id, "pos": from + dir * bd, "dist": bd, "crit": crit}
+## dmg : degats definitifs (critique deja compte par l'appelant). why : "joueur", "piege", "baliste"...
+func hit(id: int, dmg: float, from: Vector3, why := "joueur") -> void:
+	var loot := 0.0
+	if Game.player and Game.player.has_method("fx") and why == "joueur": loot = Game.player.fx("loot")
+	var crit: bool = _aim[0] == id and Time.get_ticks_msec() - int(_aim[1]) < 250
+	Net.op("hit", {"id": id, "dmg": dmg, "from": from, "why": why, "loot": loot, "crit": crit})
+func noise(pos: Vector3, radius: float) -> void: ## bruit : attire les dinosaures, fait fuir le reste
+	if Net.is_host(): _hear(pos, radius)
+	else: _noise.rpc_id(1, pos, radius)
+func spawn_at(kind: String, pos: Vector3, alpha := false) -> int: ## hote ; renvoie l'id
+	if not Net.is_host() or not Data.creatures.has(kind): return 0
+	return _spawn(kind, pos, alpha, new_herd(pos), randi() % 4)
+func hunting(peer: int) -> bool: ## une creature pourchasse-t-elle ce joueur ?
+	for c: Creature in list.values(): if c.hunting and c.look_at_peer == peer: return true
+	return false
+# ------------------------------------------------------------------ hote : boucle
+func _process(dt: float) -> void:
+	if not Game.running or Game.world == null: return
+	dt = minf(dt, .1); clock += dt; _rank_t -= dt
+	if _rank_t <= 0.0: _rank_t = .25; _ranks()
+	if Net.is_host():
+		var t0 := Time.get_ticks_usec(); _host(dt); cost_ms = lerpf(cost_ms, (Time.get_ticks_usec() - t0) * .001, .05)
+	else: _guest(dt)
+func _host(dt: float) -> void:
+	_frame += 1; difficulty = clampi(int(Settings.v.difficulte), 0, 3); night = Game.is_night()
+	temper = [.6, 1.0, 1.2, 1.4][difficulty] * (1.15 if night else 1.0)
+	sight = {"brume": .55, "pluie": .85, "orage": .75, "neige": .85, "tempete_sable": .45, "cendres": .65}.get(Game.weather, 1.0)
+	has_builds = Game.structures != null and Game.structures.structures.size() > 0
+	_track(dt); spawner.tick(dt)
+	if _queue.size() > 0 and loaded(_queue[0].kind):
+		var e: Dictionary = _queue.pop_front(); _spawn(e.kind, e.pos, e.alpha, e.herd, e.v)
+	elif _queue.size() > 1 and _frame % 8 == 0: _queue.push_back(_queue.pop_front()) # l'espece suivante est peut-etre deja prete
+	var budget := 14
+	var all := brains.duplicate() # une bete peut en tuer une autre pendant le parcours
+	for i in all.size():
+		var b: CreatureBrain = all[(i + _frame) % all.size()]
+		if budget > 0 and clock >= b.next_think and b.c.brain == b:
+			budget -= 1; var d := b.think(minf(clock - b.last_think, 1.0)); b.last_think = clock; b.next_think = clock + d * randf_range(.85, 1.15)
+			b.c.far = far_of(b.c.pos)
+	for i in all.size():
+		var b: CreatureBrain = all[i]; b.acc += dt
+		if b.c.brain != b: continue
+		var s := 1 if b.c.far < 45.0 or b.c.hunting else (2 if b.c.far < 100.0 else 3)
+		if (i + _frame) % s == 0: b.update(b.acc); b.acc = 0.0
+	_hunt_flags()
+	if spits.size() > 0: _spits()
+	_tidy -= dt
+	if _tidy <= 0.0: _tidy = 1.0; _clean()
+	if Net.online:
+		_net_t -= dt
+		if _net_t <= 0.0: _net_t = NET_DT; _broadcast()
+## Les plus proches sont animees a chaque image, les autres de moins en moins souvent : le cout reste borne quelle que soit la foule.
+func _ranks() -> void:
+	var l := []
+	for c: Creature in list.values(): l.append([c._cam_d / (1.0 + minf(c.height, 6.0) * .25) * (.6 if c.hunting else 1.0), c])
+	l.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	for i in l.size():
+		var r := 0 if i < 9 else (1 if i < 20 else (2 if i < 44 else 3)); var c: Creature = l[i][1]; c._rank = r; c.rig.rank = r
+## Vrai quand les modeles de l'espece sont en memoire ; sinon lance leur chargement en arriere-plan (jamais d'a-coup en jeu).
+func loaded(kind: String) -> bool:
+	if _res.has(kind): return true
+	var ok := true
+	if not _wait.has(kind):
+		var l := []
+		for e in ["", "_lod1"]:
+			var p := "res://models/creatures/%s%s.glb" % [kind, e]
+			if ResourceLoader.exists(p): ResourceLoader.load_threaded_request(p); l.append(p)
+		_wait[kind] = l
+	for p: String in _wait[kind]: if ResourceLoader.load_threaded_get_status(p) == ResourceLoader.THREAD_LOAD_IN_PROGRESS: ok = false
+	if not ok: return false
+	var got := []
+	for p: String in _wait[kind]: got.append(ResourceLoader.load_threaded_get(p))
+	_res[kind] = got; _wait.erase(kind); return true
+func _track(dt: float) -> void:
+	var ps: Dictionary = Game.players_root.positions() if Game.players_root else {}
+	for k in prey.keys(): if not ps.has(k): prey.erase(k)
+	for k in eyes.keys(): if not Net.players.has(k): eyes.erase(k)
+	for k in ps:
+		eyes[k] = ps[k]
+		var p: CreaturePrey = prey.get(k); var q: Vector3 = ps[k]
+		if p == null: p = CreaturePrey.new(); p.peer = k; p.pos = q; prey[k] = p
+		var dv := (q - p.pos) / maxf(dt, .001)
+		if dv.length() > 60.0: dv = Vector3.ZERO # teleportation
+		p.vel = p.vel.lerp(dv, minf(dt * 7.0, 1.0)); p.pos = q; p.ground = h_exact(q.x, q.z)
+		p.stealth = clampf(float(Game.players_root.stealth_of(k)), .1, 2.0); p.in_water = p.ground < -.9 and q.y < 1.2
+		var v := p.vel.length(); p.noise = 0.0 if v < 1.0 else (4.0 + v * 1.7) * minf(p.stealth, 1.3) * (1.5 if p.in_water else 1.0)
+		p.level = int(Game.players_root.level_of(k)) if Game.players_root.has_method("level_of") else (int(Game.player.level) if Game.player else 1)
+		if k == Net.me():
+			var cam := get_viewport().get_camera_3d(); p.forward = -cam.global_basis.z if cam else Vector3.ZERO
+		else: p.forward = p.vel.normalized() if v > 1.5 else Vector3.ZERO
+		if p.held != 0 and not list.has(p.held): p.held = 0
+		if _frame % 20 == 0: p.sheltered = has_builds and Game.structures.sheltered(q + Vector3(0, 1, 0))
+func _hunt_flags() -> void:
+	for p: CreaturePrey in prey.values(): p.hunters = 0; p.biters = 0
+	hunts = 0
+	for b in brains:
+		b.c.hunting = b.target != 0 and not b.stealthy
+		if b is BrainLand and b.mode == BrainLand.Mode.PREDATION: hunts += 1
+		if b.target != 0 and prey.has(b.target):
+			var p: CreaturePrey = prey[b.target]; p.hunters += 1
+			if b is BrainLand and b.engaged: p.biters += 1
+func biters_of(peer: int, me: BrainLand) -> int:
+	var p: CreaturePrey = prey.get(peer); return (p.biters - (1 if me.engaged else 0)) if p else 0
+func new_herd(home: Vector3) -> Dictionary: _herds += 1; return {"id": _herds, "home": home, "goal": home, "t": 0.0, "members": []}
+func enqueue(kind: String, pos: Vector3, alpha: bool, herd: Dictionary) -> void: _queue.append({"kind": kind, "pos": pos, "alpha": alpha, "herd": herd, "v": randi() % 4}); loaded(kind)
+func queued() -> Array: return _queue
+func _spawn(kind: String, pos: Vector3, alpha: bool, herd: Dictionary, v := 0) -> int:
+	_next = _next % 65000 + 1
+	while list.has(_next): _next = _next % 65000 + 1
+	var c := _make(_next, kind, alpha, v); c.yaw = randf() * TAU - PI
+	var g := h(pos.x, pos.z); var k: String = c.def.k; var ground := k in ["biped", "quad"]
+	if ground: pos.y = g
+	c.pos = pos
+	var b: CreatureBrain
+	match "fish" if c.def.get("derive", false) else k:
+		"fly": b = BrainFly.new()
+		"swim": b = BrainSea.new()
+		"bird": b = BrainBird.new()
+		"fish": b = BrainFish.new()
+		_: b = BrainLand.new()
+	c.brain = b; b.start(c, self, herd); b.last_think = clock; b.next_think = clock + randf() * .3; brains.append(b); c.far = far_of(pos)
+	if ground and b is BrainLand: land.append(b)
+	c.apply_pose()
+	if herd.has("call") and b is BrainLand: b.spot(herd.call, false)
+	return c.id
+func _make(id: int, kind: String, alpha: bool, v: int) -> Creature:
+	var c := Creature.new(); add_child(c); c.setup(id, kind, alpha, self, v); list[id] = c; return c
+func remove(c: Creature) -> void: ## retrait silencieux
+	_forget(c); c.queue_free()
+func _forget(c: Creature) -> void:
+	list.erase(c.id); _gone[c.id] = Time.get_ticks_msec()
+	if c.brain: c.brain.gone(); brains.erase(c.brain); land.erase(c.brain); c.brain = null
+func _clean() -> void:
+	var now := Time.get_ticks_msec()
+	for i in _gone.keys(): if now - int(_gone[i]) > 6000: _gone.erase(i)
+	if clock > _hc_t or _hc.size() > 90000: _hc.clear(); _hc_t = clock + 25.0 # suit les creusages
+	if prey.is_empty(): return
+	for c: Creature in list.values():
+		var lim: float = {"bird": 125.0, "fish": 72.0}.get(c.def.k, 120.0 if c.def.cat == "mini" else 180.0)
+		if far_of(c.pos) > lim: remove(c)
+func far_of(p: Vector3) -> float:
+	var b := INF
+	for q: CreaturePrey in prey.values(): b = minf(b, q.pos.distance_squared_to(p))
+	return sqrt(b) if b < INF else 60.0
+func near(p: Vector3, d: float) -> bool: return far_of(p) < d
+# ------------------------------------------------------------------ hote : monde vu par les cerveaux
+var _hc := {} ## hauteurs memorisees aux noeuds d'une grille de 1 m : World.height coute ~20 us
+var _hc_t := 0.0
+func _node(i: int, j: int) -> float:
+	var k := (i + 1048576) * 2097152 + j + 1048576; var v: Variant = _hc.get(k)
+	if v == null: v = Game.world.height(float(i), float(j)); _hc[k] = v
+	return v
+func h(x: float, z: float) -> float: ## approchee, pour les sondes
+	var i := floori(x); var j := floori(z); var u := x - i; var w := z - j
+	return lerpf(lerpf(_node(i, j), _node(i + 1, j), u), lerpf(_node(i, j + 1), _node(i + 1, j + 1), u), w)
+func h_exact(x: float, z: float) -> float: return Game.world.height(x, z)
+func biome_open(c: Creature) -> float: ## 1 en terrain degage, moins sous la vegetation dense
+	if clock > c.open_t:
+		c.open_t = clock + randf_range(3, 6); var b: Dictionary = Game.world.biome_at(c.pos.x, c.pos.z)
+		c.open = {"humide": .35, "chaud": .6, "tempere": .7}.get(b.get("clim", ""), 1.0)
+	return c.open
+func cover(p: Vector3) -> float: ## hautes herbes : 0 rien, 1 on y disparait
+	var b: Dictionary = Game.world.biome_at(p.x, p.z); var bio: Variant = Game.world.get("bio")
+	if bio == null: return float(b.get("herbe", .7))
+	var e: Variant = bio.list[int(b.id)]; return clampf(float(e.grass) * float(e.grass_h) * 1.5 + float(e.tree_d) * .4, 0.0, 1.0)
+func trees(p: Vector3, r: float) -> Array: return Game.world.resources_near(p, r, true) if Game.world.has_method("resources_near") else []
+func standing(id: int) -> bool: return not Game.world.has_method("hit_info") or not (Game.world.hit_info(id) as Dictionary).is_empty()
+func nearest(p: Vector3, d: float) -> CreaturePrey:
+	var r: CreaturePrey = null; d *= d
+	for q: CreaturePrey in prey.values():
+		var l := q.pos.distance_squared_to(p)
+		if l < d: d = l; r = q
+	return r
+func near_builds(p: Vector3, r: float) -> bool: return has_builds and (not Game.structures.has_method("near") or Game.structures.near(p, r).size() > 0)
+func scared(p: Vector3) -> bool: return has_builds and Game.structures.scare_at(p)
+func fire(p: Vector3) -> Array: return Game.structures.defenses.brasier(p) if has_builds and "defenses" in Game.structures else [] ## [centre, rayon] du brasero qui couvre ce point
+func hot(p: Vector3) -> bool: return has_builds and float(Game.structures.heat_at(p)) > 1.0
+func wall(a: Vector3, b: Vector3) -> bool: ## une construction coupe-t-elle ce trajet ?
+	if not has_builds: return false
+	b.y = maxf(b.y, h(b.x, b.z)) # blocked() sonde a 0,75 m du sol
+	return bool(Game.structures.blocked(a, b))
+func wall_dist(p: Vector3, dir: Vector3, l: float) -> float: ## distance au premier mur, INF si libre
+	if l <= 0.0 or not wall(p, p + dir * l): return INF
+	var a := 0.0; var b := l
+	for i in 5:
+		var q := (a + b) * .5
+		if wall(p, p + dir * q): b = q
+		else: a = q
+	return a
+func tree(p: Vector3, dir: Vector3, l: float, r: float) -> bool: ## arbre ou rocher devant
+	var sp := get_world_3d().direct_space_state
+	if sp == null: return false
+	_los_q.collision_mask = 4; _los_q.from = p; _los_q.to = p + dir * l
+	if sp.intersect_ray(_los_q).size() > 0: return true
+	var o := Vector3(-dir.z, 0, dir.x) * minf(r * .4, .9) * (1.0 if _frame % 2 == 0 else -1.0)
+	_los_q.from = p + o; _los_q.to = p + o + dir * l * .8
+	return sp.intersect_ray(_los_q).size() > 0
+func terrain_clear(a: Vector3, b: Vector3) -> bool:
+	var n := clampi(int(a.distance_to(b) / 6.0), 2, 10)
+	for i in range(1, n):
+		var q := a.lerp(b, float(i) / n)
+		if _node(roundi(q.x * .5) * 2, roundi(q.z * .5) * 2) > q.y: return false
+	return true
+func line_of_sight(c: Creature, p: CreaturePrey, dist: float) -> bool:
+	var a := c.pos + Vector3(0, maxf(c.height * .9, .4), 0); var b := p.pos + Vector3(0, 1.0 if p.stealth < .6 else 1.45, 0)
+	if c.def.k in ["swim", "fish"]: return true
+	if not terrain_clear(a, b): return false
+	var sp := get_world_3d().direct_space_state
+	if dist > 70.0 or sp == null: return true
+	_los_q.collision_mask = 6; _los_q.from = a; _los_q.to = b
+	if sp.intersect_ray(_los_q).is_empty(): return true
+	return false
+func call_pack(who: BrainLand, peer: int) -> void:
+	var p: CreaturePrey = prey.get(peer)
+	if p == null: return
+	for b: BrainLand in land:
+		if b == who or b.passive or b.target != 0: continue
+		var d := b.c.pos.distance_to(who.c.pos)
+		if (b.herd == who.herd and d < 90.0) or (b.c.kind == who.c.kind and d < 55.0): b.spot(peer, false)
+		elif d < 38.0: b.heard(p.pos, .8)
+func hurt_prey(c: Creature, p: CreaturePrey, dmg: float, knock: float) -> void:
+	dmg *= [.5, 1.0, 1.1, 1.35][difficulty] # le joueur applique en plus son propre reglage
+	Net.hurt(p.peer, dmg, c.pos, knock, c.killer()); struck.emit(c.id, p.peer, dmg)
+## Etat inflige a un joueur : saigne, venin, gel, brule, effroi, choc, grippe, projete. Le joueur vise l'applique chez lui (CreatureFx).
+func status(p: CreaturePrey, n: String, t: float, a := 0.0) -> void:
+	p.marks[n] = clock + t; event_to(p.peer, "etat", {"n": n, "t": t, "a": a})
+func can_reach(a: Vector3, b: Vector3) -> bool: return not (has_builds and wall(a, b))
+## Un dinosaure en blesse un autre : ni butin ni experience pour personne.
+func wound(v: Creature, dmg: float, by: Creature) -> void:
+	if not is_instance_valid(v) or v.dead or not list.has(v.id): return
+	Net.op("hit", {"id": v.id, "dmg": dmg, "from": by.pos, "why": "predateur", "loot": 0.0, "crit": false})
+	if v.brain is BrainLand and not v.dead: v.brain.bitten(by)
+func victim(b: BrainLand) -> BrainLand: ## proie la plus proche a la portee d'un carnivore
+	var best: BrainLand = null; var bd := 46.0
+	for o: BrainLand in land:
+		if o.c.kind == b.c.kind or o.c.alpha or o.target != 0 or o.perched: continue
+		var ok: bool = o.passive or (o.d.get("regime", "") == "herbi" and o.tier <= b.tier + (1 if b.herd.members.size() > 2 else 0)) or o.tier <= b.tier - 2
+		if not ok: continue
+		var l := o.c.pos.distance_to(b.c.pos)
+		if l < bd: bd = l; best = o
+	return best
+## Appel de renforts reussi : alerte tout le voisinage et fait venir deux congeneres de l'horizon.
+func reinforce(who: BrainLand, peer: int) -> void:
+	var p: CreaturePrey = prey.get(peer)
+	if p == null: return
+	for b: BrainLand in land:
+		if b == who or b.passive or b.target != 0: continue
+		if b.c.pos.distance_to(who.c.pos) < 95.0 and b.d.get("regime", "") == who.d.get("regime", ""): b.spot(peer, false)
+	var n := 0
+	for b: BrainLand in land: if b.target == peer: n += 1
+	for i in 2:
+		if n + _queue.size() >= 7 or land.size() > CreatureSpawner.MAX_DINO + 6: return
+		var q := spawner.behind(p, 48.0, 72.0)
+		if q == Vector3.INF: return
+		var h := new_herd(p.pos); h.call = peer; enqueue(who.c.kind, q, false, h); n += 1
+func jab(peer: int) -> void: ## le joueur saisi se debat
+	var p: CreaturePrey = prey.get(peer); if p: p.struggle += 1
+@rpc("any_peer", "reliable") func _jab() -> void: if multiplayer.is_server(): jab(multiplayer.get_remote_sender_id())
+func struggle() -> void: ## joueur local
+	if Net.is_host(): jab(Net.me())
+	else: _jab.rpc_id(1)
+func _on_event(n: String, _d: Dictionary) -> void:
+	if n == "eat" and Net.is_host() and prey.has(Net.me()): prey[Net.me()].marks.erase("saigne")
+func damage_builds(p: Vector3, r: float, dmg: float) -> void:
+	if has_builds: Game.structures.damage_near(p, r, dmg)
+func shake_at(p: Vector3, r: float, k: float) -> void:
+	for q: CreaturePrey in prey.values():
+		var d := q.pos.distance_to(p)
+		if d < r: event_to(q.peer, "secousse", {"p": k * (1.0 - d / r)})
+func event_to(peer: int, n: String, d: Dictionary) -> void: Net.event(peer, n, d)
+func _hear(p: Vector3, r: float) -> void:
+	for b in brains:
+		var d := b.c.pos.distance_to(p); var k := .7 if b.c.def.k == "fish" else 1.0
+		if d < r * k and b.target == 0: b.heard(p, 1.0 - d / (r * k))
+func _spits() -> void:
+	for i in range(spits.size() - 1, -1, -1):
+		var s: Array = spits[i]
+		if clock < s[0]: continue
+		spits.remove_at(i)
+		for p: CreaturePrey in prey.values():
+			if (p.pos + Vector3(0, .9, 0)).distance_to(s[1]) < 1.55 and is_instance_valid(s[2]):
+				hurt_prey(s[2], p, s[3], 1.0); event_to(p.peer, "aveugle", {"t": 3.6})
+				if s[2].def.get("venin", false): status(p, "venin", 6.0)
+func peer_pos(peer: int) -> Variant: ## partout, pour le regard des creatures
+	if Game.players_root == null: return null
+	if _pp_frame != Engine.get_process_frames(): _pp_frame = Engine.get_process_frames(); _pp = Game.players_root.positions()
+	return _pp.get(peer)
+var _pp := {}; var _pp_frame := -1
+# ------------------------------------------------------------------ coups et mort
+func _hit_check(op: Dictionary, peer: int) -> bool:
+	var c: Creature = list.get(op.get("id", 0)); var dmg := float(op.get("dmg", 0))
+	if c == null or c.dead or dmg <= 0.0 or not is_finite(dmg): return false
+	if peer != Net.me() and (not prey.has(peer) or (prey[peer] as CreaturePrey).pos.distance_to(c.pos) > 140.0): return false
+	dmg = minf(dmg, 1000.0) * (.65 if c.alpha and c.variant == 3 and op.get("why", "") != "predateur" else 1.0) # l'alpha dore est cuirasse
+	if op.get("why", "") == "predateur" and peer != Net.me(): return false
+	if peer != Net.me(): op.erase("pour")
+	op["dmg"] = dmg; op["hp"] = maxf(c.hp - dmg, 0.0); op["dead"] = op.hp <= 0.0; op["loot"] = clampf(float(op.get("loot", 0)), 0.0, 1.0)
+	if not op.get("from") is Vector3: op["from"] = c.pos
+	return true
+func _hit_apply(op: Dictionary) -> void:
+	var c: Creature = list.get(op.id)
+	if c == null: return
+	c.hp = op.hp; c.play_hit(c.hp / c.max_hp, op.from, op.get("crit", false), op.by == Net.me() and op.why == "joueur")
+	if Net.is_host():
+		var wild: bool = op.why == "predateur"
+		var qui: int = op.get("pour", op.by) # piege : le butin va au joueur le plus proche
+		if not wild: c.hurt_by[qui] = float(c.hurt_by.get(qui, 0.0)) + op.dmg
+		if wild: pass
+		elif not op.dead: c.brain.damaged(op.by if op.why == "joueur" else 0, op.from, op.dmg / c.max_hp)
+		else: _reward(c, qui, op.loot)
+	if op.dead: _forget(c); c.die()
+func _reward(c: Creature, killer: int, bonus: float) -> void:
+	var loot := {}; var k := (1.0 + bonus) * ((2.2 if c.variant == 3 else 1.6) if c.alpha else 1.0)
+	for i in c.def.loot:
+		var r: Array = c.def.loot[i]; var x := randf_range(float(r[0]), float(r[1]) + .999) if r[0] != r[1] else float(r[0])
+		var n := int(floor(x)); var y := n * k; n = int(y) + (1 if randf() < y - int(y) else 0)
+		if n > 0: loot[i] = n
+	if c.alpha: loot["coeur_alpha"] = 1
+	var xp := int(float(c.def.xp) * (3.0 if c.alpha else 1.0))
+	Net.give(killer, loot, xp, 0); Net.event(killer, "kill", {"kind": c.kind, "tier": int(c.def.tier), "alpha": c.alpha})
+	for p in c.hurt_by: # les compagnons de chasse apprennent aussi
+		if p != killer and Net.players.has(p) and c.hurt_by[p] > c.max_hp * .1: Net.give(p, {}, int(xp * .6), 0)
+	_hear(c.pos, 12.0)
+# ------------------------------------------------------------------ reseau
+func send_act(c: Creature, type: String, to: Vector3, arg: float) -> void:
+	c.play_act(type, to, arg)
+	if not Net.online: return
+	for p in Net.players:
+		if p != Net.me() and eyes.has(p) and (eyes[p] as Vector3).distance_squared_to(c.pos) < 19600.0: _act.rpc_id(p, c.id, ACTS.find(type), to, arg)
+@rpc("authority", "reliable") func _act(id: int, type: int, to: Vector3, arg: float) -> void:
+	var c: Creature = list.get(id)
+	if c and type >= 0 and type < ACTS.size(): c.play_act(ACTS[type], to, arg)
+@rpc("any_peer", "unreliable") func _noise(pos: Vector3, radius: float) -> void:
+	var p: CreaturePrey = prey.get(multiplayer.get_remote_sender_id())
+	if multiplayer.is_server() and p and p.pos.distance_to(pos) < 60.0: _hear(pos, clampf(radius, 0.0, 60.0))
+func _broadcast() -> void:
+	var order := Net.players.keys(); order.sort()
+	for peer in Net.players:
+		if peer == Net.me() or not eyes.has(peer) or not multiplayer.get_peers().has(peer): continue
+		var o: Vector3 = eyes[peer]; var buf := StreamPeerBuffer.new(); var n := 0
+		for c: Creature in list.values():
+			var lim: float = {"bird": 100.0, "fish": 55.0}.get(c.def.k, 95.0 if c.def.cat == "mini" else 170.0)
+			if c.pos.distance_squared_to(o) > lim * lim: continue
+			if n == 0: buf = StreamPeerBuffer.new(); buf.put_float(o.x); buf.put_float(o.z)
+			var r := c.pos - Vector3(o.x, 0, o.z)
+			buf.put_u16(c.id); buf.put_u16(_kind_i[c.kind]); buf.put_u8(int(c.st) | (16 if c.alpha else 0) | (32 if c.hunting else 0) | (c.variant << 6)) # 17 octets par bete, espece sur 16 bits
+			buf.put_16(int(clampf(r.x / Q, -32000, 32000))); buf.put_16(int(clampf(r.y / Q, -32000, 32000))); buf.put_16(int(clampf(r.z / Q, -32000, 32000)))
+			buf.put_u8(int(fposmod(c.yaw, TAU) / TAU * 256.0) & 255); buf.put_8(int(clampf(c.pitch * 80.0, -127, 127))); buf.put_8(int(clampf(c.roll * 80.0, -127, 127)))
+			buf.put_u8(int(clampf(c.speed * 10.0, 0, 255))); buf.put_u8(order.find(c.look_at_peer) + 1); buf.put_u8(maxi(1, int(c.hp / c.max_hp * 255.0)))
+			n += 1
+			if n >= 72: _pack.rpc_id(peer, buf.data_array); n = 0
+		if n > 0: _pack.rpc_id(peer, buf.data_array)
+@rpc("authority", "unreliable_ordered") func _pack(data: PackedByteArray) -> void:
+	if not Game.running or data.size() < 8: return
+	var b := StreamPeerBuffer.new(); b.data_array = data; var ox := b.get_float(); var oz := b.get_float(); var now := Time.get_ticks_msec() * .001; var made := 0
+	var order := Net.players.keys(); order.sort()
+	while b.get_available_bytes() >= 17:
+		var id := b.get_u16(); var k := b.get_u16(); var f := b.get_u8()
+		var p := Vector3(ox + b.get_16() * Q, b.get_16() * Q, oz + b.get_16() * Q); var y := b.get_u8() / 256.0 * TAU; var pi := b.get_8() / 80.0; var ro := b.get_8() / 80.0; var sp := b.get_u8() * .1; var lk := b.get_u8(); var hp := b.get_u8() / 255.0
+		if _gone.has(id) or k >= _kinds.size(): continue
+		var c: Creature = list.get(id)
+		if c and c.kind != _kinds[k]: remove(c); _gone.erase(id); c = null
+		if c == null:
+			if made >= 2 or not loaded(_kinds[k]): continue
+			made += 1; c = _make(id, _kinds[k], f & 16 != 0, f >> 6)
+		c.hp = hp * c.max_hp; c.hunting = f & 32 != 0; c.push(now, p, y, pi, ro, sp, f & 15, order[lk - 1] if lk > 0 and lk <= order.size() else 0)
+func _guest(dt: float) -> void:
+	_tidy -= dt
+	if _tidy > 0.0: return
+	_tidy = .5; var now := Time.get_ticks_msec()
+	for i in _gone.keys(): if now - int(_gone[i]) > 6000: _gone.erase(i)
+	for c: Creature in list.values(): if c.seen > 1.6: list.erase(c.id); c.queue_free()

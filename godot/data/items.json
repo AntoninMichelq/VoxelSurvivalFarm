@@ -1,0 +1,1545 @@
+{
+"bois": {
+"n": "Bois",
+"k": "mat",
+"s": 99,
+"v": 1
+},
+"pierre": {
+"n": "Pierre",
+"k": "mat",
+"s": 99,
+"v": 1
+},
+"fibre": {
+"n": "Fibre",
+"k": "mat",
+"s": 99,
+"v": 1
+},
+"silex": {
+"n": "Silex",
+"k": "mat",
+"s": 99,
+"v": 2
+},
+"cuir": {
+"n": "Cuir",
+"k": "mat",
+"s": 99,
+"v": 6
+},
+"os": {
+"n": "Os",
+"k": "mat",
+"s": 99,
+"v": 4
+},
+"croc": {
+"n": "Croc",
+"k": "mat",
+"s": 99,
+"v": 15
+},
+"plume": {
+"n": "Plume",
+"k": "mat",
+"s": 99,
+"v": 3
+},
+"griffe": {
+"n": "Griffe",
+"k": "mat",
+"s": 99,
+"v": 12
+},
+"ecaille": {
+"n": "Écaille",
+"k": "mat",
+"s": 99,
+"v": 10
+},
+"charbon": {
+"n": "Charbon",
+"k": "mat",
+"s": 99,
+"v": 4
+},
+"minerai_cuivre": {
+"n": "Minerai de cuivre",
+"k": "mat",
+"s": 99,
+"v": 6
+},
+"minerai_fer": {
+"n": "Minerai de fer",
+"k": "mat",
+"s": 99,
+"v": 9
+},
+"cristal": {
+"n": "Cristal",
+"k": "mat",
+"s": 99,
+"v": 25
+},
+"lingot_cuivre": {
+"n": "Lingot de cuivre",
+"k": "mat",
+"s": 99,
+"v": 16
+},
+"lingot_fer": {
+"n": "Lingot de fer",
+"k": "mat",
+"s": 99,
+"v": 24
+},
+"ambre": {
+"n": "Ambre",
+"k": "mat",
+"s": 99,
+"v": 60
+},
+"corde": {
+"n": "Corde",
+"k": "mat",
+"s": 99,
+"v": 4
+},
+"planche": {
+"n": "Planche",
+"k": "mat",
+"s": 99,
+"v": 3
+},
+"verre": {
+"n": "Verre",
+"k": "mat",
+"s": 99,
+"v": 8
+},
+"sable": {
+"n": "Sable",
+"k": "mat",
+"s": 99,
+"v": 1
+},
+"argile": {
+"n": "Argile",
+"k": "mat",
+"s": 99,
+"v": 2
+},
+"terre": {
+"n": "Terre",
+"k": "mat",
+"s": 99,
+"v": 0
+},
+"compost": {
+"n": "Compost",
+"k": "mat",
+"s": 99,
+"v": 5
+},
+"coeur_alpha": {
+"n": "Cœur d'alpha",
+"k": "mat",
+"s": 99,
+"v": 250
+},
+"farine": {
+"n": "Farine",
+"k": "mat",
+"s": 99,
+"v": 8
+},
+"oeuf_dino": {
+"n": "Œuf de dinosaure",
+"k": "mat",
+"s": 99,
+"v": 80
+},
+"brique": {
+"n": "Brique",
+"k": "mat",
+"s": 99,
+"v": 5
+},
+"tissu": {
+"n": "Tissu",
+"k": "mat",
+"s": 99,
+"v": 6
+},
+"baies": {
+"n": "Baies",
+"k": "food",
+"s": 30,
+"f": 8,
+"w": 6,
+"h": 0,
+"v": 2
+},
+"champignon": {
+"n": "Champignon",
+"k": "food",
+"s": 30,
+"f": 8,
+"w": 2,
+"h": 0,
+"v": 3
+},
+"noix_coco": {
+"n": "Noix de coco",
+"k": "food",
+"s": 30,
+"f": 10,
+"w": 18,
+"h": 0,
+"v": 5
+},
+"viande_crue": {
+"n": "Viande crue",
+"k": "food",
+"s": 30,
+"f": 10,
+"w": 0,
+"h": -6,
+"v": 6
+},
+"viande_cuite": {
+"n": "Viande grillée",
+"k": "food",
+"s": 30,
+"f": 38,
+"w": 0,
+"h": 6,
+"v": 14
+},
+"poisson_cru": {
+"n": "Poisson cru",
+"k": "food",
+"s": 30,
+"f": 8,
+"w": 2,
+"h": -3,
+"v": 8
+},
+"poisson_cuit": {
+"n": "Poisson grillé",
+"k": "food",
+"s": 30,
+"f": 30,
+"w": 0,
+"h": 6,
+"v": 18
+},
+"oeuf": {
+"n": "Œuf de dodo",
+"k": "food",
+"s": 30,
+"f": 8,
+"w": 2,
+"h": 0,
+"v": 8
+},
+"omelette": {
+"n": "Omelette",
+"k": "food",
+"s": 30,
+"f": 32,
+"w": 0,
+"h": 10,
+"v": 26
+},
+"ble": {
+"n": "Blé",
+"k": "food",
+"s": 30,
+"f": 2,
+"w": 0,
+"h": 0,
+"v": 6
+},
+"carotte": {
+"n": "Carotte",
+"k": "food",
+"s": 30,
+"f": 12,
+"w": 4,
+"h": 0,
+"v": 9
+},
+"mais": {
+"n": "Maïs",
+"k": "food",
+"s": 30,
+"f": 14,
+"w": 3,
+"h": 0,
+"v": 12
+},
+"tomate": {
+"n": "Tomate",
+"k": "food",
+"s": 30,
+"f": 10,
+"w": 10,
+"h": 0,
+"v": 12
+},
+"citrouille": {
+"n": "Citrouille",
+"k": "food",
+"s": 30,
+"f": 12,
+"w": 4,
+"h": 0,
+"v": 30
+},
+"fraise": {
+"n": "Fraise",
+"k": "food",
+"s": 30,
+"f": 9,
+"w": 8,
+"h": 1,
+"v": 14
+},
+"pomme_terre": {
+"n": "Pomme de terre",
+"k": "food",
+"s": 30,
+"f": 10,
+"w": 0,
+"h": 0,
+"v": 10
+},
+"piment": {
+"n": "Piment",
+"k": "food",
+"s": 30,
+"f": 4,
+"w": -6,
+"h": 0,
+"v": 18,
+"buff": [
+"chaud",
+180
+]
+},
+"melon": {
+"n": "Melon",
+"k": "food",
+"s": 30,
+"f": 14,
+"w": 24,
+"h": 0,
+"v": 34
+},
+"fruit_ambre": {
+"n": "Fruit d'ambre",
+"k": "food",
+"s": 30,
+"f": 25,
+"w": 20,
+"h": 25,
+"v": 120
+},
+"pain": {
+"n": "Pain",
+"k": "food",
+"s": 30,
+"f": 35,
+"w": 0,
+"h": 4,
+"v": 30
+},
+"soupe": {
+"n": "Soupe de légumes",
+"k": "food",
+"s": 30,
+"f": 45,
+"w": 30,
+"h": 15,
+"v": 55,
+"buff": [
+"regen",
+120
+]
+},
+"ragout": {
+"n": "Ragoût de dino",
+"k": "food",
+"s": 30,
+"f": 75,
+"w": 15,
+"h": 30,
+"v": 90,
+"buff": [
+"force",
+300
+]
+},
+"tarte": {
+"n": "Tarte à la citrouille",
+"k": "food",
+"s": 30,
+"f": 60,
+"w": 5,
+"h": 20,
+"v": 110,
+"buff": [
+"vigueur",
+300
+]
+},
+"salade": {
+"n": "Salade du fermier",
+"k": "food",
+"s": 30,
+"f": 35,
+"w": 28,
+"h": 14,
+"v": 60,
+"buff": [
+"vitesse",
+240
+]
+},
+"confiture": {
+"n": "Confiture",
+"k": "food",
+"s": 30,
+"f": 25,
+"w": 8,
+"h": 10,
+"v": 50
+},
+"chili": {
+"n": "Chili brûlant",
+"k": "food",
+"s": 30,
+"f": 60,
+"w": 0,
+"h": 25,
+"v": 100,
+"buff": [
+"chaud",
+480
+]
+},
+"graine_ble": {
+"n": "Graines : Blé",
+"k": "seed",
+"s": 99,
+"crop": "ble",
+"v": 2
+},
+"graine_carotte": {
+"n": "Graines : Carotte",
+"k": "seed",
+"s": 99,
+"crop": "carotte",
+"v": 3
+},
+"graine_pomme_terre": {
+"n": "Graines : Pomme de terre",
+"k": "seed",
+"s": 99,
+"crop": "pomme_terre",
+"v": 3
+},
+"graine_fraise": {
+"n": "Graines : Fraise",
+"k": "seed",
+"s": 99,
+"crop": "fraise",
+"v": 4
+},
+"graine_tomate": {
+"n": "Graines : Tomate",
+"k": "seed",
+"s": 99,
+"crop": "tomate",
+"v": 4
+},
+"graine_mais": {
+"n": "Graines : Maïs",
+"k": "seed",
+"s": 99,
+"crop": "mais",
+"v": 4
+},
+"graine_piment": {
+"n": "Graines : Piment",
+"k": "seed",
+"s": 99,
+"crop": "piment",
+"v": 6
+},
+"graine_citrouille": {
+"n": "Graines : Citrouille",
+"k": "seed",
+"s": 99,
+"crop": "citrouille",
+"v": 10
+},
+"graine_melon": {
+"n": "Graines : Melon",
+"k": "seed",
+"s": 99,
+"crop": "melon",
+"v": 11
+},
+"graine_fruit_ambre": {
+"n": "Noyau : Fruit d'ambre",
+"k": "seed",
+"s": 99,
+"crop": "fruit_ambre",
+"v": 40
+},
+"hache_pierre": {
+"n": "Hache en pierre",
+"k": "tool",
+"s": 1,
+"tool": "axe",
+"tier": 1,
+"dmg": 12,
+"spd": 0.6,
+"dur": 120,
+"v": 5
+},
+"pioche_pierre": {
+"n": "Pioche en pierre",
+"k": "tool",
+"s": 1,
+"tool": "pick",
+"tier": 1,
+"dmg": 9,
+"spd": 0.6,
+"dur": 120,
+"v": 5
+},
+"lance_pierre": {
+"n": "Lance en pierre",
+"k": "tool",
+"s": 1,
+"tool": "spear",
+"tier": 1,
+"dmg": 18,
+"spd": 0.65,
+"dur": 120,
+"v": 5,
+"reach": 4.2
+},
+"houe_pierre": {
+"n": "Houe en pierre",
+"k": "tool",
+"s": 1,
+"tool": "hoe",
+"tier": 1,
+"dmg": 4,
+"spd": 0.45,
+"dur": 120,
+"v": 5
+},
+"hache_cuivre": {
+"n": "Hache en cuivre",
+"k": "tool",
+"s": 1,
+"tool": "axe",
+"tier": 2,
+"dmg": 18,
+"spd": 0.6,
+"dur": 260,
+"v": 40
+},
+"pioche_cuivre": {
+"n": "Pioche en cuivre",
+"k": "tool",
+"s": 1,
+"tool": "pick",
+"tier": 2,
+"dmg": 14,
+"spd": 0.6,
+"dur": 260,
+"v": 40
+},
+"lance_cuivre": {
+"n": "Lance en cuivre",
+"k": "tool",
+"s": 1,
+"tool": "spear",
+"tier": 2,
+"dmg": 27,
+"spd": 0.65,
+"dur": 260,
+"v": 40,
+"reach": 4.2
+},
+"houe_cuivre": {
+"n": "Houe en cuivre",
+"k": "tool",
+"s": 1,
+"tool": "hoe",
+"tier": 2,
+"dmg": 4,
+"spd": 0.45,
+"dur": 260,
+"v": 40
+},
+"epee_cuivre": {
+"n": "Épée en cuivre",
+"k": "tool",
+"s": 1,
+"tool": "sword",
+"tier": 2,
+"dmg": 26,
+"spd": 0.42,
+"dur": 260,
+"v": 40
+},
+"hache_fer": {
+"n": "Hache en fer",
+"k": "tool",
+"s": 1,
+"tool": "axe",
+"tier": 3,
+"dmg": 25,
+"spd": 0.6,
+"dur": 520,
+"v": 90
+},
+"pioche_fer": {
+"n": "Pioche en fer",
+"k": "tool",
+"s": 1,
+"tool": "pick",
+"tier": 3,
+"dmg": 19,
+"spd": 0.6,
+"dur": 520,
+"v": 90
+},
+"lance_fer": {
+"n": "Lance en fer",
+"k": "tool",
+"s": 1,
+"tool": "spear",
+"tier": 3,
+"dmg": 38,
+"spd": 0.65,
+"dur": 520,
+"v": 90,
+"reach": 4.2
+},
+"houe_fer": {
+"n": "Houe en fer",
+"k": "tool",
+"s": 1,
+"tool": "hoe",
+"tier": 3,
+"dmg": 4,
+"spd": 0.45,
+"dur": 520,
+"v": 90
+},
+"epee_fer": {
+"n": "Épée en fer",
+"k": "tool",
+"s": 1,
+"tool": "sword",
+"tier": 3,
+"dmg": 36,
+"spd": 0.42,
+"dur": 520,
+"v": 90
+},
+"hache_cristal": {
+"n": "Hache en cristal",
+"k": "tool",
+"s": 1,
+"tool": "axe",
+"tier": 4,
+"dmg": 36,
+"spd": 0.6,
+"dur": 1100,
+"v": 220
+},
+"pioche_cristal": {
+"n": "Pioche en cristal",
+"k": "tool",
+"s": 1,
+"tool": "pick",
+"tier": 4,
+"dmg": 27,
+"spd": 0.6,
+"dur": 1100,
+"v": 220
+},
+"lance_cristal": {
+"n": "Lance en cristal",
+"k": "tool",
+"s": 1,
+"tool": "spear",
+"tier": 4,
+"dmg": 54,
+"spd": 0.65,
+"dur": 1100,
+"v": 220,
+"reach": 4.2
+},
+"epee_cristal": {
+"n": "Épée en cristal",
+"k": "tool",
+"s": 1,
+"tool": "sword",
+"tier": 4,
+"dmg": 51,
+"spd": 0.42,
+"dur": 1100,
+"v": 220
+},
+"pelle": {
+"n": "Pelle",
+"k": "tool",
+"s": 1,
+"tool": "shovel",
+"tier": 1,
+"dmg": 6,
+"spd": 0.35,
+"dur": 300,
+"v": 8
+},
+"arrosoir": {
+"n": "Arrosoir",
+"k": "tool",
+"s": 1,
+"tool": "can",
+"tier": 1,
+"dmg": 2,
+"spd": 0.4,
+"dur": 0,
+"v": 15,
+"cap": 12
+},
+"arrosoir_fer": {
+"n": "Arrosoir en fer",
+"k": "tool",
+"s": 1,
+"tool": "can",
+"tier": 2,
+"dmg": 2,
+"spd": 0.35,
+"dur": 0,
+"v": 70,
+"cap": 40
+},
+"arc": {
+"n": "Arc",
+"k": "tool",
+"s": 1,
+"tool": "bow",
+"tier": 1,
+"dmg": 26,
+"spd": 0.9,
+"dur": 300,
+"v": 30,
+"ammo": "fleche"
+},
+"arbalete": {
+"n": "Arbalète",
+"k": "tool",
+"s": 1,
+"tool": "bow",
+"tier": 3,
+"dmg": 60,
+"spd": 1.5,
+"dur": 600,
+"v": 140,
+"ammo": "fleche"
+},
+"canne": {
+"n": "Canne à pêche",
+"k": "tool",
+"s": 1,
+"tool": "rod",
+"tier": 1,
+"dmg": 1,
+"spd": 0.8,
+"dur": 120,
+"v": 18
+},
+"torche": {
+"n": "Torche",
+"k": "tool",
+"s": 1,
+"tool": "torch",
+"tier": 1,
+"dmg": 7,
+"spd": 0.5,
+"dur": 0,
+"v": 4
+},
+"gourdin_croc": {
+"n": "Gourdin à crocs",
+"k": "tool",
+"s": 1,
+"tool": "sword",
+"tier": 3,
+"dmg": 46,
+"spd": 0.75,
+"dur": 600,
+"v": 160
+},
+"fleche": {
+"n": "Flèche",
+"k": "ammo",
+"s": 99,
+"v": 1
+},
+"fleche_fer": {
+"n": "Flèche en fer",
+"k": "ammo",
+"s": 99,
+"v": 4,
+"dmg": 14
+},
+"gourde": {
+"n": "Gourde",
+"k": "drink",
+"s": 1,
+"cap": 5,
+"v": 12
+},
+"bandage": {
+"n": "Bandage",
+"k": "heal",
+"s": 20,
+"h": 35,
+"v": 10
+},
+"elixir": {
+"n": "Élixir d'ambre",
+"k": "heal",
+"s": 10,
+"h": 100,
+"v": 120
+},
+"casque_cuir": {
+"n": "Casque en cuir",
+"k": "armor",
+"s": 1,
+"slot": "casque",
+"def_": 0.036,
+"warm": 0.105,
+"v": 12
+},
+"plastron_cuir": {
+"n": "Plastron en cuir",
+"k": "armor",
+"s": 1,
+"slot": "plastron",
+"def_": 0.054,
+"warm": 0.158,
+"v": 18
+},
+"jambieres_cuir": {
+"n": "Jambières en cuir",
+"k": "armor",
+"s": 1,
+"slot": "jambieres",
+"def_": 0.03,
+"warm": 0.087,
+"v": 10
+},
+"casque_os": {
+"n": "Casque en os",
+"k": "armor",
+"s": 1,
+"slot": "casque",
+"def_": 0.066,
+"warm": 0.045,
+"v": 24
+},
+"plastron_os": {
+"n": "Plastron en os",
+"k": "armor",
+"s": 1,
+"slot": "plastron",
+"def_": 0.099,
+"warm": 0.068,
+"v": 36
+},
+"jambieres_os": {
+"n": "Jambières en os",
+"k": "armor",
+"s": 1,
+"slot": "jambieres",
+"def_": 0.055,
+"warm": 0.037,
+"v": 20
+},
+"casque_ecaille": {
+"n": "Casque en écailles",
+"k": "armor",
+"s": 1,
+"slot": "casque",
+"def_": 0.102,
+"warm": 0.09,
+"v": 54
+},
+"plastron_ecaille": {
+"n": "Plastron en écailles",
+"k": "armor",
+"s": 1,
+"slot": "plastron",
+"def_": 0.153,
+"warm": 0.135,
+"v": 81
+},
+"jambieres_ecaille": {
+"n": "Jambières en écailles",
+"k": "armor",
+"s": 1,
+"slot": "jambieres",
+"def_": 0.085,
+"warm": 0.075,
+"v": 45
+},
+"casque_cristal": {
+"n": "Casque en cristal",
+"k": "armor",
+"s": 1,
+"slot": "casque",
+"def_": 0.138,
+"warm": 0.12,
+"v": 126
+},
+"plastron_cristal": {
+"n": "Plastron en cristal",
+"k": "armor",
+"s": 1,
+"slot": "plastron",
+"def_": 0.207,
+"warm": 0.18,
+"v": 189
+},
+"jambieres_cristal": {
+"n": "Jambières en cristal",
+"k": "armor",
+"s": 1,
+"slot": "jambieres",
+"def_": 0.115,
+"warm": 0.1,
+"v": 105
+},
+"manteau": {
+"n": "Manteau de fourrure",
+"k": "armor",
+"s": 1,
+"slot": "cape",
+"def_": 0.03,
+"warm": 0.7,
+"v": 60
+},
+"cape_plumes": {
+"n": "Cape de plumes",
+"k": "armor",
+"s": 1,
+"slot": "cape",
+"def_": 0.02,
+"warm": 0.1,
+"glide": true,
+"v": 180
+},
+"masque_plongee": {
+"n": "Masque de plongée",
+"k": "armor",
+"s": 1,
+"slot": "cape",
+"def_": 0,
+"warm": 0,
+"breath": 3,
+"v": 90
+},
+"sol_bois": {
+"n": "Sol en bois",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"sol_pierre": {
+"n": "Sol en pierre",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"sol_brique": {
+"n": "Sol en brique",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"sol_fer": {
+"n": "Sol en fer",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"mur_bois": {
+"n": "Mur en bois",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"mur_pierre": {
+"n": "Mur en pierre",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"mur_brique": {
+"n": "Mur en brique",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"mur_fer": {
+"n": "Mur en fer",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"mur_bas_bois": {
+"n": "Muret en bois",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"mur_bas_pierre": {
+"n": "Muret en pierre",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"mur_bas_brique": {
+"n": "Muret en brique",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"mur_bas_fer": {
+"n": "Muret en fer",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"pilier_bois": {
+"n": "Pilier en bois",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"pilier_pierre": {
+"n": "Pilier en pierre",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"pilier_brique": {
+"n": "Pilier en brique",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"pilier_fer": {
+"n": "Pilier en fer",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"escalier_bois": {
+"n": "Escalier en bois",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"escalier_pierre": {
+"n": "Escalier en pierre",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"escalier_brique": {
+"n": "Escalier en brique",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"escalier_fer": {
+"n": "Escalier en fer",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"garde_bois": {
+"n": "Garde-corps en bois",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"garde_pierre": {
+"n": "Garde-corps en pierre",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"garde_brique": {
+"n": "Garde-corps en brique",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"garde_fer": {
+"n": "Garde-corps en fer",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"toit_bois": {
+"n": "Toit en bois",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"toit_pierre": {
+"n": "Toit en pierre",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"toit_brique": {
+"n": "Toit en brique",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"toit_fer": {
+"n": "Toit en fer",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"mur_fenetre": {
+"n": "Mur à fenêtre en bois",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"fenetre_pierre": {
+"n": "Mur à fenêtre en pierre",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"fenetre_brique": {
+"n": "Mur à fenêtre en brique",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"fenetre_fer": {
+"n": "Mur à fenêtre en fer",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"mur_porte": {
+"n": "Mur à porte en bois",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"mur_pierre_porte": {
+"n": "Mur à porte en pierre",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"porte_brique": {
+"n": "Mur à porte en brique",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"porte_fer": {
+"n": "Mur à porte en fer",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"arche_bois": {
+"n": "Arche en bois",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"arche_pierre": {
+"n": "Arche en pierre",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"arche_brique": {
+"n": "Arche en brique",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"arche_fer": {
+"n": "Arche en fer",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"portail_bois": {
+"n": "Grand portail en bois",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"portail_pierre": {
+"n": "Grand portail en pierre",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"portail_brique": {
+"n": "Grand portail en brique",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"portail_fer": {
+"n": "Grand portail en fer",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"trappe_bois": {
+"n": "Trappe en bois",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"trappe_pierre": {
+"n": "Trappe en pierre",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"trappe_brique": {
+"n": "Trappe en brique",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"trappe_fer": {
+"n": "Trappe en fer",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"echelle_bois": {
+"n": "Échelle en bois",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"echelle_fer": {
+"n": "Échelle en fer",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"feu_camp": {
+"n": "Feu de camp",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"etabli": {
+"n": "Établi",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"fourneau": {
+"n": "Fourneau",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"enclume": {
+"n": "Forge",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"cuisine": {
+"n": "Cuisine",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"coffre": {
+"n": "Coffre",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"tonneau": {
+"n": "Tonneau",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"etagere": {
+"n": "Étagère murale",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"armoire": {
+"n": "Armoire",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"lit": {
+"n": "Lit",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"table": {
+"n": "Table",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"chaise": {
+"n": "Chaise",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"banc": {
+"n": "Banc",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"bibliotheque": {
+"n": "Bibliothèque",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"tapis": {
+"n": "Tapis",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"cheminee": {
+"n": "Cheminée",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"torche_pied": {
+"n": "Torche sur pied",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"torche_murale": {
+"n": "Torche murale",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"lanterne": {
+"n": "Lanterne murale",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"lustre": {
+"n": "Lustre",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"brasero": {
+"n": "Brasero",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"lampe_cristal": {
+"n": "Lampe en cristal",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"panneau": {
+"n": "Panneau à écrire",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"tableau": {
+"n": "Tableau",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"banniere": {
+"n": "Bannière",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"trophee_raptor": {
+"n": "Trophée de raptor",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"trophee_trex": {
+"n": "Trophée de tyrannosaure",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"pot_fleurs": {
+"n": "Pot de fleurs",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"jardiniere": {
+"n": "Jardinière",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"statue_raptor": {
+"n": "Statue de raptor",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"epouvantail": {
+"n": "Épouvantail",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"arroseur": {
+"n": "Arroseur",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"composteur": {
+"n": "Composteur",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"nichoir": {
+"n": "Nichoir à dodos",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"comptoir": {
+"n": "Comptoir de vente",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"puits": {
+"n": "Puits",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"serre": {
+"n": "Serre",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"cloture": {
+"n": "Clôture",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"portillon": {
+"n": "Portillon",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"palissade": {
+"n": "Palissade",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"palissade_porte": {
+"n": "Porte de palissade",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"pieux": {
+"n": "Pieux",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"piege_machoire": {
+"n": "Piège à mâchoires",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"cloche_alarme": {
+"n": "Cloche d'alarme",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"baliste": {
+"n": "Baliste",
+"k": "build",
+"s": 50,
+"v": 3
+},
+"radeau": {
+"n": "Radeau",
+"k": "build",
+"s": 50,
+"v": 3
+}
+}

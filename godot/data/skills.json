@@ -1,0 +1,758 @@
+{
+"s_robuste": {
+"b": "survie",
+"n": "Robuste",
+"d": "+15 vie max par rang",
+"pos": [
+0,
+0
+],
+"req": [],
+"lv": 1,
+"max": 5,
+"cost": 1,
+"fx": {
+"hp": 15
+}
+},
+"s_endurant": {
+"b": "survie",
+"n": "Endurant",
+"d": "+12 % endurance par rang",
+"pos": [
+1,
+0
+],
+"req": [],
+"lv": 1,
+"max": 5,
+"cost": 1,
+"fx": {
+"stam": 0.12
+}
+},
+"s_estomac": {
+"b": "survie",
+"n": "Estomac solide",
+"d": "Faim et soif -8 % par rang",
+"pos": [
+2,
+0
+],
+"req": [],
+"lv": 1,
+"max": 4,
+"cost": 1,
+"fx": {
+"need": -0.08
+}
+},
+"s_peche": {
+"b": "survie",
+"n": "Pêche",
+"d": "Débloque la canne à pêche",
+"pos": [
+0,
+1
+],
+"req": [
+"s_estomac"
+],
+"lv": 1,
+"max": 1,
+"cost": 1,
+"fx": {}
+},
+"s_froid": {
+"b": "survie",
+"n": "Peau de chasseur",
+"d": "Débloque le manteau de fourrure",
+"pos": [
+1,
+1
+],
+"req": [
+"s_robuste"
+],
+"lv": 3,
+"max": 1,
+"cost": 1,
+"fx": {}
+},
+"s_leger": {
+"b": "survie",
+"n": "Pas léger",
+"d": "Les dinosaures te repèrent 8 % moins loin par rang",
+"pos": [
+2,
+1
+],
+"req": [
+"s_endurant"
+],
+"lv": 3,
+"max": 4,
+"cost": 1,
+"fx": {
+"stealth": -0.08
+}
+},
+"s_radeau": {
+"b": "survie",
+"n": "Marin",
+"d": "Débloque le radeau",
+"pos": [
+0,
+2
+],
+"req": [
+"s_peche"
+],
+"lv": 5,
+"max": 1,
+"cost": 1,
+"fx": {}
+},
+"s_plongee": {
+"b": "survie",
+"n": "Plongeur",
+"d": "Débloque le masque, +30 % de souffle",
+"pos": [
+1,
+2
+],
+"req": [
+"s_peche"
+],
+"lv": 6,
+"max": 1,
+"cost": 1,
+"fx": {
+"breath": 0.3
+}
+},
+"s_course": {
+"b": "survie",
+"n": "Coureur",
+"d": "+5 % de vitesse par rang",
+"pos": [
+2,
+2
+],
+"req": [
+"s_leger"
+],
+"lv": 6,
+"max": 3,
+"cost": 1,
+"fx": {
+"speed": 0.05
+}
+},
+"s_regen": {
+"b": "survie",
+"n": "Second souffle",
+"d": "Régénération de vie doublée",
+"pos": [
+1,
+3
+],
+"req": [
+"s_robuste"
+],
+"lv": 10,
+"max": 1,
+"cost": 2,
+"fx": {
+"regen": 1
+}
+},
+"s_plane": {
+"b": "survie",
+"n": "Planeur",
+"d": "Débloque la cape de plumes",
+"pos": [
+2,
+3
+],
+"req": [
+"s_course"
+],
+"lv": 12,
+"max": 1,
+"cost": 2,
+"fx": {}
+},
+"s_alchimie": {
+"b": "survie",
+"n": "Alchimie d'ambre",
+"d": "Débloque l'élixir",
+"pos": [
+0,
+3
+],
+"req": [
+"s_plongee"
+],
+"lv": 14,
+"max": 1,
+"cost": 2,
+"fx": {}
+},
+"c_force": {
+"b": "chasse",
+"n": "Force",
+"d": "+8 % de dégâts par rang",
+"pos": [
+1,
+0
+],
+"req": [],
+"lv": 1,
+"max": 5,
+"cost": 1,
+"fx": {
+"dmg": 0.08
+}
+},
+"c_cuir": {
+"b": "chasse",
+"n": "Tannage",
+"d": "Débloque l'armure en cuir",
+"pos": [
+0,
+0
+],
+"req": [],
+"lv": 1,
+"max": 1,
+"cost": 1,
+"fx": {}
+},
+"c_arc": {
+"b": "chasse",
+"n": "Archerie",
+"d": "Débloque l'arc et les flèches",
+"pos": [
+2,
+0
+],
+"req": [],
+"lv": 1,
+"max": 1,
+"cost": 1,
+"fx": {}
+},
+"c_os": {
+"b": "chasse",
+"n": "Armure d'os",
+"d": "Débloque l'armure en os",
+"pos": [
+0,
+1
+],
+"req": [
+"c_cuir"
+],
+"lv": 4,
+"max": 1,
+"cost": 1,
+"fx": {}
+},
+"c_crit": {
+"b": "chasse",
+"n": "Point faible",
+"d": "+6 % de coups critiques par rang",
+"pos": [
+1,
+1
+],
+"req": [
+"c_force"
+],
+"lv": 3,
+"max": 4,
+"cost": 1,
+"fx": {
+"crit": 0.06
+}
+},
+"c_viseur": {
+"b": "chasse",
+"n": "Œil d'aigle",
+"d": "+12 % de dégâts à l'arc par rang",
+"pos": [
+2,
+1
+],
+"req": [
+"c_arc"
+],
+"lv": 4,
+"max": 3,
+"cost": 1,
+"fx": {
+"bow": 0.12
+}
+},
+"c_butin": {
+"b": "chasse",
+"n": "Dépeceur",
+"d": "+20 % de butin par rang",
+"pos": [
+0,
+2
+],
+"req": [
+"c_os"
+],
+"lv": 5,
+"max": 3,
+"cost": 1,
+"fx": {
+"loot": 0.2
+}
+},
+"c_brute": {
+"b": "chasse",
+"n": "Brute",
+"d": "Débloque le gourdin à crocs",
+"pos": [
+1,
+2
+],
+"req": [
+"c_crit"
+],
+"lv": 8,
+"max": 1,
+"cost": 1,
+"fx": {}
+},
+"c_arba": {
+"b": "chasse",
+"n": "Arbalétrier",
+"d": "Débloque l'arbalète",
+"pos": [
+2,
+2
+],
+"req": [
+"c_viseur"
+],
+"lv": 9,
+"max": 1,
+"cost": 1,
+"fx": {}
+},
+"c_ecaille": {
+"b": "chasse",
+"n": "Armure d'écailles",
+"d": "Débloque l'armure d'écailles",
+"pos": [
+0,
+3
+],
+"req": [
+"c_butin"
+],
+"lv": 10,
+"max": 1,
+"cost": 2,
+"fx": {}
+},
+"c_vampire": {
+"b": "chasse",
+"n": "Prédateur",
+"d": "Chaque dinosaure tué rend 20 points de vie",
+"pos": [
+1,
+3
+],
+"req": [
+"c_brute"
+],
+"lv": 12,
+"max": 1,
+"cost": 2,
+"fx": {
+"leech": 20
+}
+},
+"c_alpha": {
+"b": "chasse",
+"n": "Chasseur d'alphas",
+"d": "+35 % de dégâts contre les alphas",
+"pos": [
+2,
+3
+],
+"req": [
+"c_arba"
+],
+"lv": 15,
+"max": 1,
+"cost": 3,
+"fx": {
+"alpha": 0.35
+}
+},
+"f_base": {
+"b": "ferme",
+"n": "Main verte",
+"d": "Débloque l'arrosoir et le comptoir, +10 % de récolte par rang",
+"pos": [
+1,
+0
+],
+"req": [],
+"lv": 1,
+"max": 3,
+"cost": 1,
+"fx": {
+"harvest": 0.1
+}
+},
+"f_cuisine": {
+"b": "ferme",
+"n": "Cuisinier",
+"d": "Débloque la cuisine et les recettes simples",
+"pos": [
+0,
+1
+],
+"req": [
+"f_base"
+],
+"lv": 2,
+"max": 1,
+"cost": 1,
+"fx": {}
+},
+"f_epouv": {
+"b": "ferme",
+"n": "Épouvantail",
+"d": "Débloque l'épouvantail",
+"pos": [
+1,
+1
+],
+"req": [
+"f_base"
+],
+"lv": 2,
+"max": 1,
+"cost": 1,
+"fx": {}
+},
+"f_compost": {
+"b": "ferme",
+"n": "Compost",
+"d": "Débloque le composteur : pousse plus rapide",
+"pos": [
+2,
+1
+],
+"req": [
+"f_base"
+],
+"lv": 3,
+"max": 1,
+"cost": 1,
+"fx": {}
+},
+"f_dodo": {
+"b": "ferme",
+"n": "Éleveur de dodos",
+"d": "Débloque le nichoir à dodos",
+"pos": [
+0,
+2
+],
+"req": [
+"f_cuisine"
+],
+"lv": 5,
+"max": 1,
+"cost": 1,
+"fx": {}
+},
+"f_eau": {
+"b": "ferme",
+"n": "Irrigation",
+"d": "Débloque le puits et le grand arrosoir",
+"pos": [
+1,
+2
+],
+"req": [
+"f_epouv"
+],
+"lv": 5,
+"max": 1,
+"cost": 1,
+"fx": {}
+},
+"f_vite": {
+"b": "ferme",
+"n": "Croissance",
+"d": "Les cultures poussent 8 % plus vite par rang",
+"pos": [
+2,
+2
+],
+"req": [
+"f_compost"
+],
+"lv": 5,
+"max": 4,
+"cost": 1,
+"fx": {
+"grow": 0.08
+}
+},
+"f_chef": {
+"b": "ferme",
+"n": "Grand chef",
+"d": "Débloque ragoût, tarte et chili",
+"pos": [
+0,
+3
+],
+"req": [
+"f_dodo"
+],
+"lv": 8,
+"max": 1,
+"cost": 2,
+"fx": {}
+},
+"f_arroseur": {
+"b": "ferme",
+"n": "Arrosage automatique",
+"d": "Débloque l'arroseur",
+"pos": [
+1,
+3
+],
+"req": [
+"f_eau"
+],
+"lv": 9,
+"max": 1,
+"cost": 2,
+"fx": {}
+},
+"f_marchand": {
+"b": "ferme",
+"n": "Marchand",
+"d": "+10 % de prix de vente par rang",
+"pos": [
+2,
+3
+],
+"req": [
+"f_vite"
+],
+"lv": 7,
+"max": 3,
+"cost": 1,
+"fx": {
+"sell": 0.1
+}
+},
+"f_serre": {
+"b": "ferme",
+"n": "Serre",
+"d": "Débloque la serre : tout pousse, partout",
+"pos": [
+1,
+4
+],
+"req": [
+"f_arroseur"
+],
+"lv": 14,
+"max": 1,
+"cost": 3,
+"fx": {}
+},
+"b_bois": {
+"b": "artisanat",
+"n": "Charpentier",
+"d": "Débloque les constructions et les meubles en bois",
+"pos": [
+1,
+0
+],
+"req": [],
+"lv": 1,
+"max": 1,
+"cost": 1,
+"fx": {}
+},
+"b_recolte": {
+"b": "artisanat",
+"n": "Bûcheron-mineur",
+"d": "+15 % de ressources par rang",
+"pos": [
+0,
+0
+],
+"req": [],
+"lv": 1,
+"max": 4,
+"cost": 1,
+"fx": {
+"gather": 0.15
+}
+},
+"b_piege": {
+"b": "artisanat",
+"n": "Piégeur",
+"d": "Débloque pieux, palissades, pièges et cloche d'alarme",
+"pos": [
+2,
+0
+],
+"req": [],
+"lv": 1,
+"max": 1,
+"cost": 1,
+"fx": {}
+},
+"b_metal": {
+"b": "artisanat",
+"n": "Fondeur",
+"d": "Débloque fourneau, forge et cuivre",
+"pos": [
+1,
+1
+],
+"req": [
+"b_bois"
+],
+"lv": 3,
+"max": 1,
+"cost": 1,
+"fx": {}
+},
+"b_pierre": {
+"b": "artisanat",
+"n": "Maçon",
+"d": "Débloque la pierre, la brique et la cheminée",
+"pos": [
+2,
+1
+],
+"req": [
+"b_bois"
+],
+"lv": 5,
+"max": 1,
+"cost": 1,
+"fx": {}
+},
+"b_solide": {
+"b": "artisanat",
+"n": "Outils solides",
+"d": "Usure -15 % par rang",
+"pos": [
+0,
+1
+],
+"req": [
+"b_recolte"
+],
+"lv": 4,
+"max": 3,
+"cost": 1,
+"fx": {
+"wear": -0.15
+}
+},
+"b_fer": {
+"b": "artisanat",
+"n": "Forgeron",
+"d": "Débloque le fer : outils, armes et constructions",
+"pos": [
+1,
+2
+],
+"req": [
+"b_metal"
+],
+"lv": 7,
+"max": 1,
+"cost": 1,
+"fx": {}
+},
+"b_renfort": {
+"b": "artisanat",
+"n": "Renforts",
+"d": "+20 % de solidité des constructions par rang",
+"pos": [
+2,
+2
+],
+"req": [
+"b_pierre"
+],
+"lv": 8,
+"max": 3,
+"cost": 1,
+"fx": {
+"build": 0.2
+}
+},
+"b_rapide": {
+"b": "artisanat",
+"n": "Mains agiles",
+"d": "Fabrication 25 % plus rapide par rang",
+"pos": [
+0,
+2
+],
+"req": [
+"b_solide"
+],
+"lv": 6,
+"max": 2,
+"cost": 1,
+"fx": {
+"craft": 0.25
+}
+},
+"b_baliste": {
+"b": "artisanat",
+"n": "Ingénieur",
+"d": "Débloque la baliste automatique",
+"pos": [
+2,
+3
+],
+"req": [
+"b_renfort"
+],
+"lv": 12,
+"max": 1,
+"cost": 2,
+"fx": {}
+},
+"b_cristal": {
+"b": "artisanat",
+"n": "Maître du cristal",
+"d": "Débloque outils, armure et lampes en cristal",
+"pos": [
+1,
+3
+],
+"req": [
+"b_fer"
+],
+"lv": 13,
+"max": 1,
+"cost": 3,
+"fx": {}
+}
+}

@@ -1,0 +1,178 @@
+[
+{
+"t": "collect",
+"id": "bois",
+"n": 10,
+"txt": "Ramasse 10 bois",
+"xp": 40,
+"gold": 0
+},
+{
+"t": "collect",
+"id": "fibre",
+"n": 12,
+"txt": "Arrache 12 fibres dans les hautes herbes",
+"xp": 30,
+"gold": 0
+},
+{
+"t": "craft",
+"id": "hache_pierre",
+"n": 1,
+"txt": "Fabrique une hache en pierre",
+"xp": 40,
+"gold": 0
+},
+{
+"t": "craft",
+"id": "lance_pierre",
+"n": 1,
+"txt": "Fabrique une lance : les dinosaures arrivent",
+"xp": 50,
+"gold": 0
+},
+{
+"t": "place",
+"id": "feu_camp",
+"n": 1,
+"txt": "Pose un feu de camp avant la nuit",
+"xp": 60,
+"gold": 0
+},
+{
+"t": "eat",
+"id": "viande_cuite",
+"n": 1,
+"txt": "Mange de la viande grillée",
+"xp": 50,
+"gold": 0
+},
+{
+"t": "place",
+"id": "etabli",
+"n": 1,
+"txt": "Pose un établi",
+"xp": 60,
+"gold": 0
+},
+{
+"t": "skill",
+"id": "",
+"n": 1,
+"txt": "Dépense un point dans l'arbre de compétences",
+"xp": 40,
+"gold": 0
+},
+{
+"t": "till",
+"id": "",
+"n": 6,
+"txt": "Laboure 6 parcelles avec une houe",
+"xp": 60,
+"gold": 20
+},
+{
+"t": "plant",
+"id": "",
+"n": 6,
+"txt": "Plante 6 graines",
+"xp": 60,
+"gold": 20
+},
+{
+"t": "kill",
+"id": "velociraptor",
+"n": 1,
+"txt": "Abats un vélociraptor",
+"xp": 120,
+"gold": 30
+},
+{
+"t": "harvest",
+"id": "",
+"n": 6,
+"txt": "Récolte 6 cultures mûres",
+"xp": 120,
+"gold": 40
+},
+{
+"t": "place",
+"id": "comptoir",
+"n": 1,
+"txt": "Installe un comptoir de vente",
+"xp": 100,
+"gold": 50
+},
+{
+"t": "sell",
+"id": "",
+"n": 100,
+"txt": "Vends pour 100 pièces",
+"xp": 150,
+"gold": 50
+},
+{
+"t": "biomes",
+"id": "",
+"n": 10,
+"txt": "Découvre 10 biomes",
+"xp": 200,
+"gold": 60
+},
+{
+"t": "place",
+"id": "fourneau",
+"n": 1,
+"txt": "Construis un fourneau",
+"xp": 150,
+"gold": 40
+},
+{
+"t": "craft",
+"id": "lingot_fer",
+"n": 5,
+"txt": "Fonds 5 lingots de fer",
+"xp": 250,
+"gold": 80
+},
+{
+"t": "kill",
+"id": "tier3",
+"n": 3,
+"txt": "Abats 3 grands dinosaures",
+"xp": 400,
+"gold": 150
+},
+{
+"t": "harvest",
+"id": "fruit_ambre",
+"n": 1,
+"txt": "Fais pousser un fruit d'ambre",
+"xp": 600,
+"gold": 300
+},
+{
+"t": "kill",
+"id": "alpha",
+"n": 1,
+"txt": "Abats un dinosaure alpha",
+"xp": 800,
+"gold": 400
+},
+{
+"t": "kill",
+"id": "tyrannosaure",
+"n": 1,
+"txt": "Abats un tyrannosaure",
+"xp": 1200,
+"gold": 600
+},
+{
+"t": "biomes",
+"id": "",
+"n": 60,
+"txt": "Découvre 60 biomes",
+"xp": 2000,
+"gold": 1000
+}
+]

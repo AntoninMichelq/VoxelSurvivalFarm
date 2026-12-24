@@ -1,0 +1,10 @@
+{
+  "name": "voxel-survival-farm-outils",
+  "private": true,
+  "description": "Outils de fabrication des anciens habillages (tools/ui/peaux.mjs)",
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "playwright": "^1.66.1",
+    "three": "^0.188.0"
+  }
+}

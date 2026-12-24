@@ -1,0 +1,126 @@
+extends Node3D
+## Bras et objet tenu en vue subjective. Joue anticipation, impact et recul ; actions.gd donne le tempo.
+const VB := preload("res://scripts/player/voxbox.gd")
+const SHOULDER := Vector3(.5, -.62, .22)
+const REST := Vector3(.3, -.3, -.52)
+var p: Node3D
+var _rig := Node3D.new(); var _pivot := Node3D.new(); var _item := MeshInstance3D.new(); var _arm: MeshInstance3D
+var light := OmniLight3D.new(); var _flame: CPUParticles3D
+var id := "?"; var _kind := ""; var _len := .6
+var _anim := ""; var _u := 1.0; var _dur := .5; var _freeze := 0.0; var _alt := false
+var _sway := Vector2.ZERO; var _rec := 0.0; var _equip := 1.0; var _t := 0.0; var draw := 0.0; var _vel := Vector3.ZERO
+var _arrow := MeshInstance3D.new()
+
+func _ready() -> void:
+	add_child(_rig); _rig.add_child(_pivot); _pivot.add_child(_item); _rig.position = REST
+	_arm = VB.node([[Vector3(0, -.02, .05), Vector3(.075, .085, .09), "#d9a07a"], [Vector3(-.044, .005, .035), Vector3(.022, .035, .05), "#cf9670"], [Vector3(0, -.03, .16), Vector3(.07, .075, .14), "#d9a07a"], [Vector3(0, -.035, .36), Vector3(.105, .11, .28), "#2f6f6a"], [Vector3(0, -.035, .225), Vector3(.112, .117, .025), "#24544f"]], .0125)
+	add_child(_arm)
+	_arrow.mesh = Models.mesh("props/fleche") if Models.has("props/fleche") else VB.build([[Vector3.ZERO, Vector3(.012, .012, .7), "#8a6238"]]); _arrow.material_override = Models.mat; _arrow.visible = false; _pivot.add_child(_arrow)
+	_item.material_override = Models.mat; _item.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _arm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _arrow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	light.light_color = Color(1, .66, .32); light.light_energy = 3.4; light.omni_range = 16; light.omni_attenuation = 1.1; light.shadow_enabled = Settings.v.qualite >= 2; light.visible = false; p.head.add_child.call_deferred(light); light.position = Vector3(.3, .1, -.5)
+	_flame = flame(); _pivot.add_child(_flame); _flame.emitting = false
+
+## Petites braises cubiques de torche.
+static func flame() -> CPUParticles3D:
+	var f := CPUParticles3D.new(); var b := BoxMesh.new(); b.size = Vector3.ONE * .016; f.mesh = b
+	var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.vertex_color_use_as_albedo = true; m.albedo_color = Color(1.5, 1.2, 1); b.material = m
+	f.amount = 14; f.lifetime = .55; f.direction = Vector3.UP; f.spread = 18; f.gravity = Vector3(0, .5, 0); f.initial_velocity_min = .1; f.initial_velocity_max = .32
+	f.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE; f.emission_sphere_radius = .03; f.scale_amount_min = .5; f.scale_amount_max = 1.4; f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var g := Gradient.new(); g.set_color(0, Color(1, .85, .35)); g.set_color(1, Color(1, .18, .03, 0)); g.add_point(.5, Color(1, .45, .08)); f.color_ramp = g
+	return f
+
+## Choisit le modele affiche pour un objet : [mesh, echelle, genre].
+static func model_for(item: String) -> Array:
+	if item == "" or not Data.items.has(item): return [null, 1.0, ""]
+	var it: Dictionary = Data.items[item]
+	var path := ("build/" if it.k == "build" else "items/") + item
+	if not Models.has(path): return [null, 1.0, it.get("tool", it.k)]
+	var m := Models.mesh(path); var s := m.get_aabb().size; var big := maxf(s.x, maxf(s.y, s.z))
+	var k: String = it.get("tool", it.k)
+	var target := .26 if it.k == "build" else .2 if it.k != "tool" else clampf(big, .35, 1.7)
+	return [m, target / maxf(big, .01), k]
+
+func set_item(item: String) -> void:
+	id = item; _equip = 0.0; _anim = ""; _u = 1; draw = 0
+	var m := model_for(item); _item.mesh = m[0]; _kind = m[2]
+	_item.transform = Transform3D.IDENTITY
+	if m[0]:
+		var bb: AABB = m[0].get_aabb(); _len = bb.size.y * m[1]
+		_item.scale = Vector3.ONE * m[1]
+		if Data.items[item].k != "tool": _item.position = -bb.get_center() * m[1] + Vector3(0, .1, -.02)
+	light.visible = item == "torche"; _flame.emitting = light.visible
+	_flame.position = Vector3(0, _item.mesh.get_aabb().end.y * _item.scale.y * .8 if _item.mesh else .3, 0)
+
+func sway(rel: Vector2) -> void: _sway = (_sway + rel * .0005).limit_length(.06)
+func recoil(a: float) -> void: _rec = minf(1.2, _rec + a)
+func swing(kind: String, dur: float) -> void: _anim = kind; _dur = dur; _u = 0; _alt = not _alt
+func stop() -> void: _anim = ""; _u = 1
+## Arret sur image tres court au moment du choc.
+func impact(hard: bool) -> void: _freeze = .07 if hard else .035; _rec = minf(1.0, _rec + (.5 if hard else .25))
+
+func _process(dt: float) -> void:
+	if p == null: return
+	if p.held_id() != id: set_item(p.held_id())
+	if not visible: return
+	_t += dt
+	_equip = minf(1, _equip + dt * 4.5); _sway = _sway.lerp(Vector2.ZERO, 1 - exp(-9 * dt)); _rec = lerpf(_rec, 0, 1 - exp(-10 * dt))
+	if _freeze > 0: _freeze -= dt
+	elif _u < 1: _u = minf(1, _u + dt / _dur)
+	var bob: float = p._bob; var amp: float = p._bob_amp
+	var lv: Vector3 = p.head.global_basis.inverse() * p.velocity
+	_vel = _vel.lerp(lv, 1 - exp(-6 * dt))
+	var pos := REST + Vector3(cos(bob * .5) * .018 * amp - _sway.x - _vel.x * .003, -absf(sin(bob * .5)) * .022 * amp + _sway.y - clampf(_vel.y, -8, 8) * .004 + sin(_t * 1.6) * .003, 0)
+	var rot := Vector3(-.1 + _sway.y * 2, .12 - _sway.x * 2.4, -.05 + cos(bob * .5) * .02 * amp)
+	var base := _base_pose()
+	pos += base[0]; rot += base[1]
+	if p.running and _u >= 1: pos += Vector3(-.03, -.05, .03); rot += Vector3(.25, .35, .15)
+	if p.swimming and not p.actions.aiming(): var s := sin(_t * 2.6); pos += Vector3(.05 * s, -.05, -.04 * cos(_t * 2.6)); rot += Vector3(0, .3 * s, 0)
+	if p.actions.guarding: pos += Vector3(-.2, .1, .06); rot += Vector3(.1, .2, 1.05)
+	var a := _curve(); pos += a[0]; rot += a[1]
+	var e := 1 - pow(1 - _equip, 3); pos.y -= (1 - e) * .4; rot.x -= (1 - e) * .8
+	pos.z += _rec * .07; rot.x += _rec * .22
+	_rig.position = pos; _rig.rotation = rot
+	## l'avant-bras relie toujours la poignee a l'epaule, hors champ
+	var to := (SHOULDER - pos).normalized(); var x := Vector3.UP.cross(to).normalized()
+	_arm.transform = Transform3D(Basis(x, to.cross(x), to).rotated(to, -rot.z * .6), pos)
+	if light.visible: light.light_energy = 2.5 + sin(_t * 13) * .15 + sin(_t * 23.7) * .12
+	_arrow.visible = _kind == "bow" and p.actions.arrow_ready()
+	_arrow.position = Vector3(0, .06, -.25 + draw * .22)
+
+func _base_pose() -> Array:
+	match _kind:
+		"axe", "pick", "hoe": return [Vector3(0, .02, 0), Vector3(-.35, .42, -.1)]
+		"sword": return [Vector3(0, -.01, 0), Vector3(-.5, .1, -.25)]
+		"spear": return [Vector3(0, .02, .1), Vector3(-1.32, .1, 0)]
+		"shovel": return [Vector3(-.04, -.02, -.12), Vector3(-1.95, .1, .5)]
+		"torch": return [Vector3(.02, .02, -.02), Vector3(-.2, 0, -.12)]
+		"bow":
+			var z: float = clampf((p.zoom - 1.0) * 2.2, 0, 1)
+			return [Vector3(-.24 * z, .07 * z, -.02 + draw * .05), Vector3(.02, -.12 * (1 - z), -.35 * (1 - z))]
+		"rod": return [Vector3(0, 0, .02), Vector3(-.55, .05, 0)]
+		"can": return [Vector3(0, .03, 0), Vector3(0, .2, 0)]
+	return [Vector3.ZERO, Vector3(.1, .2, 0)] if id != "" else [Vector3(0, .05, 0), Vector3(.25, .15, 0)]
+
+## Anticipation (0-.3), frappe (.3-.45), retour (.45-1) : le choc tombe a .42.
+func _curve() -> Array:
+	if _anim == "" or _u >= 1: return [Vector3.ZERO, Vector3.ZERO]
+	var w := smoothstep(0, .3, _u) * (1 - smoothstep(.3, .42, _u)) ## elan
+	var h := smoothstep(.3, .42, _u) * (1 - smoothstep(.5, 1.0, _u)) ## frappe
+	var s := 1.0 if _alt else -1.0
+	match _anim:
+		"chop": return [Vector3(.06, .16, .08) * w + Vector3(-.2, .02, -.18) * h, Vector3(.85, -.25, -.35) * w + Vector3(-1.15, .35, .55) * h]
+		"pick": return [Vector3(0, .22, .1) * w + Vector3(-.16, -.02, -.2) * h, Vector3(1.15, 0, -.1) * w + Vector3(-1.2, .2, .15) * h]
+		"slash": return [Vector3(.12 * s, .1, .06) * w + Vector3(-.32 * s, 0, -.2) * h, Vector3(.35, -.7 * s, -.5 * s) * w + Vector3(-.7, 1.0 * s, 1.15 * s) * h]
+		"thrust": return [Vector3(.02, .02, .22) * w + Vector3(-.14, .06, -.5) * h, Vector3(.08, 0, 0) * w + Vector3(-.12, .05, 0) * h]
+		"dig": return [Vector3(0, .12, .1) * w + Vector3(-.12, -.12, -.24) * h, Vector3(-.2, 0, 0) * w + Vector3(.5, .1, 0) * h]
+		"hoe": return [Vector3(0, .2, .06) * w + Vector3(-.12, -.12, -.16) * h, Vector3(.95, 0, 0) * w + Vector3(-1.0, .15, .1) * h]
+		"punch": return [Vector3(.04, .02, .12) * w + Vector3(-.2, .12, -.32) * h, Vector3(-.1, 0, 0) * w + Vector3(.1, .3, .3) * h]
+		"pour":
+			var k := smoothstep(0, .3, _u) * (1 - smoothstep(.7, 1, _u)); return [Vector3(-.12, .06, -.08) * k, Vector3(-.75, .2, .1) * k]
+		"eat":
+			var k := smoothstep(0, .2, _u) * (1 - smoothstep(.85, 1, _u)); return [Vector3(-.26, .12 + sin(_u * 38) * .018, .16) * k, Vector3(.5 + sin(_u * 38) * .08, .4, .3) * k]
+		"cast": return [Vector3(.05, .12, .14) * w + Vector3(-.1, 0, -.12) * h, Vector3(1.1, 0, -.1) * w + Vector3(-.5, .1, 0) * h]
+		"place": return [Vector3(-.1, -.06, -.2) * (w + h), Vector3(-.3, 0, 0) * (w + h)]
+	return [Vector3.ZERO, Vector3.ZERO]
+func tip() -> Vector3:
+	return _item.global_transform * (Vector3(0, _item.mesh.get_aabb().end.y, _item.mesh.get_aabb().position.z) if _item.mesh else Vector3(0, .3, -.4))

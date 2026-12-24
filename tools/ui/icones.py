@@ -1,0 +1,76 @@
+# Pictogrammes de l'interface (SVG blancs, teintes au moment du dessin)
+import os
+RACINE=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import os
+D=RACINE+'/godot/ui_assets/icones/'
+S='fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"'
+def p(d,s=False,x=''): return f'<path d="{d}" '+(S if s else 'fill="#fff"')+f' {x}/>'
+def c(x,y,r,s=False): return f'<circle cx="{x}" cy="{y}" r="{r}" '+(S if s else 'fill="#fff"')+'/>'
+I={
+'vie':p("M32 56C10 40 5 29 8 19c4-11 18-12 24-1 6-11 20-10 24 1 3 10-2 21-24 37z"),
+'faim':p("M37 8c12-3 21 6 19 17-2 12-14 18-24 14L20 51c2 5-3 9-7 6-2-1-2-3-2-4-1 0-3 0-4-2-3-4 1-9 6-7l12-12C22 22 27 10 37 8z"),
+'soif':p("M32 5C44 21 52 30 52 41a20 20 0 0 1-40 0C12 30 20 21 32 5zm-10 34c0 8 5 12 11 13 2 0 2-3 0-3-4-1-7-4-7-10 0-3-4-3-4 0z",x='fill-rule="evenodd"'),
+'endurance':p("M38 4L12 36h15l-4 24 29-35H36z"),
+'souffle':c(24,40,15,1)+c(46,24,9,1)+c(27,12,5,1),
+'temperature':p("M26 12a6 6 0 0 1 12 0v24a12 12 0 1 1-12 0z",1)+c(32,46,6)+p("M32 24v20",1)+p("M46 14h7M46 24h5",1),
+'or':c(32,32,24,1)+p("M32 17l5 10 11 2-8 8 2 11-10-5-10 5 2-11-8-8 11-2z"),
+'xp':p("M32 5l8 18 19 2-14 13 4 20-17-10-17 10 4-20L5 25l19-2z"),
+'soleil':c(32,32,12)+p("M32 5v8M32 51v8M5 32h8M51 32h8M13 13l6 6M45 45l6 6M51 13l-6 6M19 45l-6 6",1),
+'lune':p("M42 8A25 25 0 1 0 56 42 21 21 0 0 1 42 8z"),
+'aube':p("M6 44h52M16 54h32",1)+p("M16 40a16 16 0 0 1 32 0z")+p("M32 8v8M10 20l6 6M54 20l-6 6",1),
+'clair':c(32,32,13)+p("M32 6v7M32 51v7M6 32h7M51 32h7M14 14l5 5M45 45l5 5M50 14l-5 5M19 45l-5 5",1),
+'pluie':p("M18 36a12 12 0 0 1 1-24 15 15 0 0 1 28 4 10 10 0 0 1 0 20z")+p("M20 44l-4 10M33 44l-4 10M46 44l-4 10",1),
+'orage':p("M18 34a12 12 0 0 1 1-24 15 15 0 0 1 28 4 10 10 0 0 1 0 20z")+p("M34 36L22 50h9l-3 11 14-16h-9l4-9z"),
+'neige':p("M32 6v52M9.500 19l45 26M54.500 19l-45 26M24 11l8 7 8-7M24 53l8-7 8 7",1),
+'brume':p("M8 18h36M18 30h38M6 42h40M20 54h30",1),
+'tempete_sable':p("M6 22h34a8 8 0 1 0-8-8M6 34h46a8 8 0 1 1-8 9M6 46h22a7 7 0 1 1-7 7",1),
+'cendres':p("M10 56l14-26h16l14 26z")+p("M27 22c-5-6 4-9 0-16M38 22c5-5-3-9 2-14",1),
+'crane':p("M32 6C17 6 8 16 8 29c0 8 3 13 9 16v11h30V45c6-3 9-8 9-16C56 16 47 6 32 6zM22 24a7 7 0 1 1 0 14 7 7 0 0 1 0-14zm20 0a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM32 38l4 7h-8z",x='fill-rule="evenodd"'),
+'oeil':p("M4 32C14 16 24 12 32 12s18 4 28 20C50 48 40 52 32 52S14 48 4 32z",1)+p("M32 18c5 6 5 22 0 28-5-6-5-22 0-28z"),
+'cadenas':p("M20 28v-8a12 12 0 0 1 24 0v8",1)+p("M12 28h40v30H12zM32 37a5 5 0 0 0-2.500 9V52h5v-6A5 5 0 0 0 32 37z",x='fill-rule="evenodd"'),
+'coche':p("M10 34l15 15 30-33",1,'style="stroke-width:9"'),
+'croix':p("M14 14l36 36M50 14L14 50",1,'style="stroke-width:8"'),
+'plus':p("M32 10v44M10 32h44",1,'style="stroke-width:8"'),
+'moins':p("M10 32h44",1,'style="stroke-width:8"'),
+'fleche':p("M32 6l22 26H42v26H22V32H10z"),
+'chevron':p("M22 10l22 22-22 22",1,'style="stroke-width:8"'),
+'epee':p("M56 6L48 8 22 34l8 8 26-26zM18 34l12 12-4 4-5-5-9 11-4-4 11-9-5-5z"),
+'patte':p("M32 58c-6-4-8-9-7-15L12 24c-1-3 3-5 5-2l12 14L28 9c0-4 7-4 7 0l1 27 12-14c2-3 6-1 5 2L40 43c1 6-2 11-8 15z"),
+'feuille':p("M8 56C4 28 20 8 56 8c2 34-16 50-40 42l22-26-4-3-20 25c-2 3-2 6-1 10z"),
+'marteau':p("M10 14L30 6l18 12-7 9-5-3L18 58l-9-5 18-34-8-5-7 5z"),
+'sac':p("M20 18v-4a12 12 0 0 1 24 0v4",1)+p("M12 20h40l4 36H8zM22 32h20v5H22z",x='fill-rule="evenodd"'),
+'arbre':c(32,12,7)+c(14,34,7)+c(50,34,7)+c(32,54,7)+p("M32 12v42M32 24L14 34M32 24l18 10M32 42",1),
+'carte':p("M6 14l17-6 18 6 17-6v42l-17 6-18-6-17 6zM23 8v42M41 14v42",1),
+'parchemin':p("M14 6h34v44a8 8 0 0 0 8 8H22a8 8 0 0 1-8-8z",1)+p("M23 18h16M23 28h16M23 38h10",1),
+'roue':p("M27 4h10l2 8 6 3 8-3 5 9-6 6v7l6 6-5 9-8-3-6 3-2 8H27l-2-8-6-3-8 3-5-9 6-6v-7l-6-6 5-9 8 3 6-3zM32 22a10 10 0 1 0 0 20 10 10 0 0 0 0-20z",x='fill-rule="evenodd"'),
+'porte':p("M14 6h26v52H14zM40 6l12 6v40l-12 6",1)+c(33,33,3),
+'maison':p("M4 32L32 8l28 24-5 5-5-4v23H38V40H26v16H14V33l-5 4z"),
+'poisson':p("M4 32C14 16 32 14 44 27l14-11c-3 11-3 21 0 32L44 37C32 50 14 48 4 32zm12-5a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7z",x='fill-rule="evenodd"'),
+'drapeau':p("M14 58V6",1)+p("M16 8l36 6-12 12 12 12H16z"),
+'loupe':c(27,27,17,1)+p("M40 40l17 17",1,'style="stroke-width:9"'),
+'panier':p("M4 12h8l8 30h28l8-22H16",1)+c(24,53,5)+c(44,53,5),
+'groupe':c(24,20,11)+p("M4 56c0-14 8-22 20-22s20 8 20 22z")+p("M42 10a10 10 0 0 1 0 20M48 36c8 3 12 10 12 20",1),
+'bulle':p("M6 10h52v34H32L18 56V44H6zM18 22h28v4H18zM18 31h18v4H18z",x='fill-rule="evenodd"'),
+'main':p("M20 34V14a4 4 0 0 1 8 0v14V8a4 4 0 0 1 8 0v20-17a4 4 0 0 1 8 0v20-12a4 4 0 0 1 8 0v24c0 10-7 17-17 17-8 0-12-3-16-9L8 34c-2-4 3-8 6-5z"),
+'horloge':c(32,32,25,1)+p("M32 16v17l11 7",1),
+'bouclier':p("M32 4l24 8c0 24-6 38-24 48C14 50 8 36 8 12z"),
+'arc':p("M14 6c40 6 48 22 44 48",1)+p("M14 6l44 48M8 56l30-30",1)+p("M42 20l-13 4 9 9z"),
+'pousse':p("M32 60V30",1)+p("M32 34C10 36 6 22 6 12c18-1 27 7 26 22zM33 28c0-14 8-20 25-20 0 14-8 22-25 20z"),
+'pierre':p("M8 48L14 24 32 10l18 8 8 28-12 10H18z",1)+p("M14 24l16 8 20-14M30 32l-4 22",1),
+'coeur_alpha':p("M12 10l12 10 8-14 8 14 12-10-4 26c-1 12-8 20-16 22-8-2-15-10-16-22zM22 30l8 6-8 4zM42 30l-8 6 8 4z",x='fill-rule="evenodd"'),
+'vitesse':p("M8 14l18 18L8 50M28 14l18 18-18 18",1,'style="stroke-width:8"'),
+'oreille':p("M16 28a16 16 0 0 1 32 0c0 12-12 12-12 22 0 8-12 10-14 2M24 28a8 8 0 0 1 16 0c0 5-6 6-8 10",1),
+'butin':p("M22 14h20l-5 8c12 6 17 16 17 24 0 8-6 12-22 12S10 54 10 46c0-8 5-18 17-24zM18 6h28l-4 6H22z"),
+'cadeau':p("M8 24h48v32H8zM4 14h56v10H4zM32 14v42M32 14C20 14 16 4 24 4s8 10 8 10 0-10 8-10 4 10-8 10",1),
+'mort':p("M32 6C17 6 8 16 8 29c0 8 3 13 9 16v11h30V45c6-3 9-8 9-16C56 16 47 6 32 6zM17 22l10 10M27 22L17 32M37 22l10 10M47 22L37 32M24 48v6M32 48v6M40 48v6",1),
+'dormir':p("M10 34h18L10 54h18M34 10h20L34 32h20",1,'style="stroke-width:7"'),
+'camera':p("M6 18h12l5-8h18l5 8h12v36H6z",1)+c(32,35,10,1),
+'son':p("M6 24h12L34 10v44L18 40H6z")+p("M43 22c6 6 6 14 0 20M50 14c11 10 11 26 0 36",1),
+'clavier':p("M4 16h56v32H4zM14 26h2M24 26h2M34 26h2M44 26h2M14 34h2M48 34h2M22 38h20",1),
+'ecran':p("M5 10h54v36H5zM22 56h20M32 46v10",1),
+'pinceau':p("M58 6L30 30l6 6zM27 33c-10 0-9 12-20 18 12 8 26 2 26-12z"),
+}
+os.makedirs(D,exist_ok=True)
+for k,v in I.items():
+    open(D+k+'.svg','w').write(f'<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 64 64">{v}</svg>\n')
+print(len(I))
