@@ -86,6 +86,7 @@ jobs:
           cd jeu
           timeout 180 ./${{ matrix.exe }} --headless --quit-after 600 --log-file "$PWD/../sans-image.log" || { cat ../sans-image.log; exit 1; }
           cat ../sans-image.log
+          echo "::notice title=${{ matrix.zip }} sans image::$(grep -cE 'ERROR|WARNING' ../sans-image.log || true) message(s) d'erreur ou d'avertissement"
           ! grep -E "SCRIPT ERROR|Parse Error|Failed to load" ../sans-image.log
       - name: Jouer avec une image (Windows)
         if: runner.os == 'Windows'
@@ -99,14 +100,25 @@ jobs:
             $g = [System.Drawing.Graphics]::FromImage($i); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
             $i.Save("$PWD\photo-$n.png")
           }
+          function Bilan($n) { # combien de couleurs differentes, et quelle clarte moyenne, dans la fenetre du jeu
+            $i = [System.Drawing.Bitmap]::FromFile("$PWD\photo-$n.png"); $c = @{}; $l = 0; $k = 0
+            for ($x = 10; $x -lt [Math]::Min(950, $i.Width); $x += 6) { for ($y = 40; $y -lt [Math]::Min(530, $i.Height); $y += 6) {
+              $q = $i.GetPixel($x, $y); $c[$q.ToArgb()] = 1; $l += $q.GetBrightness(); $k++ } }
+            $i.Dispose(); "$n : $($c.Count) couleurs, clarte $([Math]::Round($l / $k, 2))"
+          }
           $log = "$PWD\avec-image.log"
           $p = Start-Process jeu\VoxelSurvivalFarm.exe -PassThru -ArgumentList "--resolution", "960x540", "--position", "0,0", "--log-file", "`"$log`""
           Start-Sleep 60; Photo "menu"
           (New-Object -ComObject WScript.Shell).AppActivate($p.Id) | Out-Null; Start-Sleep 1
           [System.Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep 8; Photo "nouvelle"
           [System.Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep 120; Photo "jeu"
-          if ($p.HasExited) { Write-Host "Le jeu s'est ferme, code $($p.ExitCode)" } else { Stop-Process $p }
-          Get-Content $log
+          $p.Refresh()
+          $etat = if ($p.HasExited) { "ferme, code $($p.ExitCode)" } else { "ouvert, fenetre '$($p.MainWindowTitle)', $([Math]::Round($p.WorkingSet64 / 1MB)) Mo" }
+          if (-not $p.HasExited) { Stop-Process $p }
+          Start-Sleep 2; $t = Get-Content $log; $t
+          $carte = ($t | Select-String -Pattern "Vulkan|OpenGL|D3D12|Direct3D" | Select-Object -First 3) -join " / "
+          $err = ($t | Select-String -Pattern "ERROR" | Select-Object -First 6) -join " / "
+          Write-Host "::notice title=Windows avec image::Jeu $etat. $carte. $(Bilan 'menu') ; $(Bilan 'nouvelle') ; $(Bilan 'jeu'). Erreurs : $err"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
