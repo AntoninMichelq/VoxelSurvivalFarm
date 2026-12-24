@@ -1,6 +1,7 @@
 extends "res://scripts/ui/fenetre.gd"
 ## Objectifs, statistiques et bestiaire de l'habillage Sobre.
 const So := preload("res://scripts/ui/sobre.gd")
+const B := preload("res://scripts/ui/betes.gd")
 const Habits := preload("res://scripts/ui/sobre_competences.gd") ## retour a la ligne et objets a info-bulle
 const Objet := Habits.Objet
 const PAGES := {"objectifs": "Objectifs", "bestiaire": "Bestiaire"}
@@ -9,7 +10,7 @@ const FL := 336.0
 const GX := 356.0
 const GL := 780.0
 ## image d'un objectif sans objet precis
-const IMAGES := {"till": "houe_pierre", "plant": "graine_ble", "harvest": "ble", "sell": "comptoir", "kill:tier3": "@allosaure", "kill:alpha": "coeur_alpha", "skill": "arbre", "biomes": "carte"}
+const IMAGES := {"till": "houe_pierre", "plant": "graine_ble", "harvest": "ble", "sell": "comptoir", "kill:tier3": "@allosaure", "kill:alpha": "coeur_alpha", "skill": "arbre", "biomes": "carte", "tame": "baies", "ride": "selle", "pack": "sifflet"}
 const MILIEUX := {"Tout": [], "Terre": ["dino", "mini", "elevage"], "Air": ["vol", "oiseau"], "Eau": ["mer", "poisson"]}
 const CLIMATS := {"tempere": "tempéré", "chaud": "chaud", "humide": "humide", "sec": "sec", "froid": "froid", "mer": "mer", "volcan": "volcan", "cristal": "cristal", "tout": "partout"}
 ## Ce qu'il faut savoir avant de l'approcher ; les trois premiers qui conviennent sont ecrits.
@@ -17,6 +18,8 @@ const MOEURS := [["passive", "Fuit dès qu'on l'approche."], ["embuscade:herbe",
 static var page := "objectifs"
 static var choisi := ""
 static var _milieu := "Tout"
+static var _volet := "nature" ## cote de la fiche : nature ou dressage
+var _volets := {}
 var _rangs := {} ## page -> bouton
 var _pages := {} ## page -> Control
 var _b_cases := {} ## espece -> Case
@@ -98,7 +101,7 @@ func _construire() -> void:
 	if not Data.creatures.has(choisi):
 		choisi = _ordre[0]
 		for id in _ordre:
-			if pris(id) > 0:
+			if connu(id):
 				choisi = id
 				break
 	var p0 := page
@@ -136,7 +139,7 @@ func _dessine_rang(l: Button, k: String) -> void:
 	var ci := l.get_canvas_item()
 	var ici := k == page
 	So.ecrit(ci, Vector2(16, 12), PAGES[k], 21, So.ENCRE if ici or l.is_hovered() else So.DOUX, 0, 600 if ici else 500)
-	var n := [mini(Game.player.quests_done, Data.quests.size()), Data.quests.size()] if k == "objectifs" else [_ordre.filter(func(id): return pris(id) > 0).size(), _ordre.size()]
+	var n := [mini(Game.player.quests_done, Data.quests.size()), Data.quests.size()] if k == "objectifs" else [_ordre.filter(connu).size(), _ordre.size()]
 	So.ecrit(ci, Vector2(208, 13), "%d sur %d" % n, 18, So.DOUX, 2)
 static func _portrait_tex(id: String) -> Texture2D: ## gardee : le dessin direct ne retient pas la texture
 	if not _tex.has(id):
@@ -235,9 +238,9 @@ func _dessine_stats(t: Control) -> void:
 	for e in l:
 		_ligne(ci, y, e[0], e[1])
 		y += 44
-static func _ligne(ci: RID, y: float, a: String, b: String) -> void: ## rangee d'un tableau, comme dans l'arbre
+static func _ligne(ci: RID, y: float, a: String, b: String, manque := false) -> void: ## rangee d'un tableau, comme dans l'arbre
 	var w := So.ecrit(ci, Vector2(0, y), a, 19, So.DOUX)
-	So.ecrit(ci, Vector2(FL, y), So.court(b, 19, FL - w - 12, 600), 19, So.ENCRE, 2, 600)
+	So.ecrit(ci, Vector2(FL, y), So.court(b, 19, FL - w - 12, 600), 19, So.DANGER if manque else So.ENCRE, 2, 600)
 	So.trait_h(ci, Vector2(0, y + 33), FL)
 
 # ------------------------------------------------------------------ bestiaire
@@ -245,6 +248,7 @@ static func _compte(quoi: String, id: String) -> int:
 	return int(Game.player.progress.counts.get("%s:%s" % [quoi, id], 0))
 static func pris(id: String) -> int: ## abattus et peches ; les parties d'avant ne gardaient que le plus gros poisson
 	return _compte("kill", id) + maxi(_compte("fish", id), 1 if Game.player.stats.record_poisson_nom == Data.creatures[id].n else 0)
+static func connu(id: String) -> bool: return pris(id) > 0 or _compte("tame", id) > 0
 func _ranger() -> void: ## toujours le meme ordre, pour que chaque silhouette garde sa place
 	var fam := ["dino", "elevage", "mini", "vol", "oiseau", "mer", "poisson"]
 	_ordre = Data.creatures.keys()
@@ -289,6 +293,15 @@ func _page_bestiaire(p: Control) -> void:
 	_mettre(p, _rien, Rect2(GX, 190, GL, 30))
 	_fiche = _mettre(p, W.toile(Vector2(FL, 900), _dessine_fiche), Rect2(FX, 0, FL, 900))
 	_portrait = _mettre(p, W.toile(Vector2(136, 136), func(t: Control): portrait(t.get_canvas_item(), choisi, Rect2(Vector2.ZERO, t.size))), Rect2(FX - 8, 124, 136, 136))
+	for e in [["nature", "Nature"], ["dressage", "Apprivoiser"]]:
+		var b := Button.new()
+		b.theme_type_variation = "Ligne"
+		b.text = e[1]
+		b.toggle_mode = true
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+		b.pressed.connect(func(): Sfx.play("clic", -6); _volet = e[0]; choisir(choisi))
+		_volets[e[0]] = _mettre(p, b, Rect2(FX + 176, 148 + _volets.size() * 48, 160, 42))
 	_butin = Control.new()
 	_butin.mouse_filter = MOUSE_FILTER_IGNORE
 	_mettre(p, _butin, Rect2(FX, 0, FL, 10))
@@ -300,7 +313,7 @@ func _filtrer() -> void: ## chercher un nom ne revele pas les especes inconnues
 	var n := 0
 	for id in _ordre:
 		var c: Dictionary = Data.creatures[id]
-		_b_cases[id].visible = (_milieu == "Tout" or c.cat in MILIEUX[_milieu]) and (t == "" or (pris(id) > 0 and t in W.sans_accent(c.n)))
+		_b_cases[id].visible = (_milieu == "Tout" or c.cat in MILIEUX[_milieu]) and (t == "" or (connu(id) and t in W.sans_accent(c.n)))
 		n += int(_b_cases[id].visible)
 	_rien.visible = n == 0
 	_defil.scroll_vertical = 0
@@ -322,7 +335,7 @@ func _maj_cases() -> void:
 	for id in _b_cases:
 		var c: Control = _b_cases[id]
 		if c.img:
-			c.img.material = null if pris(id) > 0 else _silh
+			c.img.material = null if connu(id) else _silh
 		c.queue_redraw()
 func choisir(id: String) -> void:
 	var avant := choisi
@@ -332,11 +345,16 @@ func choisir(id: String) -> void:
 			_b_cases[k].queue_redraw()
 	if _fiche == null or page != "bestiaire":
 		return
-	_portrait.material = null if pris(id) > 0 else _silh
+	_portrait.material = null if connu(id) else _silh
 	_portrait.queue_redraw()
 	_fiche.queue_redraw()
 	W.vider(_butin)
-	if pris(id) == 0:
+	for k in _volets:
+		_volets[k].set_pressed_no_signal(k == _volet)
+	if _volet == "dressage":
+		_poser_aliments()
+		return
+	if not connu(id):
 		return
 	var l: Dictionary = Data.creatures[id].loot
 	var i := 0
@@ -349,10 +367,27 @@ func choisir(id: String) -> void:
 		c.size = Vector2(44, 44)
 		_butin.add_child(c)
 		i += 1
+func _y_aliments() -> float:
+	return 284 + _nom(choisi).size() * 35.2 + 18 + Habits._habiller(B.approche(choisi), 20, FL).size() * 28 + 16
+func _poser_aliments() -> void:
+	var i := 0
+	for o in B.aliments(choisi):
+		var c: Control = Objet.new()
+		c.fen = self
+		c.id = o
+		c.en_plus = [["Son préféré, compte double" if i == 0 else "Compte quatre fois" if Data.items[o].has("ration") else "", 17, "encre"], ["Dans le sac : %s" % W.nb(B.compte(o)), 17, "doux"]].filter(func(e): return e[0] != "")
+		c.position = Vector2(i * 53 - 2, _y_aliments() + 28)
+		c.size = Vector2(48, 48)
+		_butin.add_child(c)
+		if i == 0:
+			var h := W.toile(Vector2(16, 16), func(t: Control): So.picto(t.get_canvas_item(), "vie", Rect2(0, 0, 16, 16)))
+			h.position = c.position + Vector2(36, -2)
+			_butin.add_child(h)
+		i += 1
 func _moeurs(id: String) -> String:
 	var c: Dictionary = Data.creatures[id]
-	if pris(id) == 0:
-		return ("Pêche-la ou abats-la" if c.k == "fish" and c.loot.has("poisson_cru") else "Abats-la") + " pour remplir sa fiche."
+	if not connu(id):
+		return ("Pêche-la, abats-la" if c.k == "fish" and c.loot.has("poisson_cru") else "Abats-la") + " ou apprivoise-la pour remplir sa fiche."
 	var l := []
 	if c.has("regime"):
 		l.append({"carni": "Carnivore.", "herbi": "Herbivore."}.get(c.regime, ""))
@@ -366,7 +401,7 @@ func _moeurs(id: String) -> String:
 func _tableau(id: String) -> Array:
 	var c: Dictionary = Data.creatures[id]
 	var l := []
-	if pris(id) > 0:
+	if connu(id):
 		var pe := pris(id) - _compte("kill", id)
 		if _compte("kill", id) > 0 or pe == 0:
 			l.append(["Abattus", W.nb(_compte("kill", id))])
@@ -378,7 +413,7 @@ func _tableau(id: String) -> Array:
 	l.append(["Milieu", ", ".join(c.clim.map(func(x): return CLIMATS.get(x, x)))])
 	return l
 func _nom(id: String) -> Array:
-	return Habits._habiller(Data.creatures[id].n if pris(id) > 0 else "Espèce inconnue", 32, FL, 600)
+	return Habits._habiller(Data.creatures[id].n if connu(id) else "Espèce inconnue", 32, FL, 600)
 func _y_tableau() -> float:
 	var t := _moeurs(choisi)
 	return 284 + _nom(choisi).size() * 35.2 + (18 + Habits._habiller(t, 20, FL).size() * 28 if t != "" else 0.0) + 34
@@ -392,12 +427,20 @@ func _dessine_fiche(t: Control) -> void:
 		So.ecrit(ci, Vector2(0, y - 1.6), l, 32, So.ENCRE, 0, 600)
 		y += 35.2
 	y += 18
-	for l in Habits._habiller(_moeurs(choisi), 20, FL):
+	for l in Habits._habiller(_moeurs(choisi) if _volet == "nature" else B.approche(choisi), 20, FL):
 		So.ecrit(ci, Vector2(0, y + 2), l, 20, So.DOUX)
 		y += 28
+	if _volet == "dressage":
+		y = _y_aliments()
+		So.ecrit(ci, Vector2(0, y), "Aime" if B.def(choisi).aime.size() < 6 else "Aime, préféré d'abord", 18, So.DOUX)
+		y += 98
+		for l in B.tableau(choisi):
+			_ligne(ci, y, l[0], l[1], l[2])
+			y += 44
+		return
 	y = _y_tableau()
 	for l in _tableau(choisi):
 		_ligne(ci, y, l[0], l[1])
 		y += 44
-	if pris(choisi) > 0 and not Data.creatures[choisi].loot.is_empty():
+	if connu(choisi) and not Data.creatures[choisi].loot.is_empty():
 		So.ecrit(ci, Vector2(0, _y_butin()), "Butin", 18, So.DOUX)

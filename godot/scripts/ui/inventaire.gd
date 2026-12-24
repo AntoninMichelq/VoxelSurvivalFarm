@@ -153,6 +153,8 @@ func _maj_stats() -> void:
 		_stats.add_child(h)
 static func categorie(id: String) -> String:
 	var it: Dictionary = Data.items[id]
+	if it.has("ration"): return "repas" # pour les betes
+	if id.begins_with("selle"): return "outil"
 	match it.k:
 		"tool":
 			return "arme" if it.tool in ["spear", "sword", "bow"] else "outil"

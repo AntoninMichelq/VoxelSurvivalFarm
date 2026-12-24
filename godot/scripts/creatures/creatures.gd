@@ -9,9 +9,14 @@ const REPIT := 20.0 ## secondes pendant lesquelles les betes ignorent un joueur 
 var list := {} ## id -> Creature
 var fx: CreatureFx
 var spawner: CreatureSpawner
+var capture: CreatureCapture ## sommeil, bola, curiosite, bouchees
 # --- etat partage par les cerveaux (hote)
 var brains: Array[CreatureBrain] = []; var land: Array[CreatureBrain] = []
 var prey := {} ## peer -> CreaturePrey (vivants)
+var tous := {} ## pareil, joueurs en repit compris : ce que voient leurs compagnons
+var allies: Array[CreatureBrain] = []; var escortes := {} ## cerveaux des compagnons ; peer -> marche du maitre (Allie)
+var sentier_t := 0.0 ## un seul calcul de chemin a la fois
+var betes := {}; var suites := {} ## id -> bete vue comme une proie ; id -> plaies, venin, brulure, gel en cours
 var _morts := {}; var _repit := {} ## joueur -> lieu de sa mort ; joueur reapparu -> fin du repit : sans lui, la meute restee sur place le tue sans fin
 var eyes := {} ## peer -> derniere position connue, morts compris : qui voit quoi
 var alerted: Array = [] ## creatures entrees en chasse depuis la derniere lecture (statistiques, essais)
@@ -28,16 +33,17 @@ func _ready() -> void:
 	_kinds = Data.creatures.keys(); _kinds.sort()
 	for i in _kinds.size(): _kind_i[_kinds[i]] = i
 	spawner = CreatureSpawner.new(); spawner.m = self
+	capture = CreatureCapture.new(); capture.m = self; add_child(capture)
 	Net.register_op("hit", _hit_check, _hit_apply)
 	Game.event.connect(_on_event)
 func _exit_tree() -> void: ## rompt les references croisees troupeau <-> cerveaux
 	for b in brains: b.herd = {}
-	brains.clear(); land.clear(); _queue.clear()
+	brains.clear(); land.clear(); allies.clear(); betes.clear(); _queue.clear()
 # ------------------------------------------------------------------ interface publique
-func ray(from: Vector3, dir: Vector3, dist: float) -> Dictionary:
+func ray(from: Vector3, dir: Vector3, dist: float, sauvages := false) -> Dictionary: ## sauvages : les coups et les fleches passent a travers les compagnons
 	var best: Creature = null; var bd := dist; var crit := false; dir = dir.normalized()
 	for c: Creature in list.values():
-		if c.dead: continue
+		if c.dead or (sauvages and Game.dressage.par_id.has(c.id)): continue
 		var h := c.ray_test(from, dir, bd)
 		if h >= 0.0: best = c; bd = h; crit = c.ray_crit
 	if best == null: return {}
@@ -45,6 +51,7 @@ func ray(from: Vector3, dir: Vector3, dist: float) -> Dictionary:
 	return {"kind": "creature", "id": best.id, "pos": from + dir * bd, "dist": bd, "crit": crit}
 ## dmg : degats definitifs (critique deja compte par l'appelant). why : "joueur", "piege", "baliste"...
 func hit(id: int, dmg: float, from: Vector3, why := "joueur") -> void:
+	if allie(id): return
 	var loot := 0.0
 	if Game.player and Game.player.has_method("fx") and why == "joueur": loot = Game.player.fx("loot")
 	var crit: bool = _aim[0] == id and Time.get_ticks_msec() - int(_aim[1]) < 250
@@ -63,13 +70,13 @@ func _process(dt: float) -> void:
 	if not Game.running or Game.world == null: return
 	dt = minf(dt, .1); clock += dt; _rank_t -= dt
 	if _rank_t <= 0.0: _rank_t = .25; _ranks()
+	has_builds = Game.structures != null and Game.structures.structures.size() > 0
 	if Net.is_host():
 		var t0 := Time.get_ticks_usec(); _host(dt); cost_ms = lerpf(cost_ms, (Time.get_ticks_usec() - t0) * .001, .05)
 	else: _guest(dt)
 func _host(dt: float) -> void:
 	_frame += 1; difficulty = clampi(int(Settings.v.difficulte), 0, 3); night = Game.is_night()
 	temper = [.6, 1.0, 1.2, 1.4][difficulty] * (1.15 if night else 1.0)
-	has_builds = Game.structures != null and Game.structures.structures.size() > 0
 	_track(dt); spawner.tick(dt)
 	if _queue.size() > 0 and loaded(_queue[0].kind):
 		var e: Dictionary = _queue.pop_front(); _spawn(e.kind, e.pos, e.alpha, e.herd, e.v)
@@ -84,10 +91,11 @@ func _host(dt: float) -> void:
 	for i in all.size():
 		var b: CreatureBrain = all[i]; b.acc += dt
 		if b.c.brain != b: continue
-		var s := 1 if b.c.far < 45.0 or b.c.hunting else (2 if b.c.far < 100.0 else 3)
+		var s := 1 if b.c.far < 45.0 or b.target != 0 or b.allie else (2 if b.c.far < 100.0 else 3)
 		if (i + _frame) % s == 0: b.update(b.acc); b.acc = 0.0
 	_hunt_flags()
 	if spits.size() > 0: _spits()
+	if suites.size() > 0: _suites()
 	_tidy -= dt
 	if _tidy <= 0.0: _tidy = 1.0; _clean()
 	if Net.online:
@@ -117,18 +125,24 @@ func loaded(kind: String) -> bool:
 	_res[kind] = got; _wait.erase(kind); return true
 func _track(dt: float) -> void:
 	var ps: Dictionary = Game.players_root.positions() if Game.players_root else {}
-	for k in prey.keys(): if not ps.has(k): _morts[k] = prey[k].pos; prey.erase(k)
-	for k in eyes.keys(): if not Net.players.has(k): eyes.erase(k)
+	for k in tous.keys(): if not ps.has(k): _morts[k] = tous[k].pos; tous.erase(k); prey.erase(k)
+	for k in eyes.keys(): if not Net.players.has(k): eyes.erase(k); escortes.erase(k)
+	var selles := {}
+	for a in allies: if a.fiche.cav != 0: selles[a.fiche.cav] = a.c
 	for k in ps:
 		eyes[k] = ps[k]
 		if _morts.has(k): # releve sur place par un ami : pas de repit
 			if ps[k].distance_to(_morts[k]) > .5: _repit[k] = clock + REPIT
 			_morts.erase(k)
+		var p: CreaturePrey = tous.get(k); var q: Vector3 = ps[k]
+		if p == null: p = CreaturePrey.new(); p.peer = k; p.pos = q; tous[k] = p
+		var repos := false
 		if _repit.has(k):
-			if clock < _repit[k]: continue
-			_repit.erase(k)
-		var p: CreaturePrey = prey.get(k); var q: Vector3 = ps[k]
-		if p == null: p = CreaturePrey.new(); p.peer = k; p.pos = q; prey[k] = p
+			if clock < _repit[k]: repos = true
+			else: _repit.erase(k)
+		if repos: prey.erase(k)
+		else: prey[k] = p
+		p.monture = selles.get(k); p.corps = p.monture.radius * CORPS if p.monture else 0.0
 		var dv := (q - p.pos) / maxf(dt, .001)
 		if dv.length() > 60.0: dv = Vector3.ZERO # teleportation
 		p.vel = p.vel.lerp(dv, minf(dt * 7.0, 1.0)); p.pos = q; p.ground = h_exact(q.x, q.z)
@@ -138,28 +152,81 @@ func _track(dt: float) -> void:
 		if k == Net.me():
 			var cam := get_viewport().get_camera_3d(); p.forward = -cam.global_basis.z if cam else Vector3.ZERO
 		elif Game.players_root.avatars.has(k): var av: Node3D = Game.players_root.avatars[k]; p.forward = -Basis.from_euler(Vector3(av.pitch, av.yaw, 0)).z
-		if p.held != 0 and not list.has(p.held): p.held = 0
+		if p.held != 0 and (not list.has(p.held) or p.monture): p.held = 0
 		if _frame % 20 == 0:
 			p.sheltered = has_builds and Game.structures.sheltered(q + Vector3(0, 1, 0))
 			p.sight = {"brume": .55, "pluie": .85, "orage": .75, "neige": .85, "tempete_sable": .45, "cendres": .65}.get(Game.world.local_weather(q), 1.0)
 func _hunt_flags() -> void:
 	for p: CreaturePrey in prey.values(): p.hunters = 0; p.biters = 0
+	for p: CreaturePrey in betes.values(): p.hunters = 0; p.biters = 0
 	hunts = 0
 	for b in brains:
 		b.c.hunting = b.target != 0 and not b.stealthy
 		if b is BrainLand and b.mode == BrainLand.Mode.PREDATION: hunts += 1
-		if b.target != 0 and prey.has(b.target):
-			var p: CreaturePrey = prey[b.target]; p.hunters += 1
-			if b is BrainLand and b.engaged: p.biters += 1
+		if b.target == 0: continue
+		var p := cible(b.target)
+		if p: p.hunters += 1; if b is BrainLand and b.engaged: p.biters += 1
 func biters_of(peer: int, me: BrainLand) -> int:
-	var p: CreaturePrey = prey.get(peer); return (p.biters - (1 if me.engaged else 0)) if p else 0
+	var p := cible(peer); return (p.biters - (1 if me.engaged else 0)) if p else 0
+# ------------------------------------------------------------------ hote : betes entre elles
+const CORPS := .7 ## part du rayon d'une bete ou ses flancs arretent un coup
+## Une bete vue comme une proie : les memes coups servent contre les joueurs et entre betes. null si elle n'est plus la, ou a terre.
+func bete(id: int) -> CreaturePrey:
+	var v: Creature = list.get(id)
+	if v == null or v.dead or v.brain == null or (v.brain.allie and v.brain.fiche.terre > 0.0): return null
+	var p: CreaturePrey = betes.get(id)
+	if p == null or p.bete != v: p = CreaturePrey.new(); p.bete = v; p.peer = -id; p.corps = v.radius * CORPS; betes[id] = p
+	if p.vu == _frame: return p
+	p.vu = _frame; p.pos = v.pos - Vector3(0, 0.0 if v.def.k in ["biped", "quad"] else 1.0, 0) # nageurs et volants : visee au centre du corps
+	p.vel = v.fwd() * v.speed; p.ground = h(v.pos.x, v.pos.z); p.in_water = v.st == Creature.St.NAGE
+	if p.held != 0 and not list.has(p.held): p.held = 0
+	return p
+func cible(t: int) -> CreaturePrey: ## joueur (t > 0) ou bete (t = -id) ; une monture et son cavalier ne font qu'un
+	if t >= 0: return prey.get(t)
+	var p := bete(-t); return prey.get(p.bete.brain.fiche.cav, p) if p and p.bete.brain.allie else p
+func sauvages(p: Vector3, r: float) -> Array: ## betes qu'un compagnon peut blesser
+	var l := []
+	for b in brains:
+		if b.allie or b.c.pos.distance_to(p) > r + b.c.radius or intouchable(b.c): continue
+		var q := bete(b.c.id); if q: l.append(q)
+	return l
+func intouchable(v: Creature) -> bool: return v.brain != null and v.brain.lien != 0 ## endormie ou entravee : on est en train de l'apprivoiser
+func tenue(id: int) -> bool: return betes.has(id) and betes[id].held != 0 ## dans la gueule d'une autre
+func lenteur(v: Creature) -> float: return .55 if suites.has(v.id) and suites[v.id].has("gel") else 1.0
+## Suites d'un coup sur une bete : plaie, venin et brulure l'usent peu a peu, le gel la ralentit, l'effroi chasse les petites.
+func _suite(v: Creature, n: String, t: float, a: float, by: Creature) -> void:
+	if v.brain == null: return
+	match n:
+		"saigne", "venin", "brule", "gel": suites.get_or_add(v.id, {"t": clock + .8})[n] = [clock + t, a, by.id if by else 0]
+		"projete": if by: v.brain.kb += CreatureBrain.flat(v.pos - by.pos).normalized() * a * clampf(by.height / v.height, .2, 1.0)
+		"effroi": if by and v.height < by.height * .7: v.brain.effraye(by.pos, t)
+		"choc": if v.brain is BrainLand: v.brain.assomme(t)
+func _suites() -> void:
+	for id: int in suites.keys():
+		var e: Dictionary = suites[id]; var v: Creature = list.get(id)
+		if v == null or v.dead or v.brain == null: suites.erase(id); continue
+		if clock < e.t: continue
+		e.t = clock + .8; var tot := 0.0; var qui := 0; var quoi := ""
+		for n: String in ["saigne", "venin", "brule", "gel"]:
+			if not e.has(n): continue
+			if n != "gel": tot += e[n][1] * .8; qui = e[n][2]; quoi = n
+			if e[n][0] <= clock: e.erase(n)
+		if e.size() == 1: suites.erase(id)
+		if tot > 0.0: _coup(v, tot, list.get(qui), quoi)
+func _coup(v: Creature, dmg: float, by: Creature, suite := "") -> void: ## hote : une bete en blesse une autre
+	var o := {"id": v.id, "dmg": dmg, "from": by.pos if by else v.pos, "why": "predateur", "loot": 0.0, "crit": false, "allie": Game.dressage.par_id.get(by.id, 0) if by else 0}
+	if suite != "": o.suite = suite
+	Net.op("hit", o)
 func new_herd(home: Vector3) -> Dictionary: _herds += 1; return {"id": _herds, "home": home, "goal": home, "t": 0.0, "members": []}
 func enqueue(kind: String, pos: Vector3, alpha: bool, herd: Dictionary) -> void: _queue.append({"kind": kind, "pos": pos, "alpha": alpha, "herd": herd, "v": randi() % 4}); loaded(kind)
 func queued() -> Array: return _queue
-func _spawn(kind: String, pos: Vector3, alpha: bool, herd: Dictionary, v := 0) -> int:
+func numero() -> int: ## numero libre pour une nouvelle creature
 	_next = _next % 65000 + 1
 	while list.has(_next): _next = _next % 65000 + 1
-	var c := _make(_next, kind, alpha, v); c.yaw = randf() * TAU - PI
+	return _next
+func allie(id: int) -> bool: return Game.dressage != null and Game.dressage.par_id.has(id) ## un compagnon, pas une bete sauvage
+func _spawn(kind: String, pos: Vector3, alpha: bool, herd: Dictionary, v := 0) -> int:
+	var c := _make(numero(), kind, alpha, v); c.yaw = randf() * TAU - PI
 	var g := h(pos.x, pos.z); var k: String = c.def.k; var ground := k in ["biped", "quad"]
 	if ground: pos.y = g
 	c.pos = pos
@@ -172,11 +239,12 @@ func _spawn(kind: String, pos: Vector3, alpha: bool, herd: Dictionary, v := 0) -
 ## Compagnons (scripts/dressage) : le cerveau change quand la bete est adoptee, revient dans le monde ou reprend sa liberte.
 const ALLIES := {"swim": "mer", "fish": "mer", "fly": "air", "bird": "air"}
 func cerveau_allie(c: Creature, f: Dictionary) -> void:
-	_cerveau(c, load("res://scripts/creatures/brain_allie%s.gd" % ("_" + ALLIES[c.def.k] if ALLIES.has(c.def.k) else "")).new())
-	c.brain.fiche = f
+	var b: CreatureBrain = load("res://scripts/creatures/brain_allie%s.gd" % ("_" + ALLIES[c.def.k] if ALLIES.has(c.def.k) else "")).new()
+	b.fiche = f; b.allie = true; _cerveau(c, b); c.hurt_by.clear(); suites.erase(c.id)
 func cerveau_sauvage(c: Creature) -> void: _cerveau(c, _cerveau_de(c.def))
 func _cerveau(c: Creature, b: CreatureBrain) -> void:
-	if c.brain: c.brain.gone(); brains.erase(c.brain); land.erase(c.brain)
+	if c.brain: c.brain.gone(); brains.erase(c.brain); land.erase(c.brain); allies.erase(c.brain)
+	if b.allie: allies.append(b)
 	c.brain = b; b.start(c, self, new_herd(c.pos)); b.last_think = clock; b.next_think = clock; brains.append(b); c.far = far_of(c.pos)
 	if b is BrainLand: land.append(b)
 func _cerveau_de(d: Dictionary) -> CreatureBrain:
@@ -187,12 +255,14 @@ func _cerveau_de(d: Dictionary) -> CreatureBrain:
 		"fish": return BrainFish.new()
 	return BrainLand.new()
 func _make(id: int, kind: String, alpha: bool, v: int) -> Creature:
-	var c := Creature.new(); add_child(c); c.setup(id, kind, alpha, self, v); list[id] = c; return c
+	var c := Creature.new(); add_child(c); c.setup(id, kind, alpha, self, v); list[id] = c
+	if allie(id): Game.dressage.accueille(c)
+	return c
 func remove(c: Creature) -> void: ## retrait silencieux
 	_forget(c); c.queue_free()
 func _forget(c: Creature) -> void:
-	list.erase(c.id); _gone[c.id] = Time.get_ticks_msec()
-	if c.brain: c.brain.gone(); brains.erase(c.brain); land.erase(c.brain); c.brain = null
+	list.erase(c.id); betes.erase(c.id); suites.erase(c.id); _gone[c.id] = Time.get_ticks_msec()
+	if c.brain: c.brain.gone(); brains.erase(c.brain); land.erase(c.brain); allies.erase(c.brain); c.brain = null
 func _clean() -> void:
 	var now := Time.get_ticks_msec()
 	for i in _gone.keys(): if now - int(_gone[i]) > 6000: _gone.erase(i)
@@ -200,7 +270,7 @@ func _clean() -> void:
 	if prey.is_empty(): return
 	for c: Creature in list.values():
 		var lim: float = {"bird": 125.0, "fish": 72.0}.get(c.def.k, 120.0 if c.def.cat == "mini" else 180.0)
-		if far_of(c.pos) > lim: remove(c)
+		if far_of(c.pos) > lim and not allie(c.id): remove(c) # les compagnons vont et viennent avec leur fiche
 func far_of(p: Vector3) -> float:
 	var b := INF
 	for q: CreaturePrey in prey.values(): b = minf(b, q.pos.distance_squared_to(p))
@@ -235,6 +305,7 @@ func nearest(p: Vector3, d: float) -> CreaturePrey:
 		if l < d: d = l; r = q
 	return r
 func near_builds(p: Vector3, r: float) -> bool: return has_builds and (not Game.structures.has_method("near") or Game.structures.near(p, r).size() > 0)
+func solide(c: Creature) -> bool: return not (Game.dressage and Game.dressage.par_id.has(c.id)) or (c.height > 1.6 and not near_builds(c.pos, 3.5)) ## un compagnon ne barre ni une porte ni le chemin de son maitre
 func scared(p: Vector3) -> bool: return has_builds and Game.structures.scare_at(p)
 func fire(p: Vector3) -> Array: return Game.structures.defenses.brasier(p) if has_builds and "defenses" in Game.structures else [] ## [centre, rayon] du brasero qui couvre ce point
 func hot(p: Vector3) -> bool: return has_builds and float(Game.structures.heat_at(p)) > 1.0
@@ -258,6 +329,9 @@ func tree(p: Vector3, dir: Vector3, l: float, r: float) -> bool: ## arbre ou roc
 	var o := Vector3(-dir.z, 0, dir.x) * minf(r * .4, .9) * (1.0 if _frame % 2 == 0 else -1.0)
 	_los_q.from = p + o; _los_q.to = p + o + dir * l * .8
 	return sp.intersect_ray(_los_q).size() > 0
+func dessus(p: Vector3, haut: float, bas: float) -> float: ## dessus d'un plancher, d'une marche ou d'une fondation sous ce point, -INF sinon
+	_los_q.collision_mask = 2; _los_q.from = p + Vector3(0, haut, 0); _los_q.to = p - Vector3(0, bas, 0); var x := get_world_3d().direct_space_state.intersect_ray(_los_q)
+	return x.position.y if x and x.normal.y > .5 else -INF
 func terrain_clear(a: Vector3, b: Vector3) -> bool:
 	var n := clampi(int(a.distance_to(b) / 6.0), 2, 10)
 	for i in range(1, n):
@@ -265,7 +339,7 @@ func terrain_clear(a: Vector3, b: Vector3) -> bool:
 		if _node(roundi(q.x * .5) * 2, roundi(q.z * .5) * 2) > q.y: return false
 	return true
 func line_of_sight(c: Creature, p: CreaturePrey, dist: float) -> bool:
-	var a := c.pos + Vector3(0, maxf(c.height * .9, .4), 0); var b := p.pos + Vector3(0, 1.0 if p.stealth < .6 else 1.45, 0)
+	var a := c.pos + Vector3(0, maxf(c.height * .9, .4), 0); var b := p.pos + Vector3(0, p.bete.height * .7 if p.bete else 1.0 if p.stealth < .6 else 1.45, 0)
 	if c.def.k in ["swim", "fish"]: return true
 	if not terrain_clear(a, b): return false
 	var sp := get_world_3d().direct_space_state
@@ -274,29 +348,41 @@ func line_of_sight(c: Creature, p: CreaturePrey, dist: float) -> bool:
 	if sp.intersect_ray(_los_q).is_empty(): return true
 	return false
 func call_pack(who: BrainLand, peer: int) -> void:
-	var p: CreaturePrey = prey.get(peer)
+	var p := cible(peer)
 	if p == null: return
-	for b: BrainLand in land:
-		if b == who or b.passive or b.target != 0: continue
+	for b: BrainLand in land.duplicate():
+		if b == who or b.passive or b.target != 0 or b.allie: continue
 		var d := b.c.pos.distance_to(who.c.pos)
 		if (b.herd == who.herd and d < 90.0) or (b.c.kind == who.c.kind and d < 55.0): b.spot(peer, false)
-		elif d < 38.0: b.heard(p.pos, .8)
+		elif d < 38.0 and peer > 0: b.heard(p.pos, .8)
+## Le coup d'une bete. En selle, la monture en prend les deux tiers et reste sur ses pattes.
 func hurt_prey(c: Creature, p: CreaturePrey, dmg: float, knock: float) -> void:
+	if p.bete: wound(p.bete, dmg, c, knock); return
+	if p.monture: wound(p.monture, dmg * .65, c, 0.0); dmg *= .35; knock = 0.0
 	dmg *= [.5, 1.0, 1.1, 1.35][difficulty] # le joueur applique en plus son propre reglage
 	Net.hurt(p.peer, dmg, c.pos, knock, c.killer()); struck.emit(c.id, p.peer, dmg)
-## Etat inflige a un joueur : saigne, venin, gel, brule, effroi, choc, grippe, projete. Le joueur vise l'applique chez lui (CreatureFx).
-func status(p: CreaturePrey, n: String, t: float, a := 0.0) -> void:
+## Etat inflige a une proie : saigne, venin, gel, brule, effroi, choc, grippe, projete. Le joueur vise l'applique chez lui (CreatureFx) ; by : l'auteur.
+func status(p: CreaturePrey, n: String, t: float, a := 0.0, by: Creature = null) -> void:
+	if p.bete: _suite(p.bete, n, t, a, by); return
+	if p.monture:
+		if n in ["saigne", "venin", "brule"]: _suite(p.monture, n, t, a, by)
+		if n != "effroi": return
 	p.marks[n] = clock + t; event_to(p.peer, "etat", {"n": n, "t": t, "a": a})
 func can_reach(a: Vector3, b: Vector3) -> bool: return not (has_builds and wall(a, b))
-## Un dinosaure en blesse un autre : ni butin ni experience pour personne.
-func wound(v: Creature, dmg: float, by: Creature) -> void:
-	if not is_instance_valid(v) or v.dead or not list.has(v.id): return
-	Net.op("hit", {"id": v.id, "dmg": dmg, "from": by.pos, "why": "predateur", "loot": 0.0, "crit": false})
-	if v.brain is BrainLand and not v.dead: v.brain.bitten(by)
+## Une bete en blesse une autre. Entre sauvages, ni butin ni experience ; un compagnon gagne pour son maitre. Jamais entre compagnons, ni sur une bete endormie.
+func wound(v: Creature, dmg: float, by: Creature, knock := 0.0) -> void:
+	if not is_instance_valid(v) or v.dead or not list.has(v.id) or v.brain == null: return
+	var ami := by.brain != null and by.brain.allie
+	if ami and (v.brain.allie or intouchable(v)): return
+	if v.brain.allie and v.brain.fiche.terre > 0.0: return
+	_coup(v, dmg, by)
+	if v.dead or v.brain == null: return
+	if knock > 0.0 and v.brain is BrainLand: v.brain.kb = CreatureBrain.flat(v.pos - by.pos).normalized() * minf(knock * .8, 9.0) * clampf(by.height / v.height, .15, 1.3)
+	if v.brain.lien < 2: v.brain.bitten(by)
 func victim(b: BrainLand) -> BrainLand: ## proie la plus proche a la portee d'un carnivore
 	var best: BrainLand = null; var bd := 46.0
 	for o: BrainLand in land:
-		if o.c.kind == b.c.kind or o.c.alpha or o.target != 0 or o.perched: continue
+		if o.allie or o.c.kind == b.c.kind or o.c.alpha or o.target != 0 or o.perched or intouchable(o.c): continue
 		var ok: bool = o.passive or (o.d.get("regime", "") == "herbi" and o.tier <= b.tier + (1 if b.herd.members.size() > 2 else 0)) or o.tier <= b.tier - 2
 		if not ok: continue
 		var l := o.c.pos.distance_to(b.c.pos)
@@ -304,15 +390,16 @@ func victim(b: BrainLand) -> BrainLand: ## proie la plus proche a la portee d'un
 	return best
 ## Appel de renforts reussi : alerte tout le voisinage et fait venir deux congeneres de l'horizon.
 func reinforce(who: BrainLand, peer: int) -> void:
-	var p: CreaturePrey = prey.get(peer)
+	var p := cible(peer)
 	if p == null: return
-	for b: BrainLand in land:
-		if b == who or b.passive or b.target != 0: continue
+	for b: BrainLand in land.duplicate():
+		if b == who or b.passive or b.target != 0 or b.allie: continue
 		if b.c.pos.distance_to(who.c.pos) < 95.0 and b.d.get("regime", "") == who.d.get("regime", ""): b.spot(peer, false)
 	var n := 0
 	for b: BrainLand in land: if b.target == peer: n += 1
+	if peer < 0: return # contre une bete, ceux d'alentour suffisent
 	for i in 2:
-		if n + _queue.size() >= 7 or land.size() > CreatureSpawner.MAX_DINO + 6: return
+		if n + _queue.size() >= 7 or land.size() - Game.dressage.par_id.size() > CreatureSpawner.MAX_DINO + 6: return
 		var q := spawner.behind(p, 48.0, 72.0)
 		if q == Vector3.INF: return
 		var h := new_herd(p.pos); h.call = peer; enqueue(who.c.kind, q, false, h); n += 1
@@ -330,22 +417,24 @@ func shake_at(p: Vector3, r: float, k: float) -> void:
 	for q: CreaturePrey in prey.values():
 		var d := q.pos.distance_to(p)
 		if d < r: event_to(q.peer, "secousse", {"p": k * (1.0 - d / r)})
-func event_to(peer: int, n: String, d: Dictionary) -> void: Net.event(peer, n, d)
+func event_to(peer: int, n: String, d: Dictionary) -> void: if peer > 0: Net.event(peer, n, d)
 func _hear(p: Vector3, r: float) -> void:
 	for b in brains:
 		var d := b.c.pos.distance_to(p); var k := .7 if b.c.def.k == "fish" else 1.0
-		if d < r * k and b.target == 0: b.heard(p, 1.0 - d / (r * k))
+		if d < r * k and b.target == 0 and b.lien == 0 and not b.allie: b.heard(p, 1.0 - d / (r * k))
 func _spits() -> void:
 	for i in range(spits.size() - 1, -1, -1):
 		var s: Array = spits[i]
 		if clock < s[0]: continue
 		spits.remove_at(i)
-		for p: CreaturePrey in prey.values():
-			if (p.pos + Vector3(0, .9, 0)).distance_to(s[1]) < 1.55 and is_instance_valid(s[2]):
-				hurt_prey(s[2], p, s[3], 1.0); event_to(p.peer, "aveugle", {"t": 3.6})
-				if s[2].def.get("venin", false): status(p, "venin", 6.0)
+		if not is_instance_valid(s[2]) or s[2].brain == null: continue
+		for p: CreaturePrey in s[2].brain.victimes():
+			if (p.pos + Vector3(0, minf(p.bete.height * .5, 1.5) if p.bete else .9, 0)).distance_to(s[1]) > 1.55 + p.corps: continue
+			hurt_prey(s[2], p, s[3], 1.0); event_to(p.peer, "aveugle", {"t": 3.6})
+			if s[2].def.get("venin", false): status(p, "venin", 6.0, 1.0 if p.bete else 0.0, s[2])
 func peer_pos(peer: int) -> Variant: ## partout, pour le regard des creatures
 	if Game.players_root == null: return null
+	if peer < 0: return list[-peer].pos if list.has(-peer) else null
 	if _pp_frame != Engine.get_process_frames(): _pp_frame = Engine.get_process_frames(); _pp = Game.players_root.positions()
 	return _pp.get(peer)
 var _pp := {}; var _pp_frame := -1
@@ -354,24 +443,30 @@ func _hit_check(op: Dictionary, peer: int) -> bool:
 	var c: Creature = list.get(op.get("id", 0)); var dmg := float(op.get("dmg", 0))
 	if c == null or c.dead or dmg <= 0.0 or not is_finite(dmg): return false
 	if peer != Net.me() and (not (prey.has(peer) or _repit.has(peer)) or eyes[peer].distance_to(c.pos) > 140.0): return false
+	var ami := allie(c.id)
+	if ami and (op.get("why", "") != "predateur" or peer != Net.me() or Game.dressage.fiche_de(c.id).terre > 0.0): return false # un compagnon ne craint que les betes sauvages
 	if op.get("why", "joueur") == "joueur": _repit.erase(peer) # il attaque : le repit est fini
 	dmg = minf(dmg, 1000.0) * (.65 if c.alpha and c.variant == 3 and op.get("why", "") != "predateur" else 1.0) # l'alpha dore est cuirasse
 	if op.get("why", "") == "predateur" and peer != Net.me(): return false
-	if peer != Net.me(): op.erase("pour")
-	op["dmg"] = dmg; op["hp"] = maxf(c.hp - dmg, 0.0); op["dead"] = op.hp <= 0.0; op["loot"] = clampf(float(op.get("loot", 0)), 0.0, 1.0)
+	if peer != Net.me(): op.erase("pour"); op.erase("suite"); op.erase("allie")
+	op["dmg"] = dmg; op["hp"] = maxf(c.hp - dmg, 0.0); op["dead"] = op.hp <= 0.0 and not ami; op["loot"] = clampf(float(op.get("loot", 0)), 0.0, 1.0)
 	if not op.get("from") is Vector3: op["from"] = c.pos
 	return true
 func _hit_apply(op: Dictionary) -> void:
 	var c: Creature = list.get(op.id)
 	if c == null: return
-	c.hp = op.hp; c.play_hit(c.hp / c.max_hp, op.from, op.get("crit", false), op.by == Net.me() and op.why == "joueur")
+	c.hp = op.hp
+	if op.has("suite"): fx.plaie(c, op.suite)
+	else: c.play_hit(c.hp / c.max_hp, op.from, op.get("crit", false), op.by == Net.me() and op.why == "joueur")
+	if allie(c.id): Game.dressage.touche(c, op)
 	if Net.is_host():
 		var wild: bool = op.why == "predateur"
+		if op.get("allie", 0): Game.dressage.aide(c, op)
 		var qui: int = op.get("pour", op.by) # piege : le butin va au joueur le plus proche
 		if not wild: c.hurt_by[qui] = float(c.hurt_by.get(qui, 0.0)) + op.dmg
 		if wild: pass
-		elif not op.dead: c.brain.damaged(op.by if op.why == "joueur" else 0, op.from, op.dmg / c.max_hp)
-		else: _reward(c, qui, op.loot)
+		elif op.dead: _reward(c, qui, op.loot)
+		elif c.brain.lien < 2: c.brain.damaged(op.by if op.why == "joueur" else 0, op.from, op.dmg / c.max_hp)
 	if op.dead: _forget(c); c.die()
 func _reward(c: Creature, killer: int, bonus: float) -> void:
 	var loot := {}; var k := (1.0 + bonus) * ((2.2 if c.variant == 3 else 1.6) if c.alpha else 1.0)
@@ -382,6 +477,7 @@ func _reward(c: Creature, killer: int, bonus: float) -> void:
 	if c.alpha: loot["coeur_alpha"] = 1
 	var xp := int(float(c.def.xp) * (3.0 if c.alpha else 1.0))
 	Net.give(killer, loot, xp, 0); Net.event(killer, "kill", {"kind": c.kind, "tier": int(c.def.tier), "alpha": c.alpha})
+	Game.dressage.partage(c, xp)
 	for p in c.hurt_by: # les compagnons de chasse apprennent aussi
 		if p != killer and Net.players.has(p) and c.hurt_by[p] > c.max_hp * .1: Net.give(p, {}, int(xp * .6), 0)
 	_hear(c.pos, 12.0)

@@ -2,16 +2,18 @@ extends Node3D
 ## Tous les joueurs : cree le joueur local, les avatars distants, les sacs au sol et les fleches.
 const Player := preload("res://scripts/player/player.gd")
 const Avatar := preload("res://scripts/player/avatar.gd")
+const Monture := preload("res://scripts/player/monture.gd")
 const Projectile := preload("res://scripts/player/projectile.gd")
 const ViewModel := preload("res://scripts/player/viewmodel.gd")
 const Inventory := preload("res://scripts/player/inventory.gd")
 const VB := preload("res://scripts/player/voxbox.gd")
-const STATES: Array[String] = ["repos", "marche", "course", "accroupi", "saut", "nage", "plongee", "plane", "mort", "radeau", "assis"]
+const STATES: Array[String] = ["repos", "marche", "course", "accroupi", "saut", "nage", "plongee", "plane", "mort", "radeau", "assis", "monte"]
 const RATE := 1.0 / 15.0
 const BAG_LIFE := 72.0 ## heures de jeu avant disparition d'un sac
 var local: CharacterBody3D
 var avatars := {} ## peer -> Avatar
 var bags := {} ## id -> {id, pos, items, n, t}
+var _cav := {} ## joueur en selle -> cid de sa monture
 var _bag_nodes := {}; var _next := 1; var _ready_peers := {}; var _send := 0.0; var _seq := 0; var _ids: Array = []; var _index := {}; var _bag_mesh: Mesh; var _t := 0.0
 func _ready() -> void:
 	_ids = Data.items.keys(); for i in _ids.size(): _index[_ids[i]] = i + 1
@@ -22,6 +24,7 @@ func _ready() -> void:
 	Save.register("bags", func(): return {"l": bags.duplicate(true), "next": _next}, _bags_set)
 	local = Player.new(); local.name = "Joueur"; Game.player = local; add_child(local)
 	Net.joined.connect(_joined); Net.left.connect(_left)
+	Game.dressage.change.connect(_cavaliers); _cavaliers(0)
 	Game.hour_passed.connect(_expire)
 	if Net.online:
 		for p in Net.players: _joined(p)
@@ -64,22 +67,25 @@ func _process(dt: float) -> void:
 	for p in _ready_peers: if p != Net.me(): _state.rpc_id(p, b)
 func _pack() -> PackedByteArray:
 	var s := StreamPeerBuffer.new(); var p := local
-	s.put_float(p.global_position.x); s.put_float(p.global_position.y); s.put_float(p.global_position.z)
+	var o: Vector3 = p.monture.pose().pos if p.mount else p.global_position; s.put_float(o.x); s.put_float(o.y); s.put_float(o.z)
 	s.put_16(int(wrapf(p.yaw, -PI, PI) / PI * 32000)); s.put_8(int(clampf(p.pitch / 1.6, -1, 1) * 127))
 	s.put_u8(STATES.find(p.state)); s.put_u8(int(clampf(Vector2(p.velocity.x, p.velocity.z).length() * 10, 0, 255)))
 	s.put_u8(int(clampf(p.stealth() * 100, 0, 255))); s.put_u8(_seq); s.put_u8(1 if p.dead else 0); s.put_u8(p.level)
 	s.put_u16(_index.get(p.held_id(), 0))
 	for e in Avatar.equip_of(p.inv): s.put_u16(_index.get(e, 0))
+	if p.mount: # en selle : 12 octets de plus
+		var m: Node = p.monture; s.put_u32(p.mount); s.put_16(int(wrapf(m.cap, -PI, PI) / PI * 32000)); s.put_8(int(clampf(m.tang * 80.0, -127, 127))); s.put_8(int(clampf(m.roulis * 80.0, -127, 127))); s.put_u8(int(clampf(absf(m.v) * 8.0, 0, 255))); s.put_u8(Monture.ALLURES.find(m.allure)); s.put_u16(Time.get_ticks_msec() % 65536)
 	return s.data_array
 @rpc("any_peer", "unreliable_ordered", "call_remote", 1) func _state(b: PackedByteArray) -> void:
 	var id := multiplayer.get_remote_sender_id(); var a: Node3D = avatars.get(id)
-	if a == null or b.size() != 31: return
+	if a == null or not b.size() in [31, 43]: return
 	var s := StreamPeerBuffer.new(); s.data_array = b
 	var d := {"pos": Vector3(s.get_float(), s.get_float(), s.get_float())}
 	if not d.pos.length() < 1e6: return
 	d.yaw = s.get_16() / 32000.0 * PI; d.pitch = s.get_8() / 127.0 * 1.6; d.state = STATES[clampi(s.get_u8(), 0, STATES.size() - 1)]; d.speed = s.get_u8() / 10.0
 	d.stealth = s.get_u8() / 100.0; d.seq = s.get_u8(); d.dead = s.get_u8() == 1; a.level = s.get_u8(); d.item = _name(s.get_u16())
 	d.equip = [_name(s.get_u16()), _name(s.get_u16()), _name(s.get_u16()), _name(s.get_u16())]
+	if b.size() == 43: d.cid = s.get_u32(); d.cap = s.get_16() / 32000.0 * PI; d.tang = s.get_8() / 80.0; d.roulis = s.get_8() / 80.0; d.allant = s.get_u8() / 8.0; d.allure = Monture.ALLURES[clampi(s.get_u8(), 0, Monture.ALLURES.size() - 1)]; d.ms = s.get_u16()
 	a.visible = true; a.push(Time.get_ticks_msec() * .001, d)
 func _name(i: int) -> String: return _ids[i - 1] if i > 0 and i <= _ids.size() else ""
 
@@ -97,6 +103,33 @@ func silence(peer: int) -> float: ## secondes depuis la derniere nouvelle d'un j
 	return Time.get_ticks_msec() * .001 - avatars[peer].entendu if avatars.has(peer) and avatars[peer].visible else 0.0
 func level_of(peer: int) -> int: return avatars[peer].level if avatars.has(peer) else local.level if local else 1
 
+# --- cavaliers (docs/APPRIVOISEMENT.md)
+func _cavaliers(_cid: int) -> void:
+	_cav.clear()
+	for f in Game.dressage.fiches.values(): if f.cav: _cav[f.cav] = f.cid
+func monture_de(peer: int) -> Creature: ## la creature affichee que monte ce joueur, null sinon
+	return Game.creatures.list.get(Game.dressage.fiches.get(_cav.get(peer, 0), {}).get("id", 0)) if _cav.has(peer) else null
+## Ou en est la monture de ce joueur, {} s'il n'est pas (ou pas encore) en selle.
+func pose(peer: int) -> Dictionary:
+	if not _cav.has(peer): return {}
+	if peer == Net.me(): return local.monture.pose() if local and local.mount == _cav[peer] else {}
+	return avatars[peer].pose() if avatars.has(peer) and avatars[peer].cid == _cav[peer] else {}
+func suit(c: Creature) -> bool: ## chez un invite : une monture suit son cavalier, plus fluide que les nouvelles de l'hote
+	for peer: int in _cav:
+		if monture_de(peer) != c: continue
+		var q := pose(peer) if peer != Net.me() else {}
+		if q: pose_sur(c, q); c.seen = 0.0; return true
+	return false
+func pose_sur(c: Creature, q: Dictionary) -> void:
+	c.pos = q.pos; c.yaw = q.yaw; c.pitch = q.pitch; c.roll = q.roll; c.speed = q.speed; c.st = q.st
+	if q.state in ["vol", "plane"]: c._glide = 5.0 if q.state == "plane" else 0.0
+	c.apply_pose()
+func porte(c: Creature, peer: int) -> bool: ## hote : pose la bete sous son cavalier ; faux tant qu'il n'a pas pris les renes
+	var q := pose(peer)
+	if q: pose_sur(c, q)
+	return not q.is_empty()
+@rpc("authority", "reliable") func _recale(q: Vector3) -> void: if local and local.mount: local.monture.recale(q)
+
 # --- relever un ami
 func revive(peer: int) -> void: if avatars.has(peer): _revive.rpc_id(peer)
 @rpc("any_peer", "reliable") func _revive() -> void:
@@ -107,7 +140,7 @@ func revive(peer: int) -> void: if avatars.has(peer): _revive.rpc_id(peer)
 func shoot(pos: Vector3, vel: Vector3, item: String, dmg: float, crit: float) -> void:
 	_arrow(pos, vel, item, dmg, crit, true); acted()
 	for p in _ready_peers: if p != Net.me(): _shot.rpc_id(p, pos, vel, item)
-@rpc("any_peer", "unreliable") func _shot(pos: Vector3, vel: Vector3, item: String) -> void: if avatars.has(multiplayer.get_remote_sender_id()) and pos.length() < 1e6 and vel.length() < 200.0: _arrow(pos, vel, item, 0, 0, false); Sfx.at("arc", pos)
+@rpc("any_peer", "unreliable") func _shot(pos: Vector3, vel: Vector3, item: String) -> void: if avatars.has(multiplayer.get_remote_sender_id()) and pos.length() < 1e6 and vel.length() < 200.0: _arrow(pos, vel, item, 0, 0, false); Sfx.at("bola" if item == "bola" else "arc", pos)
 func _arrow(pos: Vector3, vel: Vector3, item: String, dmg: float, crit: float, mine: bool) -> void:
 	var a := Projectile.new(); a.vel = vel; a.item = item; a.dmg = dmg; a.crit = crit; a.mine = mine; a.shooter = local; a.position = pos; add_child(a)
 

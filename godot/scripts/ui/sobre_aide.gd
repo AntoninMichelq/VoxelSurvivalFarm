@@ -20,6 +20,14 @@ const SUJETS := {
 		["Queue et piétinement", "Ne reste pas derrière une bête à queue armée. Quand un géant lève la patte, saute pour éviter l'onde."],
 		["Blessures", "Manger referme une plaie qui saigne et affaiblit le venin."],
 		["Se défendre", "Garder {utiliser} avec une arme de mêlée pare une partie des coups. Un cri d'appel fait venir du renfort : n'attends pas qu'il arrive."]],
+	"Compagnons": [
+		["Approcher", "Une bête inoffensive se laisse approcher doucement, sa nourriture en main."],
+		["Retenir ou endormir", "Les autres attaquent. Retiens-les avec une bola ou un piège à mâchoires, ou endors-les à l'arc avec des flèches soporifiques."],
+		["Nourrir", "Vise-la, son aliment en main, puis {interagir}. Son préféré compte double, une ration quatre fois. Si elle se réveille trop tôt, elle attaque."],
+		["Donner des ordres", "Avec un sifflet dans le sac, {siffler} : suis-moi ou reste ici. Maintiens pour choisir : suivre, rester, garder, attaquer, libre. Sans sifflet, parle-lui de près."],
+		["Monter", "Pose sa selle, puis {interagir}. Le clic gauche attaque, le clic droit donne le coup spécial. L'arc et l'arbalète se tirent en selle."],
+		["Soigner", "Un compagnon a faim : nourris-le ou bâtis une mangeoire. S'il tombe, tu as trois minutes pour le relever avec un bandage ou un repas."],
+		["Les retrouver", "{compagnons} ouvre leur liste, et la carte ({carte}) montre où ils sont."]],
 	"Construire": [
 		["Choisir une pièce", "{construire} ouvre toutes les pièces. Choisis, vise, clique. Les matériaux viennent de ton sac et des coffres à moins de 15 m."],
 		["Bien placer", "La molette ou {tourner} tourne la pièce. {aimant} coupe l'aimant, {annuler} annule la pose, {copier} reprend la pièce visée."],

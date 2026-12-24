@@ -1,4 +1,4 @@
-VOXEL SURVIVAL FARM, version 0.2.0
+VOXEL SURVIVAL FARM, version 0.3.0
 
 LANCER LE JEU
   Windows : décompresse le dossier, puis double-clique sur VoxelSurvivalFarm.exe.
@@ -7,12 +7,12 @@ LANCER LE JEU
   Linux   : décompresse, puis lance ./VoxelSurvivalFarm.x86_64
             (si besoin, avant : chmod +x VoxelSurvivalFarm.x86_64)
   Rien à installer. Il faut une carte graphique compatible Vulkan ; sinon le jeu passe en OpenGL.
-  Tes parties de la version 0.1.0 marchent toujours.
+  Tes parties des versions 0.1 et 0.2 marchent toujours.
 
-NOUVEAU DANS LA 0.2
-  - Une interface plus sobre partout. L'ancienne reste dans Réglages > Image > Interface.
-  - 192 espèces au lieu de 41, dont beaucoup de dinosaures. Le bestiaire (J) montre celles que tu as abattues ou pêchées.
-  - Une vraie construction : 96 pièces, 4 matériaux, plans de maison, marteau, peinture, pièges et cloche d'alarme.
+NOUVEAU DANS LA 0.3
+  - Les 192 espèces s'apprivoisent, du dodo au tyrannosaure. Tes compagnons te suivent, te défendent et gardent ta maison.
+  - Les plus grands se montent, sur terre, en mer et dans les airs.
+  - Un écran Compagnons (L), une branche Dressage dans l'arbre de compétences, onze objets et une mangeoire.
 
 COMMANDES (clavier AZERTY, modifiables dans Réglages > Touches)
   Z Q S D          se déplacer          Souris          regarder
@@ -22,8 +22,20 @@ COMMANDES (clavier AZERTY, modifiables dans Réglages > Touches)
   Tab              sac et fabrication   K               arbre de compétences
   B                construire           J               objectifs et bestiaire
   M                carte                V               vue à la 3e personne
+  L                compagnons           Clic molette    siffler (maintenir : ordres)
   G                jeter                T               discuter
   1 à 9, molette   choisir un objet     Échap           pause
+
+APPRIVOISER
+  1. Une bête inoffensive se laisse approcher lentement ou accroupi, sa nourriture en main. Les autres attaquent :
+     retiens-les avec une bola ou un piège à mâchoires, ou endors-les avec des flèches soporifiques.
+  2. Vise la bête, son aliment en main, et appuie sur E jusqu'à ce qu'elle te fasse confiance.
+     Le bestiaire (J) dit ce que chaque espèce aime et comment l'approcher.
+  3. Les grands carnivores demandent la compétence Dompteur, branche Dressage de l'arbre (K).
+  4. Pose une selle sur ton compagnon (L), puis appuie sur E pour monter ou descendre.
+     En selle : clic gauche attaquer, clic droit coup spécial, X cri, Maj aller plus vite, Espace et Ctrl pour monter
+     et descendre dans l'air ou dans l'eau.
+  5. Nourris-le, à la main ou avec une mangeoire. À terre, il lui faut un bandage ou un repas dans les trois minutes.
 
 CONSTRUIRE
   Ouvre le catalogue (B), choisis une pièce, puis clique pour la poser. Rien à fabriquer d'avance :

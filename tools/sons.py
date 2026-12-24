@@ -276,6 +276,65 @@ def _(i):
 def _(i):
     y = np.zeros(n_(1.5)); f = rs(.92, 1.08); add(y, thump(38 * f, .2, bend=2.4), 0, 2.4); add(y, thump(71 * f, .09, bend=2), .004, 1.5); add(y, burst(.4, 70, 800, .06, .003), 0, 1.4); add(y, grains(.7, 170, 300, 3200, (.001, .007), ((0, 1), (.3, .4), (1, 0))), .04, .35); return space(np.tanh(y * 1.2), .25, .9, .9, 900)
 
+# --- dressage et montures
+def os_(f, d, br=.12): # sifflet d'os : flute courte et nasale, souffle present, attaque qui decroche un peu
+    n = n_(d); f = curve(f, n); t = np.arange(n) / SR; p = np.cumsum(f * (1 + .006 * np.sin(TAU * 6.2 * t) * np.clip((t - .12) / .2, 0, 1) - .05 * np.exp(-t / .012))) * TAU / SR
+    y = np.sin(p) + .16 * np.sin(2 * p) + .10 * np.sin(3 * p); return (y * (1 + .05 * slow(n, 9)) + br * 4 * filt(noise(n), 1100, 6500, 1) * (.35 + .9 * np.exp(-t / .03))) * env(n, .012, min(.07, d * .35), .9, .2)
+@son('sifflet', 2, -20)
+def _(i): # rappel bref : deux notes, la seconde grimpe
+    f = [1175, 1245][i]; y = np.zeros(n_(.55)); add(y, os_([(0, f * .97), (1, f)], .10), 0, .8); add(y, os_([(0, f * 1.18), (.35, f * 1.5), (1, f * 1.46)], .24), .135, 1.); return space(y, .16, .7, .8, 5200, .03, [(.21, .10)])
+@son('sifflet_long', 2, -20)
+def _(i): # ordre tenu : une longue note qui monte, retombe et se perd au loin
+    f = [1046, 1110][i]; y = np.zeros(n_(1.15)); add(y, os_([(0, f), (.18, f * 1.32), (.62, f * 1.34), (.8, f * 1.6), (1, f * 1.12)], .92), 0, 1.); return space(y, .24, 1.1, 1.3, 4600, .04, [(.27, .16), (.52, .08)])
+@son('bola', 3, -22)
+def _(i): # un tour : trois pierres qui fendent l'air l'une apres l'autre, la corde ronfle
+    d = .42; n = n_(d); y = np.zeros(n); f = [1., 1.09, .93][i]
+    for k in range(3): m = n_(.17); add(y, formants(noise(m), [([(0, 330 * f), (.5, 820 * f), (1, 300 * f)], 360, 1), ([(0, 900), (.5, 1900 * f), (1, 800)], 900, .3)], .004) * curve([(0, 0), (.45, 1), (1, 0)], m), .02 + k * .115, .75 + .25 * (k == 1))
+    return y + .035 * osc(curve([(0, 92 * f), (.5, 118 * f), (1, 95 * f)], n)) * curve([(0, 0), (.4, 1), (1, 0)], n)
+@son('bola_prise', 2, -15)
+def _(i): # la corde s'enroule de plus en plus vite, les pierres claquent, le noeud se serre
+    y = np.zeros(n_(1.15)); t = 0.
+    for k in range(6): m = n_(.12); add(y, formants(noise(m), [([(0, 500), (.5, 1500 + k * 180), (1, 600)], 600, 1)], .004) * curve([(0, 0), (.5, 1), (1, 0)], m), t, .34); t += .115 * .78 ** k
+    for k, u in enumerate([.30, .37, .43]): f = rs(.9, 1.15); add(y, modes(.12, [780 * f, 1630 * f, 2950 * f], [.016, .010, .005], [1, .7, .4]), u, .75); add(y, thump(115 * f, .035), u, .7); add(y, burst(.03, 1500, 7500, .004), u, .4)
+    m = n_(.34); add(y, filt(np.sign(np.sin(np.cumsum(curve([(0, 48), (1, 21)], m) * (1 + .2 * slow(m, 14))) * TAU / SR)) * .5 + .4 * noise(m), 260, 1500, 2) * curve([(0, 0), (.2, 1), (1, 0)], m), .50, .30); return space(y, .10, .3, .35)
+@son('apprivoise', 1, -17)
+def _(i): # petit motif : trois notes de bois, reponse tendre, une nappe chaude dessous
+    y = np.zeros(n_(3.0))
+    for f, t, g in [(293.66, 0, .55), (369.99, .15, .55), (440, .30, .6), (587.33, .52, .75), (493.88, .80, .5), (587.33, .95, .8)]: add(y, kalimba(f, 1.4), t, g); add(y, marimba(f / 2, .8), t, g * .35)
+    add(y, flute(587.33, .85, .04), .95, .16); add(y, flute(739.99, .75, .04), 1.08, .10)
+    for f in (146.83, 220, 293.66, 369.99): add(y, pad_note(f, 1.9, .25, 1700), .50, .20)
+    return space(y, .24, 1.0, 1.1, 5000)
+@son('selle', 2, -18)
+def _(i): # le cuir tombe sur le dos, grince, la sangle file, la boucle se ferme
+    y = np.zeros(n_(1.25)); f = [1, .94][i]; add(y, thump(82 * f, .07), 0, 1.3); add(y, burst(.14, 180, 1700, .035), 0, .9); add(y, thump(120 * f, .03), .09, .4); m = n_(.30)
+    add(y, filt(np.sin(np.cumsum(curve([(0, 95), (.4, 150), (1, 70)], m) * (1 + .12 * slow(m, 22))) * TAU / SR) ** 7, 350, 2600, 2) * curve([(0, 0), (.25, 1), (1, 0)], m), .20, .8)
+    m = n_(.20); add(y, filt(noise(m), 900, 4800, 1) * curve([(0, 0), (.3, .6), (.9, 1), (1, 0)], m), .52, .20); add(y, lame(1480 * f, .25, .05), .74, .30); add(y, lame(2210 * f, .2, .03), .77, .22); add(y, thump(150, .02), .74, .4); return space(y, .10, .3, .35)
+@son('monter', 2, -19)
+def _(i): # etrier, elan, poids qui s'assoit dans le cuir
+    y = np.zeros(n_(.85)); f = [1, 1.07][i]; add(y, lame(1850 * f, .16, .03), 0, .22); m = n_(.24); add(y, filt(noise(m), 350, 2400, 1) * curve([(0, 0), (.6, 1), (1, 0)], m), .05, .24); add(y, thump(94 * f, .05), .31, 1.1); add(y, burst(.09, 250, 2100, .02), .31, .6); m = n_(.24)
+    add(y, filt(np.sin(np.cumsum(curve([(0, 130), (1, 78)], m) * (1 + .12 * slow(m, 25))) * TAU / SR) ** 7, 380, 2600, 2) * curve([(0, 0), (.2, 1), (1, 0)], m), .36, .6); return space(y, .08, .25, .3)
+def mache(d, pas_, k, f, lo, hi, os=0.): # bouchees : machoire sourde, matiere ecrasee, salive ; os : craquements
+    y = np.zeros(n_(d))
+    for j in range(k):
+        t = j * pas_ + rs(0, pas_ * .12); g = 1 - j * .16; add(y, thump(f, .03 * (150 / f) ** .6), t, .8 * g); add(y, grains(pas_ * .5, 70, lo, hi, (.001, .006), ((0, .5), (.25, 1), (1, 0))), t, .5 * g); add(y, drops(pas_ * .35, 5, lo * .4, lo * 1.3), t + pas_ * .35, .22 * g)
+        if os and j < 2: add(y, modes(.12, [f * 4.1, f * 9.3, f * 17], [.016, .009, .004], [1, .7, .5]), t + .02, os * g); add(y, burst(.03, 900, 5200, .005), t + .02, os * .6)
+    return y
+@son('mache_petit', 3, -23)
+def _(i): return mache(.75, .15, 4, 260, 1500, 8000)
+@son('mache', 3, -20)
+def _(i): return mache(1.15, .31, 3, 120, 650, 4800, .35)
+@son('mache_geant', 3, -16)
+def _(i): return space(mache(1.7, .50, 3, 58, 300, 2900, .8), .15, .5, .5, 2200)
+@son('bete_terre', 2, -14)
+def _(i): # elle s'ecroule : souffle qui s'eteint, flanc qui tombe, poussiere
+    y = np.zeros(n_(1.9)); f = [1, .9][i]; m = n_(.6); add(y, formants(noise(m), [([(0, 520 * f), (1, 260 * f)], 260, 1), ([(0, 1250), (1, 800)], 500, .3)], .01) * curve([(0, 0), (.15, 1), (1, 0)], m), 0, .55)
+    add(y, thump(74 * f, .08), .34, .8); add(y, thump(46 * f, .17, bend=2.2), .52, 2.2); add(y, burst(.3, 80, 900, .05, .003), .52, 1.2); add(y, grains(.8, 150, 350, 3600, (.001, .007), ((0, 1), (.3, .4), (1, 0))), .55, .35); return space(np.tanh(y), .16, .6, .6, 2600)
+@son('galop', 4, -17)
+def _(i): # deux appuis rapproches dans la terre meuble
+    y = np.zeros(n_(.42)); f = rs(.9, 1.12)
+    for t, g in ((0, 1.), (.095 + rs(-.008, .008), .72)): add(y, thump(78 * f, .045, bend=2), t, 1.5 * g); add(y, burst(.09, 160, 1500, .018), t, .8 * g); add(y, grains(.16, 45, 700, 4200, (.001, .005)), t + .008, .28 * g)
+    return y
+
 # --- cris de dinosaures
 def seqv(L, parts):
     y = np.zeros(n_(L)); [add(y, x, t, g) for x, t, g in parts]; return y

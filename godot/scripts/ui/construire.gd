@@ -1,6 +1,6 @@
 extends "res://scripts/ui/fenetre.gd"
 ## Menu de construction des anciens habillages : grille visuelle. Clic : entrer en mode construction avec la piece.
-const GROUPES := [["Murs et toits", "maison", ["sol_bois", "mur_bois", "mur_fenetre", "mur_porte", "toit_bois", "escalier_bois", "sol_pierre", "mur_pierre", "mur_pierre_porte"]], ["Postes et confort", "marteau", ["feu_camp", "etabli", "fourneau", "enclume", "cuisine", "coffre", "lit", "torche_pied", "lampe_cristal", "radeau"]], ["Ferme", "pousse", ["epouvantail", "arroseur", "composteur", "nichoir", "comptoir", "puits", "serre"]], ["Défense", "bouclier", ["cloture", "pieux", "baliste"]]]
+const GROUPES := [["Murs et toits", "maison", ["sol_bois", "mur_bois", "mur_fenetre", "mur_porte", "toit_bois", "escalier_bois", "sol_pierre", "mur_pierre", "mur_pierre_porte"]], ["Postes et confort", "marteau", ["feu_camp", "etabli", "fourneau", "enclume", "cuisine", "coffre", "lit", "torche_pied", "lampe_cristal", "radeau"]], ["Ferme", "pousse", ["epouvantail", "arroseur", "composteur", "nichoir", "comptoir", "puits", "serre", "mangeoire"]], ["Défense", "bouclier", ["cloture", "pieux", "baliste"]]]
 var _tuiles := {}
 func _regler() -> void:
 	nom = "construire"

@@ -4,7 +4,7 @@ const Peau := preload("res://scripts/ui/skin.gd")
 const GENRES := {"mat": "pierre", "food": "faim", "seed": "pousse", "tool": "marteau", "ammo": "arc", "drink": "soif", "heal": "plus", "armor": "bouclier", "build": "maison"}
 const NOMS_GENRES := {"mat": "Matériau", "food": "Nourriture", "seed": "Graines", "tool": "Outil", "ammo": "Munition", "drink": "Boisson", "heal": "Soin", "armor": "Équipement", "build": "Construction"}
 const POSTES := {"": "À la main", "feu": "Feu de camp", "etabli": "Établi", "fourneau": "Fourneau", "forge": "Forge", "cuisine": "Cuisine"}
-const BRANCHES := {"survie": ["Survie", "vie"], "chasse": ["Chasse", "epee"], "ferme": ["Ferme", "pousse"], "artisanat": ["Artisanat", "marteau"]}
+const BRANCHES := {"survie": ["Survie", "vie"], "chasse": ["Chasse", "epee"], "ferme": ["Ferme", "pousse"], "artisanat": ["Artisanat", "marteau"], "dressage": ["Dressage", "dressage"]}
 const BONUS := {"force": ["Force", "epee"], "vigueur": ["Vigueur", "endurance"], "vitesse": ["Vitesse", "vitesse"], "regen": ["Régénération", "vie"], "chaud": ["Chaleur", "temperature"]}
 const EMPLACEMENTS := {"casque": "Tête", "plastron": "Torse", "jambieres": "Jambes", "cape": "Dos"}
 const DIFFICULTES := [["Paisible", "Les dinosaures frappent moins fort et tu gardes ton sac en mourant.", "feuille"], ["Normal", "L'expérience prévue : la nuit fait peur, la ferme rassure.", "patte"], ["Féroce", "Les coups font très mal. Un raptor isolé peut te tuer.", "epee"], ["Extinction", "Presque aucune seconde chance. Pour les traqueurs confirmés.", "crane"]]
@@ -191,6 +191,10 @@ static func infos(id: String, s: Variant = null) -> Array:
 	var l := [[it.n, 22, "accent"], [NOMS_GENRES.get(it.k, ""), 17, "doux"]]
 	var p := Game.player
 	match it.k:
+		"mat":
+			if dressage(id) != "":
+				l[1][0] = "Dressage"
+				l.append([dressage(id), 17, "encre"])
 		"food", "heal":
 			var e := []
 			if it.get("f", 0):
@@ -208,8 +212,8 @@ static func infos(id: String, s: Variant = null) -> Array:
 		"tool":
 			var bow: bool = it.get("tool") == "bow"
 			var v := 1.0 / float(it.spd)
-			l.append(["Dégâts %d   %s coup%s/s" % [int(it.dmg), dec(v), "s" if v >= 2 else ""], 17, "encre"])
-			l.append([{"axe": "Abat les arbres", "pick": "Brise roches et filons", "spear": "Longue portée, garde l'ennemi à distance", "hoe": "Laboure la terre", "sword": "Rapide au corps à corps", "shovel": "Creuse et remblaie le sol", "can": "Arrose les cultures", "bow": "Tire des flèches", "rod": "Se lance dans l'eau", "torch": "Éclaire, mais se voit de loin la nuit"}.get(it.tool, ""), 17, "doux"])
+			if not it.tool in ["whistle", "bola"]: l.append(["Dégâts %d   %s coup%s/s" % [int(it.dmg), dec(v), "s" if v >= 2 else ""], 17, "encre"])
+			l.append([{"axe": "Abat les arbres", "pick": "Brise roches et filons", "spear": "Longue portée, garde l'ennemi à distance", "hoe": "Laboure la terre", "sword": "Rapide au corps à corps", "shovel": "Creuse et remblaie le sol", "can": "Arrose les cultures", "bow": "Tire des flèches", "rod": "Se lance dans l'eau", "torch": "Éclaire, mais se voit de loin la nuit", "whistle": "Donne tes ordres aux compagnons, même de loin", "bola": "Se lance : retient une bête petite ou moyenne"}.get(it.tool, ""), 17, "doux"])
 			if not bow and it.tool in ["axe", "pick"]:
 				l.append(["Niveau %d" % int(it.tier), 17, "doux"])
 			if it.has("cap"):
@@ -241,17 +245,28 @@ static func infos(id: String, s: Variant = null) -> Array:
 				l.append(["Solidité %d" % int(b.hp), 17, "encre"])
 				l.append([usage(b), 17, "doux"])
 		"ammo":
-			l.append(["Se tire à l'arc, à l'arbalète et à la baliste" if id == "fleche" else "Dégâts %+d" % int(it.get("dmg", 0)), 17, "encre"])
+			l.append(["Se tire à l'arc, à l'arbalète et à la baliste" if id == "fleche" else "Endort peu à peu la bête touchée : sommeil +%d" % int(it.torp) if it.has("torp") else "Dégâts %+d" % int(it.get("dmg", 0)), 17, "encre"])
 	if s is Dictionary and s.has("dur"):
 		l.append(["Usure : %d/%d" % [ceili(s.dur), int(it.dur)], 17, "encre" if s.dur > it.dur * .25 else "mal"])
 	if int(it.get("v", 0)) > 0:
 		l.append(["Valeur : %d pièce%s" % [int(it.v), "s" if it.v > 1 else ""], 17, "doux"])
 	return l.filter(func(e): return e[0] != "")
+## Rations et selles : a qui elles vont. "" pour tout autre objet.
+static func dressage(id: String) -> String:
+	if Data.items[id].has("ration"):
+		return "Ration pour bêtes : compte quatre bouchées. " + {"ration_viande": "Pour les carnivores.", "ration_verte": "Pour les herbivores et les oiseaux.", "ration_poisson": "Pour les bêtes des mers et du ciel."}.get(id, "")
+	if not id.begins_with("selle"):
+		return ""
+	var l := Data.creatures.values().filter(func(c): return c.get("selle", "") == id)
+	l.sort_custom(func(a, b): return a.tier < b.tier if a.tier != b.tier else a.hp < b.hp)
+	return "Pour monter un compagnon. Convient à %d espèces : %s…" % [l.size(), ", ".join([l[0], l[l.size() / 2], l[-1]].map(func(c): return String(c.n).to_lower()))]
 static func usage(b: Dictionary) -> String:
 	if b.get("station", "") == "feu":
 		return "Cuisine et réchauffe" if b.get("cat", "") == "ateliers" else "Cuisine et réchauffe, sans brûler de bois"
 	if b.has("station"):
 		return "Poste de fabrication"
+	if b.has("mange"):
+		return "Tes compagnons viennent y manger, jusqu'à %d m" % int(b.mange)
 	if b.has("container"):
 		return "Range %d piles d'objets" % int(b.container)
 	if b.get("bed", false):

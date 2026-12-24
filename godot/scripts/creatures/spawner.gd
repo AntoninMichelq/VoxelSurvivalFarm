@@ -23,6 +23,7 @@ func tick(dt: float) -> void:
 	var share := clampf(1.0 / ids.size() + .15, .3, 1.0)
 	var n := {"dino": 0, "mer": 0, "vol": 0, "oiseau": 0, "poisson": 0, "elevage": 0, "mini": 0}; var tot := n.duplicate()
 	for c: Creature in m.list.values():
+		if m.allie(c.id): continue # les compagnons ne prennent la place de personne
 		var k: String = c.def.cat; tot[k] += 1
 		if c.pos.distance_squared_to(p.pos) < 32400.0: n[k] += 1
 	for e: Dictionary in m.queued(): var k := cat(e.kind); tot[k] += 1; n[k] += 1
@@ -90,7 +91,7 @@ func fauna(b: Dictionary, sea := false) -> Dictionary:
 	_fauna[id] = out; return out
 func pick(c: String, b: Dictionary, tmin: float, tmax: int, pw: float, sea := false, test := Callable()) -> String:
 	var seen := {}; var sum := 0.0; var opts := []
-	for x: Creature in m.list.values(): seen[x.kind] = int(seen.get(x.kind, 0)) + 1
+	for x: Creature in m.list.values(): if not m.allie(x.id): seen[x.kind] = int(seen.get(x.kind, 0)) + 1
 	for e: Array in fauna(b, sea).get(c, []):
 		var k: String = e[0]; var d: Dictionary = Data.creatures[k]; var t := int(d.tier)
 		if t > tmax or t < tmin or (test.is_valid() and not test.call(d)): continue

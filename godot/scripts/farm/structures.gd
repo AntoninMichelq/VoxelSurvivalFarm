@@ -27,7 +27,7 @@ func _ready() -> void:
 		var n: Node = e[2].new(); n.name = e[1]; n.set("s", self); set(e[0], n); add_child(n)
 	for o in ["place", "remove", "damage_build", "door", "bdata", "fuel", "store", "take", "shift", "compost_add", "compost_take", "bed", "sleep", "wake", "slept", "load"]:
 		Net.register_op(o, Callable(self, "_chk_" + o), Callable(self, "_app_" + o))
-	Save.register("structures", _sauve, _charge)
+	chest_changed.connect(_garnit); Save.register("structures", _sauve, _charge)
 	ferme.inscrire(); market.inscrire(); enclos.inscrire(); raft.inscrire(); meubles.inscrire(); defenses.inscrire()
 	Net.left.connect(func(p): _dorment.erase(p); if Net.is_host(): raft.parti(p))
 	Game.day_passed.connect(func(_d): market_changed.emit())
@@ -345,6 +345,10 @@ func _rafraichit(id: int, vite := false) -> void:
 	enclos.change(st); defenses.change(st, vite)
 	if def(st.b).get("ecrit", false): fab.ecriteau(n, st)
 	if st.data.has("slots"): chest_changed.emit(id)
+func _garnit(id: int) -> void: ## la mangeoire se remplit a vue : paille des le premier aliment, comble a la moitie des cases
+	if not structures.has(id) or not def(structures[id].b).has("mange") or not _noeuds.has(id): return
+	var n: int = structures[id].data.slots.filter(func(x: Variant) -> bool: return x != null).size()
+	for q: Array in [["garni", 1], ["comble", 4]]: var m := _noeuds[id].find_child(q[0], true, false) as Node3D; if m: m.visible = n >= q[1]
 func _allume(st: Dictionary) -> void:
 	var on := allume(st); var n: Node3D = _noeuds[st.id]
 	if n.has_meta("on") and n.get_meta("on") == on: return
@@ -522,7 +526,7 @@ func _chk_sleep(d: Dictionary, peer: int) -> bool:
 	if not peut_dormir(): dire(peer, "Tu ne peux dormir que la nuit (après 19 h)"); return false
 	if Game.creatures:
 		for c in Game.creatures.list.values():
-			if is_instance_valid(c) and not Data.creatures[c.kind].get("passive", false) and Data.creatures[c.kind].k != "bird" and Data.creatures[c.kind].k != "fish" and c.global_position.distance_to(structures[d.id].pos) < 22.0:
+			if is_instance_valid(c) and not Game.creatures.allie(c.id) and not Data.creatures[c.kind].get("passive", false) and Data.creatures[c.kind].k != "bird" and Data.creatures[c.kind].k != "fish" and c.global_position.distance_to(structures[d.id].pos) < 22.0:
 				dire(peer, "Impossible de dormir : un dinosaure rôde tout près", "mal"); return false
 	_dorment[peer] = true; return true
 func _app_sleep(d: Dictionary) -> void:
@@ -693,7 +697,7 @@ func info(hit: Dictionary) -> String:
 	var d := def(st.b); var e := touche("interagir"); var t: String = d.n
 	if d.get("door", false): t += "\n%s %s" % [e, "Fermer" if st.data.get("o", false) else "Ouvrir"]
 	elif st.b == "butin": t += "\n%s Fouiller" % e
-	elif d.has("container"): t += "\n%s Ouvrir (%d/%d)" % [e, st.data.slots.filter(func(x): return x != null).size(), st.data.slots.size()]
+	elif d.has("container"): t += "\n%s Ouvrir (%d/%d)" % [e, st.data.slots.filter(func(x): return x != null).size(), st.data.slots.size()] + ("\nTes compagnons viennent y manger, à %d m à la ronde" % d.mange if d.has("mange") else "")
 	elif d.get("shop", false): t += "\n%s Commercer" % e
 	elif d.get("bed", false): t += "\n%s %s" % [e, "Dormir" if peut_dormir() else "Choisir comme point de réapparition"] + meubles.aide_confort(st)
 	elif d.get("well", false): t += "\n%s Boire et remplir gourde et arrosoir" % e

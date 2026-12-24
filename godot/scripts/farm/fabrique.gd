@@ -42,6 +42,7 @@ func visuel(b: String) -> Node3D:
 	else:
 		var mi := MeshInstance3D.new(); mi.mesh = Models.mesh(modele(b)); mi.material_override = Models.mat; n = Node3D.new(); n.add_child(mi)
 	if b == "butin": n.scale = Vector3.ONE * 0.65
+	if s.def(b).has("mange"): for q in ["garni", "comble"]: var g := n.find_child(q, true, false) as Node3D; if g: g.visible = false # se montrent selon le contenu
 	var z2: Array = s.def(b).size; var gros: float = maxf(z2[0], maxf(z2[1], z2[2]))
 	for m in n.find_children("*", "MeshInstance3D", true, false):
 		m.visibility_range_end = 420.0 if gros >= 2.9 else 150.0; m.visibility_range_end_margin = 10.0

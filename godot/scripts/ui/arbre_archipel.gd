@@ -1,16 +1,21 @@
 extends "res://scripts/ui/fenetre.gd"
-## Arbre de competences de l'habillage Archipel : des iles reliees par des ponts autour du grand arbre.
+## Arbre de competences de l'habillage Archipel : des iles reliees par des ponts autour du grand arbre ; le dressage a son propre archipel.
 const A := preload("res://scripts/ui/archipel.gd")
 const Competences := preload("res://scripts/ui/competences.gd")
 ## objet voxel pose sur chaque ile (images grises des iles verrouillees : ui_assets/archipel/gris)
 const OBJET := {"s_robuste": "coeur", "s_endurant": "corde", "s_estomac": "viande_cuite", "s_peche": "canne", "s_froid": "manteau", "s_leger": "plume", "s_radeau": "radeau", "s_plongee": "masque_plongee", "s_course": "jambieres_cuir", "s_regen": "bandage", "s_plane": "cape_plumes", "s_alchimie": "elixir",
 	"c_force": "gourdin_croc", "c_cuir": "plastron_cuir", "c_arc": "arc", "c_os": "plastron_os", "c_crit": "croc", "c_viseur": "fleche", "c_butin": "griffe", "c_brute": "epee_fer", "c_arba": "arbalete", "c_ecaille": "plastron_ecaille", "c_vampire": "viande_crue", "c_alpha": "coeur_alpha",
 	"f_base": "houe_pierre", "f_cuisine": "cuisine", "f_epouv": "epouvantail", "f_compost": "composteur", "f_dodo": "nichoir", "f_eau": "puits", "f_vite": "graine_ble", "f_chef": "tarte", "f_arroseur": "arroseur", "f_marchand": "comptoir", "f_serre": "serre",
-	"b_bois": "mur_bois", "b_recolte": "hache_pierre", "b_piege": "pieux", "b_metal": "fourneau", "b_pierre": "mur_pierre", "b_solide": "pioche_cuivre", "b_fer": "enclume", "b_renfort": "lingot_fer", "b_rapide": "etabli", "b_baliste": "baliste", "b_cristal": "cristal"}
+	"b_bois": "mur_bois", "b_recolte": "hache_pierre", "b_piege": "pieux", "b_metal": "fourneau", "b_pierre": "mur_pierre", "b_solide": "pioche_cuivre", "b_fer": "enclume", "b_renfort": "lingot_fer", "b_rapide": "etabli", "b_baliste": "baliste", "b_cristal": "cristal",
+	"d_confiance": "baies", "d_dompteur": "bola", "d_sommeil": "fleche_sommeil", "d_meute": "sifflet", "d_selle": "selle", "d_crocs": "croc", "d_mer": "selle_mer", "d_grande": "selle_grande", "d_cuir": "cuir", "d_soin": "bandage", "d_vol": "selle_vol", "d_galop": "ration_verte"}
 ## branche -> cote (x, y) du moyeu
 const COTES := {"ferme": Vector2(-1, -1), "survie": Vector2(1, -1), "chasse": Vector2(-1, 1), "artisanat": Vector2(1, 1)}
-const MOYEU := Vector2(660, 468)
+const MOYEUX := [Vector2(660, 468), Vector2(196, 468)] ## le grand arbre des quatre branches, puis celui du dressage
+const RANGS := {"d_soin": [0, 2], "d_mer": [0, 3]} ## rangee, profondeur : aucun pont n'en croise un autre
 static var choisi := ""
+static var _dernier := ["s_robuste", "d_confiance"] ## par archipel
+var _pg := -1 ## archipel montre
+var _nav: Button
 var _ponts: Control ## ponts et moyeu : redessines seulement quand un etat change
 var _iles: Control
 var _noms: Control
@@ -31,7 +36,7 @@ func _regler() -> void:
 	plein_cadre = true
 	sans_cadre = true
 	voile = 0
-	coin_onglets = Vector2(1060, 36)
+	coin_onglets = Vector2(966, 36)
 func _fond(t: Control) -> void:
 	_fond_t = t
 	A.ciel(t.get_canvas_item(), t.size, _t)
@@ -43,6 +48,7 @@ func _construire() -> void:
 	_noms = poser(W.toile(Vector2(1600, 900), _dessine_noms), Rect2(0, 0, 1600, 900))
 	_eclat = poser(W.toile(Vector2(1600, 900), _dessine_eclats), Rect2(0, 0, 1600, 900))
 	_haut = poser(W.toile(Vector2(1600, 900), _planches), Rect2(0, 0, 1600, 900))
+	_nav = poser(A.bouton(W.btn("Dressage", func(): _choisir(_dernier[1 - _pg])), 26), Rect2(1012, 846, 270, 44)) as Button
 	_ordre = _par_hauteur()
 	for id in _ordre:
 		var b := Button.new()
@@ -63,6 +69,11 @@ func _construire() -> void:
 ## Les competences partent du moyeu : la profondeur de l'arbre donne la distance, la colonne donne la rangee.
 func _place(id: String) -> Vector2:
 	var s: Dictionary = Data.skills[id]
+	if s.b == "dressage": # trois rangees qui partent toutes vers la droite
+		var c: Array = RANGS.get(id, s.pos)
+		_pas[s.b] = 140.0
+		return Vector2(424 + c[1] * 238, 236 + c[0] * 226 + 34 * (int(c[1]) % 2))
+	var MOYEU: Vector2 = MOYEUX[0]
 	var u: Vector2 = COTES[s.b]
 	var prof := 0
 	for e in Data.skills.values():
@@ -79,9 +90,28 @@ func _place(id: String) -> Vector2:
 	return Vector2(MOYEU.x + u.x * x, MOYEU.y + u.y * y).round()
 func premier_choix() -> Control:
 	return _n[choisi]
+func _page(id: String) -> int: return int(Data.skills[id].b == "dressage")
 func _choisir(id: String) -> void:
 	choisi = id
+	_dernier[_page(id)] = id
+	if _page(id) != _pg:
+		_voyage(_page(id))
 	_maj_detail()
+func _voyage(pg: int) -> void: ## d'un archipel a l'autre
+	var de := _pg
+	_pg = pg
+	_eclats.clear()
+	for id in _n:
+		_n[id].visible = _page(id) == pg
+	_nav.text = "Autres branches" if pg else "Dressage"
+	if de < 0:
+		return
+	for c in [_ponts, _iles, _noms]:
+		c.position.x = 260.0 if pg else -260.0
+		c.modulate.a = 0.0
+		var tw := create_tween().set_parallel()
+		tw.tween_property(c, "position:x", 0.0, .35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.tween_property(c, "modulate:a", 1.0, .2)
 func _etat(id: String) -> int: ## 2 acquis, 1 a debloquer, 0 verrouille
 	var p := Game.player
 	var s: Dictionary = Data.skills[id]
@@ -200,16 +230,17 @@ func _dessine(t: Control) -> void:
 	var p := Game.player
 	if p == null:
 		return
+	var moyeu: Vector2 = MOYEUX[_pg]
 	for id in Data.skills:
 		var s: Dictionary = Data.skills[id]
-		if s.req.is_empty():
+		if s.req.is_empty() and _page(id) == _pg:
 			var c: Vector2 = _c[id]
-			var d := c - MOYEU
-			_pont(ci, MOYEU + Vector2(signf(d.x) * 62, clampf(d.y * .16, -26, 34)), c, _etat(id) > 0)
+			var d := c - moyeu
+			_pont(ci, moyeu + Vector2(signf(d.x) * 62, clampf(d.y * .16, -26, 34)), c, _etat(id) > 0)
 	for id in _ordre:
-		for r in Data.skills[id].req:
+		for r in Data.skills[id].req if _page(id) == _pg else []:
 			_pont(ci, _c[r], _c[id], _etat(id) > 0)
-	Peau.image(ci, A.tx("ile_moyeu"), Rect2(MOYEU - Vector2(120, 222), Vector2(240, 320)))
+	Peau.image(ci, A.tx("ile_moyeu"), Rect2(moyeu - Vector2(120, 222), Vector2(240, 320)))
 func _par_hauteur() -> Array: ## du fond vers l'avant
 	var l := Data.skills.keys()
 	l.sort_custom(func(a, b): return _c[a].y < _c[b].y)
@@ -218,12 +249,12 @@ func _dessine_iles(t: Control) -> void:
 	if Game.player == null:
 		return
 	for id in _ordre:
-		_ile(t.get_canvas_item(), id, Game.player)
+		if _page(id) == _pg: _ile(t.get_canvas_item(), id, Game.player)
 func _dessine_noms(t: Control) -> void:
 	if Game.player == null:
 		return
 	for id in _ordre:
-		_etiquette(t.get_canvas_item(), id, Game.player)
+		if _page(id) == _pg: _etiquette(t.get_canvas_item(), id, Game.player)
 func _dessine_eclats(t: Control) -> void:
 	var ci := t.get_canvas_item()
 	for e in _eclats:
@@ -239,10 +270,13 @@ func _ile(ci: RID, id: String, p: Node) -> void:
 	var m := Color(1.12, 1.12, 1.12) if sur or id == choisi else Color.WHITE
 	Peau.image(ci, A.tx(t), Rect2(c - Vector2(70, 34), Vector2(140, 98.7)), m)
 	var o: String = OBJET.get(id, "")
-	var im: Texture2D = A.fine("res://ui_assets/archipel/gris/%s.png" % o) if e == 0 else A.tx("jauge_vie") if o == "coeur" else A.fine("res://icons/%s.png" % o)
+	var gris: Texture2D = A.fine("res://ui_assets/archipel/gris/%s.png" % o) if e == 0 else null
 	var z := 58.0
 	A._poly(ci, Color(0, 0, 0, .16), [c + Vector2(-20, 0), c + Vector2(4, -11), c + Vector2(28, 0), c + Vector2(4, 11)])
-	Peau.image(ci, im, Rect2(c - Vector2(z * .5, z * .80), Vector2(z, z)), m)
+	var q0 := Rect2(c - Vector2(z * .5, z * .80), Vector2(z, z))
+	if gris: Peau.image(ci, gris, q0, m)
+	elif o == "coeur": Peau.image(ci, A.tx("jauge_vie"), q0, m)
+	else: A.objet(ci, o, q0, .55 if e == 0 else 1.0)
 	if id == choisi: # la fleche rouge
 		var f := (c + Vector2(-12, -78 + 4 * sin(_t * 4))).round()
 		for q in [[7, 0, 11, 14], [0, 14, 25, 4], [4, 18, 17, 4], [8, 22, 9, 4], [11, 26, 3, 3]]:
@@ -288,15 +322,15 @@ func _planches(t: Control) -> void:
 	A.ecrit(ci, Vector2(536, 60), "à dépenser", 15, A.BRUN, 0, false)
 	for j in mini(3, p.points):
 		A.cube_(ci, Rect2(652 + j * 34, 44, 24, 24), "orange", 8)
-	for b in COTES: # l'ecriteau de chaque branche, pres du moyeu
+	for b in (COTES if _pg == 0 else {"dressage": Vector2.ZERO}): # l'ecriteau de chaque branche, pres du moyeu
 		var n := 0
 		var tot := 0
 		for id in Data.skills:
 			if Data.skills[id].b == b:
 				tot += 1
 				n += int(p.skills.get(id, 0) > 0)
-		var u: Vector2 = COTES[b]
-		var r := Rect2(MOYEU.x + (-116 if u.x < 0 else 6), 112 if u.y < 0 else 752, 110, 50)
+		var u: Vector2 = COTES.get(b, Vector2.ZERO)
+		var r := Rect2(MOYEUX[0].x + (-116 if u.x < 0 else 6), 112 if u.y < 0 else 752, 110, 50) if _pg == 0 else Rect2(MOYEUX[1].x - 62, 176, 124, 50)
 		A.planche(ci, r, "brun", 9)
 		A.ecrit(ci, Vector2(r.get_center().x, r.position.y + 4), W.BRANCHES[b][0], 25, Color.WHITE, 1)
 		A.ecrit(ci, Vector2(r.get_center().x, r.position.y + 29), "%d sur %d" % [n, tot], 15, A.CREME, 1, false)
@@ -322,7 +356,8 @@ func _planches(t: Control) -> void:
 	var k := im.get_size().x / 208.0
 	RenderingServer.canvas_item_add_texture_rect_region(ci, Rect2(1336, 172, 212, 104), im.get_rid(), Rect2(0, 0, 208 * k * 1.0, 102 * k))
 	var o: String = OBJET.get(choisi, "")
-	Peau.image(ci, A.tx("jauge_vie") if o == "coeur" else A.fine("res://icons/%s.png" % o), Rect2(1390, 142, 102, 102))
+	if o == "coeur": Peau.image(ci, A.tx("jauge_vie"), Rect2(1390, 142, 102, 102))
+	else: A.objet(ci, o, Rect2(1390, 142, 102, 102))
 	if int(s.cost) > 0 and p.skills.get(choisi, 0) < int(s.max):
 		A.cube_(ci, Rect2(1332, 664, 18, 18), "orange", 5)
 		var q := int(s.cost) - int(p.points)

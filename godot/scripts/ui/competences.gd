@@ -1,9 +1,10 @@
 extends "res://scripts/ui/fenetre.gd"
-## Arbre de competences : quatre branches qui montent depuis le sol, sur une seule vue.
+## Arbre de competences : cinq branches qui montent depuis le sol, sur une seule vue.
 const PICTO := {"s_robuste": "vie", "s_endurant": "endurance", "s_estomac": "faim", "s_peche": "poisson", "s_froid": "neige", "s_leger": "oreille", "s_radeau": "drapeau", "s_plongee": "souffle", "s_course": "vitesse", "s_regen": "plus", "s_plane": "feuille", "s_alchimie": "soif",
 	"c_force": "epee", "c_cuir": "bouclier", "c_arc": "arc", "c_os": "crane", "c_crit": "oeil", "c_viseur": "loupe", "c_butin": "butin", "c_brute": "marteau", "c_arba": "arc", "c_ecaille": "bouclier", "c_vampire": "patte", "c_alpha": "coeur_alpha",
 	"f_base": "main", "f_cuisine": "faim", "f_epouv": "groupe", "f_compost": "feuille", "f_dodo": "patte", "f_eau": "soif", "f_vite": "pousse", "f_chef": "cadeau", "f_arroseur": "pluie", "f_marchand": "or", "f_serre": "soleil",
-	"b_bois": "maison", "b_recolte": "pierre", "b_piege": "fleche", "b_metal": "cendres", "b_pierre": "porte", "b_solide": "marteau", "b_fer": "roue", "b_renfort": "bouclier", "b_rapide": "main", "b_baliste": "arc", "b_cristal": "xp"}
+	"b_bois": "maison", "b_recolte": "pierre", "b_piege": "fleche", "b_metal": "cendres", "b_pierre": "porte", "b_solide": "marteau", "b_fer": "roue", "b_renfort": "bouclier", "b_rapide": "main", "b_baliste": "arc", "b_cristal": "xp",
+	"d_confiance": "d_confiance", "d_dompteur": "d_dompteur", "d_sommeil": "d_sommeil", "d_meute": "d_meute", "d_selle": "d_selle", "d_crocs": "d_crocs", "d_mer": "d_mer", "d_grande": "d_grande", "d_cuir": "d_cuir", "d_soin": "d_soin", "d_vol": "d_vol", "d_galop": "d_galop"}
 var choisi := ""
 var _arbre: Toile2
 var _pts: Label
@@ -51,7 +52,7 @@ func _construire() -> void:
 	_choisir(args.get("id", choisi if choisi != "" else "s_robuste"))
 func _ranger() -> void:
 	var z := _arbre.size
-	_pas = Vector2(z.x / 12.6, (z.y - 78) / 5.0)
+	_pas = Vector2(z.x / 15.8, (z.y - 78) / 5.0)
 	var r := minf(_pas.x * .66, _pas.y * .58)
 	for id in _n:
 		_n[id].size = Vector2(r, r)
@@ -122,7 +123,13 @@ static func _effet(k: String, v: float) -> String:
 			return "%d points de vie par proie" % roundi(v)
 		"regen":
 			return "régénération ×%d" % roundi(1 + v)
-	return "%+d %% %s" % [roundi(v * 100), {"stam": "d'endurance", "need": "de faim et de soif", "stealth": "de distance de repérage", "breath": "de souffle", "speed": "de vitesse", "dmg": "de dégâts", "crit": "de coups critiques", "bow": "de dégâts à l'arc", "loot": "de butin", "alpha": "contre les alphas", "harvest": "de récolte", "grow": "de vitesse de pousse", "sell": "au prix de vente", "gather": "de ressources", "wear": "d'usure", "build": "de solidité", "craft": "de vitesse de fabrication"}.get(k, "")]
+		"tame":
+			return "danger %d et moins" % roundi(1 + v)
+		"pack":
+			return "%d compagnons actifs" % roundi(2 + v)
+		"pet_regen":
+			return "guérison ×%d" % roundi(1 + v)
+	return "%+d %% %s" % [roundi(v * 100), {"stam": "d'endurance", "need": "de faim et de soif", "stealth": "de distance de repérage", "breath": "de souffle", "speed": "de vitesse", "dmg": "de dégâts", "crit": "de coups critiques", "bow": "de dégâts à l'arc", "loot": "de butin", "alpha": "contre les alphas", "harvest": "de récolte", "grow": "de vitesse de pousse", "sell": "au prix de vente", "gather": "de ressources", "wear": "d'usure", "build": "de solidité", "craft": "de vitesse de fabrication", "trust": "de confiance", "pet_dmg": "de dégâts", "pet_hp": "de vie", "ride": "de vitesse"}.get(k, "")]
 func _apprendre() -> void:
 	if not Game.player.learn(choisi):
 		Sfx.play("clic", -6, .6)
@@ -166,7 +173,7 @@ func _dessine() -> void:
 	var P := Peau.P()
 	var haut := Rect2(Vector2(0, 0), Vector2(z.x, z.y - 50))
 	P.fond_arbre(ci, haut, _t)
-	for b in 4: # pied de chaque branche : nom, points investis, racines
+	for b in br.size(): # pied de chaque branche : nom, points investis, racines
 		var x := (b * 3.2 + 1.5) * _pas.x
 		var n := 0
 		var tot := 0
@@ -174,10 +181,15 @@ func _dessine() -> void:
 			if Data.skills[id].b == br[b]:
 				n += p.skills.get(id, 0)
 				tot += int(Data.skills[id].max)
+		var t := "%d/%d" % [n, tot]
 		var w := Peau.largeur(W.BRANCHES[br[b]][0], 24, true)
-		Peau.icone(ci, W.BRANCHES[br[b]][1], Rect2(x - w * .5 - 44, z.y - 36, 24, 24), Peau.col("encre"))
-		Peau.texte(ci, Vector2(x - 12, z.y - 15), W.BRANCHES[br[b]][0], 24, Peau.col("encre"), 1, true)
-		Peau.texte(ci, Vector2(x + w * .5 - 2, z.y - 16), "%d/%d" % [n, tot], 15, Peau.col("doux"))
+		if _pas.x < 50: # grande interface sur petit ecran : le compte passe dessous
+			Peau.texte(ci, Vector2(x, z.y - 26), W.BRANCHES[br[b]][0], 17, Peau.col("encre"), 1, true)
+			Peau.texte(ci, Vector2(x, z.y - 6), t, 15, Peau.col("doux"), 1)
+		else:
+			Peau.icone(ci, W.BRANCHES[br[b]][1], Rect2(x - w * .5 - 44, z.y - 36, 24, 24), Peau.col("encre"))
+			Peau.texte(ci, Vector2(x - 12, z.y - 15), W.BRANCHES[br[b]][0], 24, Peau.col("encre"), 1, true)
+			Peau.texte(ci, Vector2(x + w * .5 - 2, z.y - 16), t, 15, Peau.col("doux"))
 		for id in Data.skills:
 			if Data.skills[id].b == br[b] and Data.skills[id].req.is_empty():
 				var c := _centre(id)
@@ -221,7 +233,7 @@ func _noeud(ci: RID, id: String, P: GDScript) -> void:
 	if e == 3:
 		Peau.icone(ci, "cadenas", Rect2(r.end.x - q * .3, r.end.y - q * .32, q * .3, q * .3), cc)
 		if p.level < int(s.lv):
-			_etiquette(ci, Vector2(c.x, y), "Niv. %d" % int(s.lv))
+			_etiquette(ci, Vector2(c.x, y), ("%d" if _pas.x < 50 else "Niv. %d") % int(s.lv))
 	elif int(s.max) > 1:
 		_etiquette(ci, Vector2(c.x, y), "%d/%d" % [rg, int(s.max)])
 	elif rg == 0:

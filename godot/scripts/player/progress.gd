@@ -47,7 +47,8 @@ func pay(n: int) -> bool:
 	gold -= n; p.stats_changed.emit(); return true
 
 # --- competences
-func fx(k: String) -> float: return _fx.get(k, 0.0)
+var talents := {} ## bonus des petites betes qui m'accompagnent, mis a jour par Dressage
+func fx(k: String) -> float: return _fx.get(k, 0.0) + talents.get(k, 0.0)
 func _refresh_fx() -> void:
 	_fx.clear()
 	for id in skills:
@@ -142,6 +143,8 @@ func _on_event(n: String, d: Dictionary) -> void:
 		"plant": _add(n, d.get("crop", ""))
 		"harvest": _add(n, d.get("crop", "")); stats.recoltes += int(d.get("n", 1))
 		"sell": _add(n, "", int(d.get("gold", 0)))
+		"tame", "ride": _add(n, d.get("kind", ""))
+		"pack": counts["pack:"] = maxi(counts.get("pack:", 0), int(d.get("n", 0)))
 		"fish": if d.get("state", "") == "pris": _add(n, d.get("id", "")) ## bestiaire
 func enter_biome(b: Dictionary) -> void:
 	if not b.has("id") or biomes.has(b.id): return
@@ -166,12 +169,14 @@ func _quest_tick() -> void:
 	gain(int(q.xp))
 	p.quest_changed.emit()
 
+const AJOUTS := [12, 16, 18] ## version 0.3 : objectifs de dressage glisses avant ces anciens numeros
+func _objectif(n: int, v: int) -> int: return n + (AJOUTS.filter(func(a): return n >= a).size() if v < 2 else 0) ## une partie d'avant reprend au meme objectif
 func to_save() -> Dictionary:
-	return {"level": level, "xp": xp, "gold": gold, "points": points, "skills": skills, "counts": counts, "biomes": biomes, "stats": stats, "quests_done": quests_done, "queue": queue}
+	return {"level": level, "xp": xp, "gold": gold, "points": points, "skills": skills, "counts": counts, "biomes": biomes, "stats": stats, "quests_done": quests_done, "quests_v": 2, "queue": queue}
 func from_save(d: Dictionary) -> void:
 	level = d.get("level", 1); xp = d.get("xp", 0); gold = d.get("gold", 0); points = d.get("points", 0)
 	skills = d.get("skills", {}); counts = d.get("counts", {}); biomes = d.get("biomes", {})
-	stats.merge(d.get("stats", {}), true); quests_done = d.get("quests_done", 0); queue = d.get("queue", [])
+	stats.merge(d.get("stats", {}), true); quests_done = _objectif(int(d.get("quests_done", 0)), int(d.get("quests_v", 1))); queue = d.get("queue", [])
 	var l := []
 	for q in queue: ## les recettes changent d'une version a l'autre : on retrouve la bonne, sinon l'objet est rendu fini
 		q.i = Data.recipes.find_custom(func(r): return r.out == q.id)

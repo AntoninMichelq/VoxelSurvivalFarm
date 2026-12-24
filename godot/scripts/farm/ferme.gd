@@ -350,7 +350,7 @@ func _raids(dt: float) -> void:
 	if _att_dino > 0 or plots.is_empty() or Game.creatures == null: return
 	_att_dino = 2.0
 	for c in Game.creatures.list.values():
-		if not is_instance_valid(c) or c.hp <= 0: continue
+		if not is_instance_valid(c) or c.hp <= 0 or Game.creatures.allie(c.id): continue
 		var e: Dictionary = Data.creatures.get(c.kind, {}); var petit: bool = e.get("tier", 0) == 0 and e.get("k") == "biped"
 		if not e.get("k") in ["biped", "quad"] or e.get("passive", false) or not petit and randf() > 0.25: continue
 		var k := cle(c.global_position)

@@ -137,7 +137,7 @@ void ortho(V dir,V up,V c,float ext,int w,int h,int ss,string f,float amb=.62){V
  }
 void prj(V dir,V up,V c,float ext,int w,int h,V p,const char*n){V F=norm(dir),R=norm(cross(up,F)),U=cross(F,R);V q=p-c;printf("%s %.1f %.1f\n",n,(dot(q,R)/(ext*w/h)+1)/2*w,(1-dot(q,U)/ext)/2*h);}
 // --- iles de l'arbre de competences : <branche>_<etat>.rgba et moyeu.rgba (voir archipel.py)
-int top_[4]={0x6aa6c8,0xc4583c,0x8dbb45,0xd29a4a},t2_[4]={0x4f8db4,0xa3452f,0x6f9f38,0xb5803a};
+int top_[5]={0x6aa6c8,0xc4583c,0x8dbb45,0xd29a4a,0xa583cf},t2_[5]={0x4f8db4,0xa3452f,0x6f9f38,0xb5803a,0x8463b3};
 void ile(int br,int st,string f){W=D=96;H=70;G.assign((size_t)W*H*D,0);int X=48,Y=40,Z=48;float R=br<0?44:24;
  if(br<0){W=D=150;H=170;G.assign((size_t)W*H*D,0);X=Z=75;Y=64;}
  for(int z=-R;z<=R;z++)for(int x=-R;x<=R;x++){float r=hypotf(x,z)/R+fbm((x+90*br+400)*.12,(z+40*br+400)*.12,3,2)*.35-.16;if(r>1)continue;int dep=(1-r*r)*R*(1.05+.35*rnd((x+X)/3,1,(z+Z)/3));
@@ -145,4 +145,4 @@ void ile(int br,int st,string f){W=D=96;H=70;G.assign((size_t)W*H*D,0);int X=48,
   if(st==1&&r>.80&&r<=.96)for(int k=1;k<3;k++)put(X+x,Y+k,Z+z,0xffd84a,.02,3);}
  if(br<0){int Yy=Y+1;cap(V(X,Yy,Z),V(X,Yy+42,Z),6,4,0x6b4a2c);auto lc=[](int a,int b,int c){return fbm(a*.12,(b+c)*.12,9,2)>.38?0x6fb544:0x4c9238;};for(int q=0;q<6;q++){float an=q*1.05;ell(V(X+cosf(an)*17,Yy+48+(q%2)*7,Z+sinf(an)*17),V(14,11,14),lc,.3);}ell(V(X,Yy+62,Z),V(17,13,17),lc,.3);for(int q=0;q<14;q++)ellc(V(X+cosf(q*2.4)*22,Yy+42+(q*5)%18,Z+sinf(q*2.4)*22),V(2.4,2.4,2.4),0xe8412f);}
  V dir(1,-.92,1),up(0,1,0);if(br<0)ortho(dir,up,V(X,Y+14,Z),66,480,640,3,f,.7);else ortho(dir,up,V(X,Y-8,Z),25,312,220,4,f,.7);}
-int main(){const char*n[4]={"survie","chasse","ferme","artisanat"};for(int b=0;b<4;b++)for(int s=1;s<3;s++)ile(b,s,string(n[b])+"_"+(s==2?"acquis":"dispo")+".rgba");ile(1,0,"verrou.rgba");ile(-1,2,"moyeu.rgba");}
+int main(){const char*n[5]={"survie","chasse","ferme","artisanat","dressage"};for(int b=0;b<5;b++)for(int s=1;s<3;s++)ile(b,s,string(n[b])+"_"+(s==2?"acquis":"dispo")+".rgba");ile(1,0,"verrou.rgba");ile(-1,2,"moyeu.rgba");}

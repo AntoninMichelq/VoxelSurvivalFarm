@@ -1,6 +1,10 @@
 class_name CreaturePrey extends RefCounted
 ## Ce que l'hote sait d'un joueur vivant, mis a jour une fois par image et partage par toutes les creatures.
 var peer := 0
+var bete: Creature ## une bete vue comme une proie (compagnon, ou sauvage visee par un compagnon ; peer vaut alors -id) ; null : un joueur
+var corps := 0.0 ## rayon a retrancher des distances : 0 pour un joueur a pied, le flanc de la bete ou de la monture sinon
+var monture: Creature ## la bete que ce joueur chevauche
+var vu := -1 ## image de la derniere mise a jour (betes)
 var pos := Vector3.ZERO
 var vel := Vector3.ZERO ## vitesse lissee
 var stealth := 1.0 ## multiplicateur de detection (1 = normal, plus petit = plus discret)

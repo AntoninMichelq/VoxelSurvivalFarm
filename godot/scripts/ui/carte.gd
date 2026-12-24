@@ -1,5 +1,6 @@
 extends "res://scripts/ui/fenetre.gd"
 ## Carte du monde : ce qui a ete explore, biomes decouverts, reperes poses au clic. L'exploration est gardee par hud.gd.
+const B := preload("res://scripts/ui/betes.gd")
 const T := 16 ## pixels par tuile ; une tuile = 64 m
 static var tuiles := {} ## Vector2i -> ImageTexture ; graine propre a la partie
 static var graine := 0
@@ -171,6 +172,9 @@ func _dessine(t: Control) -> void:
 		_point(ci, _px(q.p), q.ic, q.c, q.get("n", ""))
 	for r in hud.reperes:
 		_point(ci, _px(Vector2(r.x, r.z)), "drapeau", Color(r.c), "")
+	for e in B.sur_carte(_px):
+		_point(ci, e[0], "patte", Peau.col("mal" if e[2] else "encre") if sombre or e[2] else Color.WHITE, "")
+		Peau.texte(ci, e[0] + Vector2(0, 31 + e[3]), e[1], 15, Color.WHITE, 1, false, 6)
 	for id in Net.players:
 		if id != Net.me():
 			var ps: Dictionary = Game.players_root.positions()

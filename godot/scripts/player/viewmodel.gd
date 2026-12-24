@@ -9,7 +9,7 @@ var light := OmniLight3D.new(); var _flame: CPUParticles3D
 var id := "?"; var _kind := ""; var _len := .6
 var _anim := ""; var _u := 1.0; var _dur := .5; var _freeze := 0.0; var _alt := false
 var _sway := Vector2.ZERO; var _rec := 0.0; var _equip := 1.0; var _t := 0.0; var draw := 0.0; var _vel := Vector3.ZERO
-var _arrow := MeshInstance3D.new()
+var _arrow := MeshInstance3D.new(); var _fiole: MeshInstance3D; var _bola: Node3D; var _sif := MeshInstance3D.new(); var _bt := 0.0
 
 func _ready() -> void:
 	add_child(_rig); _rig.add_child(_pivot); _pivot.add_child(_item); _rig.position = REST
@@ -17,6 +17,9 @@ func _ready() -> void:
 	add_child(_arm)
 	_arrow.mesh = Models.mesh("props/fleche") if Models.has("props/fleche") else VB.build([[Vector3.ZERO, Vector3(.012, .012, .7), "#8a6238"]]); _arrow.material_override = Models.mat; _arrow.visible = false; _pivot.add_child(_arrow)
 	_item.material_override = Models.mat; _item.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _arm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _arrow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_fiole = preload("res://scripts/player/projectile.gd").pointe(_arrow.mesh); _fiole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _arrow.add_child(_fiole)
+	_bola = CreatureCapture.bola(); _bola.visible = false; _rig.add_child(_bola); for n in _bola.find_children("*", "MeshInstance3D", true, false): n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_sif.material_override = Models.mat; _sif.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _sif.visible = false; _rig.add_child(_sif)
 	light.light_color = Color(1, .66, .32); light.light_energy = 3.4; light.omni_range = 16; light.omni_attenuation = 1.1; light.shadow_enabled = Settings.v.qualite >= 2; light.visible = false; p.head.add_child.call_deferred(light); light.position = Vector3(.3, .1, -.5)
 	_flame = flame(); _pivot.add_child(_flame); _flame.emitting = false
 
@@ -37,7 +40,7 @@ static func model_for(item: String) -> Array:
 	if not Models.has(path): return [null, 1.0, it.get("tool", it.k)]
 	var m := Models.mesh(path); var s := m.get_aabb().size; var big := maxf(s.x, maxf(s.y, s.z))
 	var k: String = it.get("tool", it.k)
-	var target := .26 if it.k == "build" else .2 if it.k != "tool" else clampf(big, .35, 1.7)
+	var target := .26 if it.k == "build" else .34 if item.begins_with("selle") else .2 if it.k != "tool" else .2 if k == "whistle" else clampf(big, .35, 1.7)
 	return [m, target / maxf(big, .01), k]
 
 func set_item(item: String) -> void:
@@ -54,6 +57,9 @@ func sway(rel: Vector2) -> void: _sway = (_sway + rel * .0005).limit_length(.06)
 func recoil(a: float) -> void: _rec = minf(1.2, _rec + a)
 func swing(kind: String, dur: float) -> void: _anim = kind; _dur = dur; _u = 0; _alt = not _alt
 func stop() -> void: _anim = ""; _u = 1
+func sifflet() -> void: ## la main porte le sifflet a la bouche, meme s'il etait dans le sac
+	if _sif.mesh == null: var m := model_for("sifflet"); _sif.mesh = m[0]; if m[0]: _sif.basis = Basis(Vector3.RIGHT, 1.25).scaled(Vector3.ONE * m[1]); _sif.position = Vector3(0, .055, .02) - _sif.basis * m[0].get_aabb().get_center()
+	swing("siffle", .8)
 ## Arret sur image tres court au moment du choc.
 func impact(hard: bool) -> void: _freeze = .07 if hard else .035; _rec = minf(1.0, _rec + (.5 if hard else .25))
 
@@ -84,7 +90,10 @@ func _process(dt: float) -> void:
 	var to := (SHOULDER - pos).normalized(); var x := Vector3.UP.cross(to).normalized()
 	_arm.transform = Transform3D(Basis(x, to.cross(x), to).rotated(to, -rot.z * .6), pos)
 	if light.visible: light.light_energy = 2.5 + sin(_t * 13) * .15 + sin(_t * 23.7) * .12
-	_arrow.visible = _kind == "bow" and p.actions.arrow_ready()
+	_sif.visible = _anim == "siffle" and _u < 1; _item.visible = _kind != "bola" and not _sif.visible; _bola.visible = _kind == "bola" and not _sif.visible and not (_anim == "lance" and _u > .3 and _u < 1)
+	if _bola.visible: # pend au bout du bras ; avec l'elan, elle s'ouvre et tourne au-dessus de la tete
+		var k := smoothstep(0.0, .35, draw); _bt += dt * lerpf(3.0, 19.0, draw) * k; _bola.basis = _rig.global_basis.inverse() * p.global_basis * Basis.from_euler(Vector3(.16 * k, _bt, 0)); CreatureCapture.bras(_bola, lerpf(-1.45 + sin(_t * 2.1) * .04 - clampf(_vel.length() * .02, 0, .2), .03, k), .9)
+	_arrow.visible = _kind == "bow" and p.actions.arrow_ready() and not _sif.visible; _fiole.visible = p.actions._ammo() == "fleche_sommeil"
 	_arrow.position = Vector3(0, .06, -.25 + draw * .22)
 
 func _base_pose() -> Array:
@@ -99,6 +108,8 @@ func _base_pose() -> Array:
 			return [Vector3(-.24 * z, .07 * z, -.02 + draw * .05), Vector3(.02, -.12 * (1 - z), -.35 * (1 - z))]
 		"rod": return [Vector3(0, 0, .02), Vector3(-.55, .05, 0)]
 		"can": return [Vector3(0, .03, 0), Vector3(0, .2, 0)]
+		"bola": var k := smoothstep(0.0, .5, draw); return [Vector3(lerpf(-.02, -.06, k), lerpf(.20, .52, k), lerpf(-.10, -.22, k)), Vector3(.1, .1, 0)]
+		"whistle": return [Vector3(-.05, .09, -.02), Vector3(.25, .7, 0)]
 	return [Vector3.ZERO, Vector3(.1, .2, 0)] if id != "" else [Vector3(0, .05, 0), Vector3(.25, .15, 0)]
 
 ## Anticipation (0-.3), frappe (.3-.45), retour (.45-1) : le choc tombe a .42.
@@ -120,6 +131,9 @@ func _curve() -> Array:
 		"eat":
 			var k := smoothstep(0, .2, _u) * (1 - smoothstep(.85, 1, _u)); return [Vector3(-.26, .12 + sin(_u * 38) * .018, .16) * k, Vector3(.5 + sin(_u * 38) * .08, .4, .3) * k]
 		"cast": return [Vector3(.05, .12, .14) * w + Vector3(-.1, 0, -.12) * h, Vector3(1.1, 0, -.1) * w + Vector3(-.5, .1, 0) * h]
+		"lance": return [Vector3(.05, .30, .10) * (1 - smoothstep(0, .3, _u)) + Vector3(-.22, .12, -.34) * h, Vector3(.5, 0, 0) * w + Vector3(-.9, .2, .2) * h]
+		"siffle": var k := smoothstep(0, .22, _u) * (1 - smoothstep(.75, 1, _u)); return [Vector3(-.29, .10, .12) * k, Vector3(.10, -.10, .05) * k]
+		"donne": var k := smoothstep(0, .35, _u) * (1 - smoothstep(.6, 1, _u)); return [Vector3(-.17, .10, -.26) * k, Vector3(-.25, .15, .12) * k]
 		"place": return [Vector3(-.1, -.06, -.2) * (w + h), Vector3(-.3, 0, 0) * (w + h)]
 	return [Vector3.ZERO, Vector3.ZERO]
 func tip() -> Vector3:

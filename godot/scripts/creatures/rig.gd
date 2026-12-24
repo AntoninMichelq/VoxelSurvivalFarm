@@ -275,7 +275,7 @@ func _animate(dt: float) -> void:
 	_roart = maxf(0.0, _roart - dt); _wroar = _ap(_wroar, 1.0 if st == "roar" or _roart > 0.0 else 0.0, 7.0, dt)
 	_wstag = _ap(_wstag, 1.0 if st == "stagger" else 0.0, 9.0, dt); _wswim = _ap(_wswim, 1.0 if st == "swim" else 0.0, 5.0, dt)
 	_wjump = _ap(_wjump, 1.0 if st == "jump" else 0.0, 11.0, dt); _wcharge = _ap(_wcharge, 1.0 if st == "charge" else 0.0, 6.0, dt); _wcrouch = _ap(_wcrouch, 1.0 if st == "crouch" or crouch else 0.0, 10.0, dt)
-	_wsit = _ap(_wsit, 1.0 if st == "sit" else 0.0, 9.0, dt)
+	_wsit = _ap(_wsit, 1.0 if st in ["sit", "ride"] else 0.0, 9.0, dt)
 	_breath = maxf(0.0, _breath - dt); _wamb = _ap(_wamb, 1.0 if st == "ambush" else 0.0, 3.0, dt); _winh = _ap(_winh, 1.0 if st == "breath" and _breath > 0.0 else 0.0, 5.0, dt); _wexh = _ap(_wexh, 1.0 if st == "breath" and _breath <= 0.0 else 0.0, 12.0, dt)
 	var env := smoothstep(0.0, .12, _at) * (1.0 - smoothstep(.75, 1.0, _at)) if _at < 1.0 else 0.0
 	_shk = sin(_t * 27.0) * env * float(_atype == "shake"); _scr = env * float(_atype == "scrape")
@@ -554,10 +554,10 @@ func _flyer(dt: float) -> void:
 	var flap := maxf(bout, float(_at < 1.0)) * (1.0 - _wglide); _acc_flap += dt * hz * (1.0 + clampf(_vy * .06, -.2, .5)); var fp := _acc_flap * TAU
 	var amp := (.95 if _colibri else (.34 if _corps == "libellule" else (1.15 if _corps == "papillon" else .62))) * lerpf(.06, 1.0, flap); var up := sin(fp) * amp + .10 + .06 * (1.0 - flap); var tip := sin(fp - 1.05) * amp * .75 - .10 * flap + .05 * (1.0 - flap)
 	var bank := clampf(_turn * .35, -.8, .8) * _own; var climb := clampf(_vy / maxf(_v, 3.0), -.7, .7) * _own; var bite := maxf(k, 0.0)
-	var stand := (.42 if _ptero else (.10 if not _dodo else 0.0)); var eat := _weat * gr; var peck := maxf(0.0, sin(_t * 5.0)) * eat; var br := sin(_t * 2.6)
+	var stand := (lerpf(.42, .14, _wsleep) if _ptero else (.10 if not _dodo else 0.0)); var eat := _weat * gr; var peck := maxf(0.0, sin(_t * 5.0)) * eat; var br := sin(_t * 2.6)
 	var bodyp := fl * (climb * .5 - .10 * bite + (.55 if _colibri and _v < 1.5 else 0.0)) + gr * (stand - .55 * eat * (.8 + .3 * peck) - .1 * _move) + _jolt * .4
 	_body.rotation = Vector3(bodyp, sin(w) * .06 * gr * _move, fl * bank + gr * sin(w) * .06 * _move)
-	_body.position = _b0 + Vector3(0, gr * (_legh * (.985 - .55 * _wsleep) - _drop + absf(sin(w)) * .05 * _legh * _move + br * .004) - fl * sin(fp) * amp * .035 * _wspan(), -.10 * W * bite)
+	_body.position = _b0 + Vector3(0, gr * (_legh * (.985 - (.66 if _ptero else .55) * _wsleep) - _drop + absf(sin(w)) * .05 * _legh * _move + br * .004) - fl * sin(fp) * amp * .035 * _wspan(), -.10 * W * bite)
 	if _dodo: _body.position.y = _b0.y - _drop - _hip * .55 * _wsleep + absf(sin(w)) * .05 * _hip * _move + br * .003
 	for s in 2:
 		var sd := s * 2.0 - 1.0
@@ -566,21 +566,42 @@ func _flyer(dt: float) -> void:
 		var a := Vector3(cos(fp) * .16 * flap, -sd * .10 * (1.0 - flap), sd * up); var b := Vector3(0, -sd * (.10 + .22 * maxf(0.0, cos(fp)) * flap), sd * tip)
 		a.y -= sd * .75 * _wdive; b.y -= sd * .95 * _wdive      # ailes rabattues en pique
 		var fa: Vector3; var fb: Vector3
-		if _ptero: fa = Vector3(-stand, sd * .35, -sd * .95); fb = Vector3(0, -sd * 2.45, sd * .10)      # poignets au sol, doigt d'aile replie
+		if _ptero: fb = Vector3(0, -sd * 2.45, sd * .10); fa = _poignet(s, sd, g, bodyp) if gr > .02 else Vector3(-stand, sd * .35, -sd * .95)      # poignets au sol, doigt d'aile replie
+		elif _corps == "libellule": fa = Vector3(0, -sd * .16, -sd * .06); fb = Vector3(0, -sd * .06, -sd * .05)      # une libellule posee garde les ailes etalees
 		else: fa = Vector3(.25, -sd * 1.28, -sd * .42); fb = Vector3(0, -sd * .22, 0)
 		_wing[s].rotation = fa.lerp(a, fl); _wtip[s].rotation = fb.lerp(b, fl)
-		if not _ptero: var c := lerpf(.62, 1.0, fl); _wing[s].scale = Vector3(c, 1, lerpf(.72, 1.0, fl)); _wtip[s].scale = Vector3(lerpf(.60, 1.0, fl), 1, 1)
+		if not _ptero and _corps != "libellule": var c := lerpf(.62, 1.0, fl); _wing[s].scale = Vector3(c, 1, lerpf(.72, 1.0, fl)); _wtip[s].scale = Vector3(lerpf(.60, 1.0, fl), 1, 1)
 	if gr > .5: _place(g)
 	else:
 		var fwd := bite * 1.6 + _wdive * .9      # serres en avant pendant l'attaque
 		for l in _legs: l.ra = _ap(l.ra, -1.15 + fwd * 1.3, 8.0, dt); l.rb = _ap(l.rb, -.25 if _wader or _ptero else .9, 8.0, dt); l.a.rotation = Vector3(l.ra, 0, 0); l.b.rotation.x = l.rb
-	var stab := -bodyp * .9; var hy := _ly * (1.0 - _wsleep); var hp := _lp * (1.0 - _weat); var stepb := sin(2.0 * w) * .10 * gr * _move
+	var stab := -bodyp * .9; var hy := _ly * (1.0 - _wsleep); var hp := _lp * (1.0 - _weat) * (1.0 - _wsleep); var stepb := sin(2.0 * w) * .10 * gr * _move
 	if _neck:
 		var fln := -1.05 * fl if _wader else 0.0
 		_neck.rotation = Vector3(stab * .5 + fln - 1.9 * eat * float(_wader) - .5 * eat * float(not _wader) + .35 * maxf(-k, 0.0) - .35 * bite + stepb * .5 + .3 * gr * float(_ptero), hy * .4, 0); _head.rotation = Vector3(stab * .5 - fln * .95 - .3 * eat + .25 * bite - .45 * gr * float(_ptero) + hp * .5, hy * .6 + _wsleep * 1.2, sin(_t * .8 + _seed) * .06)
 	else: _head.rotation = Vector3(stab + hp * .6 - .7 * eat * (.6 + .5 * peck) + stepb, hy + _wsleep * 1.9, sin(_t * .9 + _seed) * .10 * gr)
 	_set_jaw(maxf(maxf(_bite_jaw(), _wroar), .7 * _weat * maxf(0.0, sin(_t * 9.0))), .45)
-	for t in _tail: t.rotation = Vector3(-.10 * climb - .10 * bodyp + sin(fp + .8) * .05 * flap * fl + (.0 if _dodo else -.12 * gr), sin(_t * 1.7) * .05 - _turn * .10, bank * -.3 * fl)
+	if _ptero and _tail: _lift = clampf(_lift - (_low(_tail[-1]) - .01 * W) / W * minf(dt * 7.0, 1.0), 0.0, .5) if gr > .5 else _ap(_lift, 0.0, 5.0, dt) # une longue queue traine au ras du sol, jamais dessous
+	for t in _tail: t.rotation = Vector3(-.10 * climb - .10 * bodyp + sin(fp + .8) * .05 * flap * fl + (.0 if _dodo or _lift > .0 else -.12 * gr) - (_lift if t == _tail[0] else 0.0), sin(_t * 1.7) * .05 - _turn * .10, bank * -.3 * fl)
+## Pterosaure a quatre pattes : ouvre l'aile repliee juste assez pour que le poignet touche le sol ; en marchant il avance et se pose comme un pied.
+var _pz := [.95, .95]
+static var _poignets := {} ## espece -> bout du poignet, dans le repere de l'aile droite
+func _poignet(s: int, sd: float, g: PackedFloat32Array, bp: float) -> Vector3:
+	var w := _wing[s]; var t := _wtip[s]
+	if not _poignets.has(kind): # sommet le plus bas de l'aile repliee
+		var x := Transform3D(Basis.from_euler(Vector3(bp, 0, 0)) * Basis.from_euler(Vector3(-bp, sd * .35, -sd * .95)), Vector3.ZERO); var tt := Transform3D(Basis.from_euler(Vector3(0, -sd * 2.45, sd * .10)), t.position); var bas := 1e9; var o := Vector3.ZERO
+		for e: Array in [[w, Transform3D.IDENTITY], [t, tt]]:
+			for v: Vector3 in (e[0] as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+				var q: Vector3 = (e[1] as Transform3D) * v; var y := (x * q).y; if y < bas: bas = y; o = q
+		_poignets[kind] = Vector3(o.x * sd, o.y, o.z)
+	var p: Vector3 = _poignets[kind]; p.x *= sd; var u := fposmod(_ph + (.25 if s == 0 else .75), 1.0); var a := 0.0; var h := 0.0
+	if u < g[1]: a = lerpf(1.0, -1.0, u / g[1])
+	else: var q := (u - g[1]) / (1.0 - g[1]); a = lerpf(-1.0, 1.0, q * q * (3.0 - 2.0 * q)); h = sin(PI * q) * g[2]
+	var fx := -bp + a * g[0] / p.length(); var b := Basis.from_euler(_body.rotation); var y0 := _body.position.y + (b * w.position).y
+	for i in 3: # deux ou trois pas de secante suffisent, l'angle varie peu d'une image a l'autre
+		var z: float = _pz[s]; var y1 := y0 + (b * (Basis.from_euler(Vector3(fx, sd * .35, -sd * z)) * p)).y - h; var y2 := y0 + (b * (Basis.from_euler(Vector3(fx, sd * .35, -sd * (z + .02))) * p)).y - h
+		_pz[s] = clampf(z - y1 * .02 / minf(y2 - y1, -.0001), .1, 1.5)
+	return Vector3(fx, sd * .35, -sd * _pz[s])
 var _own := 1.0                           # 0 si le parent incline deja la creature
 var _acc_flap := 0.0; var _sp := -1.0
 func _wspan() -> float:
@@ -637,6 +658,8 @@ func _jelly(dt: float) -> void: ## meduse : l'ombrelle se contracte vite, se rel
 	for f in _fin: var sd := signf(f.position.x); f.rotation = Vector3(sin(u - 1.4) * .10 + .20 * _move, 0, sd * (.10 - .26 * p + sin(_t * .8 + sd) * .06))
 
 # ------------------------------------------------------------------ joueur
+var assise := Vector3.ZERO ## en selle : cuisse, ecart, genou (data/sieges.json) ; ZERO : posture deduite de « ecart »
+var ecart := .4 ## cavalier : ouverture des cuisses
 func _human(dt: float) -> void:
 	if _dead >= 0.0:
 		var f := _fall(.3); _body.rotation = Vector3(.25 * sin(minf(f, 1.0) * PI), 0, _dside * f * 1.50); _body.position = _b0 + Vector3(0, lerpf(0.0, -_b0.y + .17, f), 0); _limp(dt, .25, -.45, 0.0)
@@ -648,7 +671,11 @@ func _human(dt: float) -> void:
 	var pit := -.04 * walk - .20 * _run * walk - .38 * cr - .08 * maxf(k, 0.0) + .06 * maxf(-k, 0.0) + _jolt * .3 - 1.28 * swm - .15 * sw + 1.5 * lay + .05 * air; var yaw := stp * -.10 * walk * (1.0 - strafe) + k * .32 + _ly * .15
 	_body.rotation = Vector3(pit, yaw, sway * .025 * walk - _turn * .03 * _run + _jolt * .12 + sin(_t * 14.0) * .05 * _wstag + sin(_t * 4.4) * .12 * swm)
 	_body.position = _b0 + Vector3(sway * -.018 * walk, bob - .012 * walk - _drop * walk - .30 * cr - .30 * _wsit - .78 * lay + br * .003 - .10 * (_wstag) + sin(_t * 2.0) * .03 * sw, .08 * cr - .04 * maxf(k, 0.0))
-	if _wsit > .4: ## cuisses a plat, jambes pendantes
+	if state != "ride" and _legs[0].b.rotation.z != 0.0: for l in _legs: l.b.rotation.z = 0.0
+	if _wsit > .4 and state == "ride": ## a califourchon : cuisses ouvertes selon la largeur du dos, tibias a la verticale
+		var q := assise if assise != Vector3.ZERO else Vector3(1.05, ecart, -1.15) # posture propre a chaque selle
+		for l in _legs: l.ra = _ap(l.ra, q.x, 13.0, dt); l.rb = _ap(l.rb, q.z, 13.0, dt); l.a.rotation = Vector3(l.ra, 0, l.side * q.y); l.b.rotation = Vector3(l.rb, 0, -l.side * ecart * .8 if assise == Vector3.ZERO else 0.0)
+	elif _wsit > .4: ## cuisses a plat, jambes pendantes
 		for l in _legs: l.ra = _ap(l.ra, 1.42 + .03 * l.side, 13.0, dt); l.rb = _ap(l.rb, -1.46, 13.0, dt); l.a.rotation = Vector3(l.ra, 0, l.side * .05); l.b.rotation.x = l.rb
 	elif sw > .5 or air > .5 or lay > .5:
 		for l in _legs:

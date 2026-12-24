@@ -62,10 +62,11 @@ var prompt := ""; var target_info := {}
 var sheltered := false; var sleeping := false; var _pluie := false; var _abri := 0.0; var _alerte := 0.0
 # mouvement
 var yaw := 0.0; var pitch := 0.0
-var third := false; var state := "repos" ## repos marche course accroupi saut nage plongee plane mort radeau assis
+var third := false; var state := "repos" ## repos marche course accroupi saut nage plongee plane mort radeau assis monte
 var on_ground := true; var swimming := false; var submerged := false; var crouching := false; var running := false; var gliding := false
 var raft := 0 ## id du radeau pilote, 0 sinon
 var mount := 0; var monture: Node ## compagnon monte (cid), 0 sinon
+var douce := false; var _ecart := Vector3.ZERO; var _bras := 1.0 ## chute amortie par la monture ; ecart entre les yeux et leur place, en montant et en descendant ; part deployee du recul de la camera
 var assis := 0; var _sit_t := 0.0; var _sit_free := false ## id du siege occupe, 0 sinon
 var climbing := false; var _climb_cd := 0.0; var _climb_y := 0.0; var _climb_t := 0.0 ## a l'echelle
 var stun := 0.0; var _air_t := 0.0; var _jump_buf := 0.0; var _peak := 0.0
@@ -153,6 +154,7 @@ func _physics_process(dt: float) -> void:
 	var was_swim := swimming
 	if raft: _raft_move(iv, dt); return
 	if assis: _sit_move(iv, dt); return
+	if mount: monture.bouge(iv, free, dt); return
 	swimming = deep and depth > (FLOAT - .25 if swimming else FLOAT - .12) and not is_on_floor()
 	if swimming and not was_swim:
 		if velocity.y < -4: Sfx.at("plouf", global_position); _splash(20)
@@ -200,7 +202,7 @@ func _walk(dir: Vector3, want_jump: bool, _g: float, depth: float, dt: float) ->
 		_air_t += dt; _peak = maxf(_peak, position.y)
 		velocity.y -= GRAVITY * dt * (.82 if want_jump and velocity.y > 0 else 1.15 if velocity.y > 0 else 1.0)
 		if gliding: velocity.y = maxf(velocity.y, lerpf(velocity.y, -1.7 - maxf(0, -pitch) * 3.5, 6 * dt)); _peak = position.y; tire(2.2 * dt)
-	velocity.y = maxf(velocity.y, -55)
+	velocity.y = maxf(velocity.y, -9.0 if douce else -55.0)
 	if _jump_buf > 0 and (on_ground or _air_t < .12) and _breathless <= 0 and not dead:
 		_jump_buf = 0; _air_t = 1.0; on_ground = false; velocity.y = JUMP * (.9 if crouching else 1.0); tire(5); _calm = minf(_calm, 6)
 	_depen_slope(dt)
@@ -301,7 +303,8 @@ func _after_move(before: Vector3, was_swim: bool, dt: float) -> void:
 	if dt > 0 and position.y < -80: position.y = g + 1
 
 func _landed() -> void:
-	var fall := _peak - position.y
+	var fall := _peak - position.y if not douce else 0.0
+	douce = false
 	if fall < .4: return
 	_land = clampf(fall * .05, .03, .3)
 	progress.stats.chute_max = maxf(progress.stats.chute_max, fall)
@@ -353,7 +356,7 @@ func _state(iv: Vector2) -> void:
 	state = "mort" if dead else ("plongee" if submerged else "nage") if swimming else "plane" if gliding else "marche" if climbing else "saut" if not on_ground and _air_t > .15 else "accroupi" if crouching else "course" if running else "marche" if iv != Vector2.ZERO else "repos"
 
 # ------------------------------------------------------------------ camera
-func shake(a: float) -> void: _shake = minf(1.0, _shake + a)
+func shake(a: float) -> void: _shake = minf(1.0, _shake + a * (.45 if mount else 1.0))
 func kick(x: float, y: float) -> void: _kick += Vector2(x, y)
 func aim_dir() -> Vector3: return -cam.global_basis.z
 func eye_pos() -> Vector3: return head.global_position
@@ -374,34 +377,43 @@ func _process(dt: float) -> void:
 	_eye = lerpf(_eye, .35 if dead or sleeping else EYE_SIT if assis else EYE_CROUCH if crouching else EYE, 1 - exp(-11 * dt))
 	_smooth = lerpf(_smooth, 0, 1 - exp(-13 * dt))
 	_land = lerpf(_land, 0, 1 - exp(-8 * dt))
-	_bob_amp = lerpf(_bob_amp, clampf(hs / RUN, 0, 1.1) if on_ground and not raft else 0.0, 1 - exp(-8 * dt))
-	_bob += hs * dt * 1.75
+	_bob_amp = lerpf(_bob_amp, clampf(hs / RUN, 0, 1.1 if mount == 0 else .8) if on_ground and not raft else 0.0, 1 - exp(-8 * dt))
+	_bob += hs * dt * (1.75 if mount == 0 else monture.cadence())
 	_shake = maxf(0, _shake - dt * 1.7); _kick = _kick.lerp(Vector2.ZERO, 1 - exp(-9 * dt))
 	var sh := _shake * _shake
 	var side := Basis(Vector3.UP, yaw).x.dot(velocity) / RUN
-	_roll = lerpf(_roll, -side * .018 + (sin(_t * .9) * .012 if swimming else 0.0) + (-side * .1 if gliding else 0.0) + (.5 if dead or sleeping else 0.0), 1 - exp(-7 * dt))
+	_roll = lerpf(_roll, -side * .018 + (sin(_t * .9) * .012 if swimming else 0.0) + (-side * .1 if gliding else 0.0) + (.5 if dead or sleeping else 0.0) if mount == 0 else monture.roulis * .4, 1 - exp(-7 * dt))
 	head.position = Vector3(cos(_bob * .5) * .028 * _bob_amp, _eye + _smooth - _land + absf(sin(_bob * .5)) * .055 * _bob_amp - .025 * _bob_amp, 0)
+	if mount: monture.tete(dt)
+	_ecart *= exp(-9.0 * dt); head.position += _ecart
 	head.rotation = Vector3(pitch + _kick.y + sh * .06 * sin(_t * 47), yaw + _kick.x + sh * .06 * sin(_t * 39 + 2), _roll + sh * .07 * sin(_t * 43 + 4))
 	_tp = lerpf(_tp, 1.0 if third or dead else 0.0, 1 - exp(-10 * dt))
-	_camera_arm()
+	_camera_arm(dt)
 	zoom = lerpf(zoom, actions.zoom(), 1 - exp(-12 * dt))
-	var wide := 1.0 + (.12 * clampf(hs / RUN, 0, 1.2) if running or gliding else 0.0)
+	var wide := 1.0 + (.12 * clampf(hs / RUN, 0, 1.2) if running or gliding or (mount and monture.rapide()) else 0.0)
 	cam.fov = lerpf(cam.fov, clampf(Settings.v.fov * wide / zoom, 20, 120), 1 - exp(-8 * dt))
 	hand.visible = _tp < .25 and not dead
 	body.drive(self, dt, _tp > .25)
+	if mount and monture.creature(): body.assis_sur(monture.creature(), _ecart)
 	submerged = ground(head.global_position.x, head.global_position.z) < 0 and head.global_position.y < -.02
 
-func _camera_arm() -> void:
-	if _tp < .02: cam.position = Vector3.ZERO; return
+## Monter ou descendre : les yeux glissent d'une place a l'autre.
+func decale(o: Vector3) -> void: _ecart = o - head.global_position; if _ecart.length() > 14.0: _ecart = Vector3.ZERO
+func _camera_arm(dt: float) -> void:
+	if _tp < .02: cam.position = Vector3.ZERO; _bras = 1.0; return
 	var o := head.global_position; var b := head.global_basis
-	var want := (b.z * 3.7 + b.y * .35 + b.x * .55) * _tp
-	var k := 1.0
-	for i in range(1, 9):
-		var q := o + want * (i / 8.0)
-		if q.y < ground(q.x, q.z) + .25: k = (i - 1) / 8.0; break
-	var rq := PhysicsRayQueryParameters3D.create(o, o + want * k, 2 | 4, [get_rid()])
-	var hit := get_world_3d().direct_space_state.intersect_ray(rq) if k > 0 else {}
-	if hit: k *= maxf(0, o.distance_to(hit.position) - .25) / maxf(.01, (want * k).length())
+	var loin: Vector2 = monture.recul() if mount else Vector2.ZERO
+	var want := (b.z * (3.7 + loin.x) + b.y * (.35 + loin.y) + b.x * .55) * _tp
+	var k := 1.0; var n := 8 if mount == 0 else 16; var m0 := o.y - ground(o.x, o.z) - .25
+	for i in range(1, n + 1):
+		var q := o + want * (float(i) / n); var m1 := q.y - ground(q.x, q.z) - .25
+		if m1 < 0.0: k = (i - 1 + clampf(m0 / maxf(m0 - m1, .001), 0.0, 1.0)) / n; break
+		m0 = m1
+	var e := get_world_3d().direct_space_state; var libre := [k, k] # murs, puis arbres
+	for i in 2:
+		var hit := e.intersect_ray(PhysicsRayQueryParameters3D.create(o, o + want * k, [2, 4][i], [get_rid()])) if k > 0 else {}
+		if hit: libre[i] = k * maxf(0, o.distance_to(hit.position) - .25) / maxf(.01, (want * k).length())
+	k = minf(libre[0], libre[1]); _bras = minf(libre[0], lerpf(_bras, k, 1 - exp(-(16.0 if k < _bras else 4.0) * dt))); k = _bras # un mur l'arrete net, un tronc en douceur, et elle recule sans a-coup
 	cam.position = head.global_basis.inverse() * (want * k)
 
 # ------------------------------------------------------------------ survie
@@ -425,7 +437,7 @@ func _survive(dt: float) -> void:
 	if stam <= 0 and _breathless <= 0: _breathless = 1.6
 	## souffle
 	if submerged:
-		var br: float = 28.0 * (1.0 + progress.fx("breath")) * maxf(1.0, inv.armor_sum("breath"))
+		var br: float = 28.0 * (1.0 + progress.fx("breath")) * maxf(1.0, inv.armor_sum("breath")) * (2.0 if mount else 1.0) # sa monture nage pour deux
 		air = maxf(0, air - dt * 100.0 / br * (1.5 if running else 1.0))
 		if air <= 0: _bleed(dt * 9.0, "La noyade")
 	else: air = minf(100, air + dt * 45)
@@ -451,7 +463,7 @@ func _temperature(dt: float) -> void:
 		if _abri <= 0 and Game.structures.has_method("sheltered"): _abri = .5; sheltered = Game.structures.sheltered(global_position); _pluie = Game.world.local_weather(global_position) in ["pluie", "orage"]
 	if sheltered: t = lerpf(t, 18.0, .45)
 	if actions.torch_lit(): t += 3
-	wet = clampf(wet + (dt * .8 if swimming else (dt * .03 if _pluie and not sheltered else -dt * (.02 + fire * .02))), 0, 1)
+	wet = clampf(wet + (dt * .8 if swimming or (mount and submerged) else (dt * .03 if _pluie and not sheltered else -dt * (.02 + fire * .02))), 0, 1)
 	t -= wet * (12.0 if t < 26 else 8.0)
 	t += fire if t < 24 else 0.0
 	temp = lerpf(temp, t, 1 - exp(-dt * .5))
@@ -481,7 +493,7 @@ func hurt(dmg: float, from := Vector3.INF, knock := 0.0, why := "") -> void:
 		var to := (from - global_position); to.y = 0
 		if actions.guarding and to.normalized().dot(-Basis(Vector3.UP, yaw).z) > .35 and stam > 8:
 			d *= .4; tire(14); knock *= .5; Sfx.play("coup_bois"); hand.recoil(.6)
-		if knock > 0 and to.length() > .01:
+		if knock > 0 and mount == 0 and to.length() > .01:
 			velocity += -to.normalized() * knock + Vector3.UP * minf(5, knock * .45); on_ground = false; _air_t = .2
 		var a := Basis(Vector3.UP, -yaw) * to.normalized()
 		_kick += Vector2(a.x * .05, .04)
@@ -578,7 +590,7 @@ func quest_progress() -> int: return progress.quest_progress()
 func stealth() -> float:
 	var s: float = maxf(.2, 1.0 + progress.fx("stealth"))
 	if crouching: s *= .5
-	elif running: s *= 1.25
+	elif running or (mount and monture.rapide()): s *= 1.25
 	elif Vector2(velocity.x, velocity.z).length() < .5: s *= .85
 	if submerged: s *= .35
 	if actions.torch_lit() and Game.is_night(): s *= 1.3
@@ -649,6 +661,7 @@ func drop(ref: Variant, n := -1) -> void:
 func to_save() -> Dictionary:
 	var pos := global_position if not dead else (spawn_point if spawn_point != Vector3.INF else global_position)
 	if assis: var q: Vector3 = Game.structures.meubles.sortie(); pos = q if q != Vector3.INF else pos
+	if mount and not dead: pos = monture.sortie(); pos.y = maxf(ground(pos.x, pos.z), minf(pos.y, 0.0) if monture.genre != "terre" else pos.y) # on reprend a pied, a cote d'elle
 	var d := {"pos": pos, "yaw": yaw, "pitch": pitch, "hp": hp if not dead else max_hp, "hunger": hunger, "thirst": thirst, "stam": stam, "exposure": exposure, "wet": wet, "buffs": buffs.duplicate(), "slot": slot, "spawn": spawn_point, "third": third, "inv": inv.to_save(), "mort": dead}
 	d.merge(progress.to_save().duplicate(true))
 	return d

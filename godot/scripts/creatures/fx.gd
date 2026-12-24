@@ -170,6 +170,28 @@ func _rise(o: Vector3, cols: Array, n: int, size: float, power: float) -> void:
 		xf.append(Transform3D(Basis.from_scale(Vector3.ONE * size * randf_range(.6, 1.3)), o + Vector3(randf() - .5, randf() * .8, randf() - .5) * .7))
 		cc.append(cols[i % cols.size()]); cu.append(Color((randf() - .5) * .5, power * randf_range(.6, 1.2), (randf() - .5) * .5, 0))
 	_emit(xf, cc, cu, .7, -1000.0, 1.4, -1.0)
+## Compagnons. Contentement : des etincelles chaudes montent du dos et de la nuque ; force : 1 apprivoisee, moins pour un bon repas.
+func contentement(c: Creature, force := 1.0) -> void:
+	if _far(c.global_position, 60.0): return
+	var xf: Array[Transform3D] = []; var cc := PackedColorArray(); var cu := PackedColorArray(); var s := clampf(c.height * .024, .022, .10); var g := [lin("ffd56a"), lin("ffb03a"), lin("ff8a2a"), lin("fff0c4")]; var n := int(34 * force); var h := c.head_pos() - c.global_position
+	for i in n:
+		var a := i * 2.4; var u := float(i) / n; var o := Vector3(cos(a), 0, sin(a)) * c.radius * (.35 + .5 * randf()); o.y = c.height * randf_range(.55, .95)
+		if i % 3 == 0: o = h + Vector3(cos(a), randf(), sin(a)) * c.height * .16
+		xf.append(Transform3D(Basis.from_scale(Vector3.ONE * s * randf_range(.6, 1.4)), c.global_position + o)); cc.append(g[i % 4]); cu.append(Color(cos(a) * .35, randf_range(.5, 1.3) * minf(.3 + c.height * .4, 2.2), sin(a) * .35, 0))
+	_emit(xf, cc, cu, 1.3, -1000.0, .9, .5)
+func sommeil(c: Creature) -> void: ## le somnifere l'emporte : une brume violette glisse de sa tete
+	if _far(c.global_position, 60.0): return
+	var xf: Array[Transform3D] = []; var cc := PackedColorArray(); var cu := PackedColorArray(); var s := clampf(c.height * .022, .02, .085); var g := [lin("b79bff"), lin("8a63e8"), lin("dccfff")]; var o := c.head_pos(); var r := maxf(c.height * .27, .16)
+	for i in 26:
+		var a := i * 2.4; var d := Vector3(cos(a), randf_range(-.1, .9), sin(a)); xf.append(Transform3D(Basis.from_scale(Vector3.ONE * s * randf_range(.6, 1.3)), o + d * r)); cc.append(g[i % 3]); cu.append(Color(-sin(a) * r, randf_range(-.05, .3), cos(a) * r, 0))
+	_emit(xf, cc, cu, 1.7, _ground(o), 1.0, .35)
+func niveau(c: Creature) -> void: ## niveau gagne : deux rubans dores se levent autour d'elle, un cube apres l'autre
+	if _far(c.global_position, 80.0): return
+	var xf: Array[Transform3D] = []; var cc := PackedColorArray(); var cu := PackedColorArray(); var s := clampf(c.height * .036, .02, .15); var g := [lin("ffd24a"), lin("ffe9a0"), lin("f5a623")]; var n := 44; var r := c.radius * .85 + .25
+	for i in n:
+		var a := TAU * i / n; var p := c.global_position + Vector3(cos(a), 0, sin(a)) * r; p.y = maxf(_ground(p), c.global_position.y if c.def.k in ["biped", "quad"] else c.global_position.y - c.height * .5) + s * .5
+		xf.append(Transform3D(Basis.from_scale(Vector3.ONE * s * (1.25 if i % 4 == 0 else .8)), p)); cc.append(g[i % 3]); cu.append(Color(-sin(a) * .8 - cos(a) * .25, minf(.35 + c.height * 1.05, 5.0), cos(a) * .8 - sin(a) * .25, .5 * (i % (n / 2)) / (n / 2.0)))
+	_emit(xf, cc, cu, 1.15, -1000.0, .8, .6)
 ## Ce qui trahit une bete a l'affut : 0 herbe froissee ou terre grattee, 1 bulles, 2 feuilles qui tombent de l'arbre.
 func rustle(pos: Vector3, h: float, kind: int) -> void:
 	if _far(pos, 60.0): return
@@ -191,6 +213,13 @@ func spark(c: Creature, r: float, boom: bool) -> void: ## decharge electrique et
 		var d := Vector3(randf() - .5, randf() - .5, randf() - .5).normalized(); var v := d * (r * randf_range(1.4, 2.4) if boom else .7)
 		xf.append(Transform3D(Basis.from_scale(Vector3.ONE * randf_range(.05, .13)), o + d * c.radius * (.6 if boom else 1.1))); cc.append(g[i % 3]); cu.append(Color(v.x, v.y, v.z, 0.0 if boom else randf() * .6))
 	_emit(xf, cc, cu, .5 if boom else .8, -1000.0, 2.5, 0.0)
+func plaie(c: Creature, n: String) -> void: ## une bete qui saigne, brule ou lutte contre le venin seme quelques voxels
+	var o := c.position + Vector3(0, c.height * .5, 0); var t := clampf(c.height * .03, .03, .1)
+	match n:
+		"brule": _rise(o, [lin("ff9a2a"), lin("ff5a14"), lin("ffd24a")], 5, t * 1.4, 1.6)
+		"venin": _rise(o, [lin("8fd32c"), lin("5f8f16")], 4, t, .9)
+		_: burst(o, [lin("a01818"), lin("7a0f0f")], 5, t, 1.2)
+	if c._bar: c._bar.ping(c.hp / c.max_hp)
 func shake(p: float) -> void:
 	if Game.player and Game.player.has_method("shake"): Game.player.shake(clampf(p, 0.0, .9))
 func _start_blind(t: float) -> void:

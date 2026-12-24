@@ -12,15 +12,21 @@ func damaged(peer: int, from: Vector3, part: float) -> void:
 	if m.prey.has(peer) and target == 0: _spot(peer)
 	v.y -= part * 6.0
 	if mode == Mode.PIQUE and part > .2: mode = Mode.REMONTE; t = 0.0
+func bitten(by: Creature) -> void: ## un compagnon l'a blesse : il lui rend ses coups
+	if shy: herd.home = (herd.home as Vector3) + flat(c.pos - by.pos).normalized() * 30.0; return
+	if target == 0: _spot(-by.id)
+	elif target != -by.id and randf() < .4: target = -by.id; lost = 0.0; c.look_at_peer = 0
 func heard(p: Vector3, _k: float) -> void:
 	if shy: herd.home = (herd.home as Vector3) + flat(c.pos - p).normalized() * 25.0
 	elif target == 0: herd.home = p; aware = maxf(aware, .5)
 func _spot(peer: int) -> void:
+	if lien: return
 	target = peer; aware = 1.5; lost = 0.0; mode = Mode.APPROCHE; t = 0.0; cd = randf_range(.4, 1.6); c.look_at_peer = peer
 	m.alerted.append(c)
 	m.send_act(c, "cry", c.pos, 0); m.event_to(peer, "alerted", {"kind": c.kind, "id": c.id})
-	for b in herd.members: if b != self and b is BrainFly and b.target == 0: b._spot(peer)
+	for b in herd.members: if b != self and b is BrainFly and b.target == 0 and b.lien == 0: b._spot(peer)
 func think(dt: float) -> float:
+	if lien: return .4
 	if target == 0:
 		if herd.t < m.clock: herd.t = m.clock + randf_range(20, 45); herd.home = (herd.home as Vector3) + Vector3(randf_range(-40, 40), 0, randf_range(-40, 40))
 		if shy:
@@ -28,13 +34,15 @@ func think(dt: float) -> float:
 			return .5
 		var best := 0.0; var who: CreaturePrey
 		for p: CreaturePrey in m.prey.values():
-			if p.sheltered: continue
+			if p.sheltered or m.clock < c.calme: continue
 			var g := perceive(p, PI) # il voit tout d'en haut
 			if g > best: best = g; who = p
 		if who:
 			aware += best * dt * .7 * m.temper
 			if aware >= 1.0: _spot(who.peer)
-		else: aware = maxf(aware - dt * .2, 0)
+		else:
+			aware = maxf(aware - dt * .2, 0); var o := rival(float(d.see) * .5)
+			if o and int(o.def.tier) <= int(d.tier) + 1 and o.st != Creature.St.NAGE and randf() < dt * .3 * m.temper: _spot(-o.id)
 		return .35
 	var q := prey()
 	if q == null or c.pos.distance_to(q.pos) > 150.0 or lost > 30.0: _drop(); return .5
@@ -42,14 +50,16 @@ func think(dt: float) -> float:
 	return .15
 func _drop() -> void: target = 0; aware = 0.0; mode = Mode.CERCLE; c.look_at_peer = 0; herd.home = c.pos
 func update(dt: float) -> void:
+	if lien: m.capture.porte(self, dt); return
 	cd -= dt; t += dt
 	var p := prey(); var g := maxf(m.h(c.pos.x, c.pos.z), 0.0); var sp := vmax * .62
 	if p == null and target != 0: _drop()
 	match mode:
 		Mode.CERCLE, Mode.APPROCHE:
 			var ce: Vector3 = p.pos if p else herd.home; var r := rad if p == null else (7.0 if low else 17.0); ang += way * sp / r * dt
-			var q := ce + Vector3(cos(ang), 0, sin(ang)) * r; q.y = maxf(m.h(q.x, q.z), 0.0) + (alt if p == null else (4.5 if low else 12.0 + d.h * .5)); want = (q - c.pos).limit_length(sp * 1.2)
-			if p: sp = vmax * .85
+			var q := ce + Vector3(cos(ang), 0, sin(ang)) * r; q.y = maxf(m.h(q.x, q.z), 0.0) + (alt if p == null else (4.5 if low else 12.0 + d.h * .5))
+			if p: sp = vmax * .85; if p.bete: q.y = maxf(q.y, minf(p.pos.y + (4.0 if low else 9.0), maxf(m.h(q.x, q.z), 0.0) + 32.0)) # une proie qui vole se prend aussi de haut
+			want = (q - c.pos).limit_length(sp * 1.2)
 			var l := flat(p.pos - c.pos).length() if p else 0.0
 			if p and cd <= 0 and lost < .5 and not (int(d.tier) <= 1 and m.fire(p.pos)) and l > (3.5 if low else 9.0) and l < 34.0 and c.pos.y - p.pos.y > (2.0 if low else 5.0):
 				mode = Mode.PIQUE; t = 0.0; hit = false; m.send_act(c, "dive", p.pos, 0)

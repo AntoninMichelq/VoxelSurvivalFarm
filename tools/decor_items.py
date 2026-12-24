@@ -376,6 +376,7 @@ def f(g,n):
     g.add((-.18,-.12,-.12),(.18,.12,.05),lambda P:(np.abs(P[...,0]/.17)**3+np.abs(P[...,1]/.105)**3<1)&(np.abs(P[...,2]+.03)<.06),'#22282e');g.add((-.18,-.12,-.12),(.18,.12,.0),lambda P:(np.abs(P[...,0]/.135)**3+np.abs((P[...,1]-.01)/.07)**3<1)&(P[...,2]<-.07)&(P[...,2]>-.1),pal(['#4fb8dc','#7fd6ee'],.1));g.add((-.05,-.12,-.12),(.05,-.02,-.05),lambda P:np.abs(P[...,0])<.035+(-.02-P[...,1])*.1,'#22282e')
     [g.box((x,.02+x*.6+.06,-.092),(.012,.02,.012),'#ffffff') for x in(-.08,-.06)];g.path([(.17,-.1,-.02),(.2,.0,.0),(.2,.24,.0)],.026,.026,'#e8a02e');g.cyl((.2,.22,0),.03,.05,'#d8443a');g.path([(.17,-.1,-.02),(.1,-.13,-.07),(.04,-.12,-.08)],.022,.02,'#22282e');g.path([(-.16,.0,0),(-.1,.02,.14),(.1,.02,.14),(.16,0,0)],.02,.02,'#3f4850')
 V=dict(pelle=(155,12,-42),mat=(150,24,0),outil=(72,12,-42),lance=(72,10,-45),cote=(80,8,-35),objet=(55,22,0),objet_h=(150,12,-28),arbalete=(140,38,0),face=(158,14,0))
+import dressage_items;dressage_items.pose(item,arrow,MT);V.update(dressage_items.VUES) # objets du dressage
 def VIEW(n): return V[IT[n][3]]
 def make(n): f,vs,off,_=IT[n];g=G(vs,off);f(g,n);return mesh(g.grid(),vs,keepcav=True),vs
 if __name__=='__main__': print('manquants',set(IDS)-set(IT),'en trop',set(IT)-set(IDS))

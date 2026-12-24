@@ -21,6 +21,12 @@ const CONSEILS := [
 	"Arrose tes champs chaque jour, ou laisse un arroseur le faire.",
 	"Un point de compétence attend souvent dans l'arbre ({competences}).",
 	"Garde des flèches dans la baliste : elle tire toute seule.",
+	"Toutes les bêtes s'apprivoisent. Le bestiaire ({journal}) dit comment les approcher et ce qu'elles aiment.",
+	"Une flèche soporifique n'endort pas d'un coup : plus la bête est grande, plus il en faut.",
+	"Ne laisse pas une bête endormie se réveiller à moitié apprivoisée : elle t'attaquera.",
+	"Un compagnon à terre se relève avec un bandage ou un repas. Tu as trois minutes.",
+	"Garde un sifflet dans ton sac : tes compagnons t'obéissent même de loin.",
+	"Une mangeoire bien remplie nourrit tes compagnons pendant ton absence.",
 	"Une même graine donne toujours le même monde. Partage la tienne avec un ami."]
 static func dessine(c: Control, p: float, n: int) -> void:
 	var ci := c.get_canvas_item()

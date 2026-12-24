@@ -345,6 +345,8 @@ func _raccourcis() -> void: ## moi, maison, sac perdu, amis : refaits seulement 
 	for id in Net.players:
 		if id != Net.me() and ps.has(id):
 			l.append([str(Net.players[id].nom), "", func(): var a: Dictionary = Game.players_root.positions(); return Vector2(a[id].x, a[id].z) if a.has(id) else _centre])
+	for f in B.miennes().filter(func(q): return B.distance(q) > 60.0).slice(0, 3): # celles que j'ai laissees quelque part
+		l.append([f.nom, "patte", func(): return Vector2(B.pos(f).x, B.pos(f).z)])
 	var cle := str(l.map(func(e): return e[0]))
 	if cle == _boutons_cle:
 		return
@@ -486,6 +488,9 @@ func _dessine_dessus(t: Control) -> void:
 		Peau.disque(ci, p, 7.5, Color(r.c))
 	for q in hud.points():
 		_point(ci, _px(q.p), q.ic, So.ENCRE, q.get("n", ""))
+	for e in B.sur_carte(_px):
+		_point(ci, e[0], "patte", So.DANGER if e[2] else So.DOUX, "")
+		So.ecrit(ci, e[0] + Vector2(0, 17 + e[3]), e[1], 17, So.ENCRE, 1, 600, true)
 	var ps: Dictionary = Game.players_root.positions()
 	for id in Net.players:
 		if id != Net.me() and ps.has(id):

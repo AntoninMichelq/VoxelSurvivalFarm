@@ -17,15 +17,18 @@ var perched := false; var perch := {} ## arbre occupe
 var foe: Creature; var quarry: BrainLand; var hunger := randf_range(20, 80) ## vie entre betes
 var held := 0; var grab_hp := 0.0; var tick := 0.0; var special_g := randf_range(1, 4); var called := false; var herded := false; var breath := 0
 var pris := 0.0; var wary := 0.0 ## clouee par un piege jusqu'a cet instant ; lassitude au bord d'un brasero
+var act_dir := Vector3.ZERO ## en selle : ou vise le cavalier
+var tour := 0.0; var duel := 0.0; var retour := 0 ## pas de changement de proie avant cet instant ; duree d'un combat entre betes ; joueur delaisse pour un compagnon
 var tease := randf() * TAU ## place dans la ronde
 func init() -> void:
 	tier = int(d.tier); swims = d.get("swim", false); passive = d.get("passive", false)
 	wade = clampf(c.height * .35, .15, 1.1); turn = clampf(5.2 - c.height * .85, 1.7, 5.0); accel = clampf(vmax * (2.2 - c.height * .3), 5.0, 16.0)
 	side = 1.0 if randf() < .5 else -1.0; gy = m.h(c.pos.x, c.pos.z); dest = c.pos; mode_t = randf_range(1, 5); special = randf_range(.5, 2.5); roar_t = randf_range(6, 14)
+	if d.get("charge", false) and d.get("troupeau", false): special *= .6 # la charge de front vient avant le contact
 	if randf() < .4: mode = Mode.REPOS
 	hide = d.get("embuscade", "herbe" if c.alpha and c.variant == 2 else "")
 	breath = {"givre": 0, "braise": 1}.get(d.get("souffle", ""), -1)
-	if herd.has("call"): return
+	if allie or herd.has("call"): return
 	if d.get("perche", false) and _climb(): return
 	if hide != "" and randf() < .8: _hide()
 func set_mode(x: Mode, t := 0.0) -> void:
@@ -33,6 +36,7 @@ func set_mode(x: Mode, t := 0.0) -> void:
 	mode = x; mode_t = t; stealthy = x in [Mode.AFFUT, Mode.PERCHE]
 # --- reflexion
 func think(dt: float) -> float:
+	if lien == 2: return .4
 	mode_t -= dt; special -= dt; special_g -= dt; boost -= dt; shore = false
 	if mode in [Mode.AFFUT, Mode.PERCHE]: return _ambush(dt)
 	_separate()
@@ -42,7 +46,7 @@ func think(dt: float) -> float:
 		Mode.FUITE:
 			var away := flat(c.pos - fear).normalized()
 			_go(c.pos + (away if away != Vector3.ZERO else c.fwd()).rotated(Vector3.UP, sin(m.clock * 1.3 + c.id) * .5) * 10.0, vmax)
-			if is_instance_valid(foe) and not foe.dead and cd <= 0.0 and act == "" and c.pos.distance_to(foe.pos) < reach() + foe.radius * .5 and randf() < .3:
+			if is_instance_valid(foe) and not foe.dead and cd <= 0.0 and act == "" and not m.intouchable(foe) and c.pos.distance_to(foe.pos) < reach() + foe.radius * .5 and randf() < .3:
 				want_yaw = yaw_of(foe.pos - c.pos); begin("maul", .4, .9, Vector3.ZERO, d.get("coup", "bite")) # une proie acculee rend les coups
 			if mode_t <= 0: set_mode(Mode.ERRANCE, 10.0); foe = null
 			return .2
@@ -91,15 +95,27 @@ func _watch(dt: float) -> void: ## vue + ouie sur chaque joueur
 		aware += best * dt * m.temper; last_seen = who.pos; last_vel = who.vel
 		if aware >= 1.0: spot(who.peer, true)
 		elif aware > .3 and mode in [Mode.REPOS, Mode.ERRANCE]: set_mode(Mode.GUET, randf_range(.8, 1.8))
-	else: aware = maxf(aware - dt * .15, 0.0)
+	elif not _flaire(dt): aware = maxf(aware - dt * .15, 0.0)
 	c.look_at_peer = who.peer if who and aware > .3 else 0
-func spot(peer: int, loud: bool) -> void: ## vu ! cri d'alerte puis curee
-	var p: CreaturePrey = m.prey.get(peer)
-	if p == null or passive: return
+## Un carnivore s'en prend aussi aux compagnons, s'ils ne sont pas trop gros pour lui et pour sa meute.
+func _flaire(dt: float) -> bool:
+	if d.get("regime", "") != "carni" or m.clock < c.calme or mode in [Mode.REPAS, Mode.PREDATION, Mode.FUITE]: return false
+	var bd := float(d.see) * .5; var qui: CreaturePrey = null
+	for a in m.allies:
+		if int(a.d.tier) > tier + (1 if herd.members.size() > 2 else 0) or (a.d.k in ["fly", "bird"] and a.c.pos.y - a.c.height > c.pos.y + 1.0) or a.d.k in ["swim", "fish"]: continue
+		var l := c.pos.distance_to(a.c.pos)
+		if l < bd: var q := m.bete(a.c.id); if q and (l < 5.0 or m.line_of_sight(c, q, l)): bd = l; qui = q
+	if qui == null: return false
+	aware += dt * (.5 + .8 * (1.0 - bd / float(d.see))); last_seen = qui.pos; last_vel = qui.vel
+	if aware >= 1.0: spot(qui.peer, true)
+	return true
+func spot(peer: int, loud: bool) -> void: ## vu ! cri d'alerte puis curee ; peer < 0 : une bete
+	var p := m.cible(peer)
+	if p == null or passive or (peer > 0 and m.clock < c.calme): return
 	var fresh := mode != Mode.CHASSE; stealthy = false; quarry = null; foe = null
 	target = peer; aware = 1.5; lost = 0.0; visible = true; last_seen = p.pos; last_vel = p.vel; set_mode(Mode.CHASSE); best_d = INF; no_progress = 0.0; c.look_at_peer = peer
 	if not fresh: return
-	slot = 0
+	slot = 0; tour = m.clock + 2.5; duel = 0.0
 	for b in m.brains: if b != self and b is BrainLand and b.target == peer and b.c.kind == c.kind: slot += 1
 	flank = [0.0, 1.0, -1.0, 1.7, -1.7, 2.4][slot % 6] * randf_range(.8, 1.1)
 	m.alerted.append(c)
@@ -111,38 +127,71 @@ func spot(peer: int, loud: bool) -> void: ## vu ! cri d'alerte puis curee
 	m.event_to(peer, "alerted", {"kind": c.kind, "id": c.id})
 	if loud: m.call_pack(self, peer)
 func heard(p: Vector3, k: float) -> void:
+	if lien == 2 or (m.clock < c.calme and not passive): return
 	if passive: fear = p; set_mode(Mode.FUITE, 4.0); return
 	if mode == Mode.CHASSE: return
 	if mode in [Mode.AFFUT, Mode.PERCHE]: patience += 3.0; return
 	aware = maxf(aware, minf(.35 + k * .5, .9)); last_seen = p
 	set_mode(Mode.GUET, randf_range(.3, .9)); next_think = 0.0
 func damaged(peer: int, from: Vector3, part: float) -> void:
+	if lien == 2: return
 	if passive:
 		fear = from
 		for b in herd.members: if b is BrainLand: b.fear = from; b.set_mode(Mode.FUITE, 7.0); b.next_think = 0.0
 		return
+	c.calme = 0.0
 	if m.prey.has(peer) and mode != Mode.CHASSE: spot(peer, false); m.call_pack(self, peer); next_think = 0.0
 	elif m.prey.has(peer) and peer != target and randf() < .5: target = peer
 	var k := clampf(part * 9.0, 0.0, 6.0) / (1.0 + tier * .35)
 	if from != Vector3.ZERO and not perched: kb = flat(c.pos - from).normalized() * k
 	if act == "call" and part > .04: act = "stun"; act_t = 0.0; act_end = .9; called = randf() < .5; return # l'appel est coupe net
 	if part > .28 and tier <= 2 and act in ["bite", "claw", "cry", ""]: act = "stun"; act_t = 0.0; act_end = .35
-## Mordue par une autre bete : les proies fuient en troupeau, les autres se retournent.
+## Mordue par une autre bete. Un compagnon : la meute riposte. Une sauvage : les faibles fuient en troupeau, les herbivores adultes font front.
 func bitten(by: Creature) -> void:
-	if perched or mode == Mode.CHASSE: return
-	stealthy = false; foe = by
-	for b in herd.members: if b is BrainLand and b.mode != Mode.CHASSE and not b.perched: b.fear = by.pos; b.set_mode(Mode.FUITE, 5.0); b.next_think = 0.0; b.foe = by
+	if perched or lien == 2: return
+	if mode == Mode.PREDATION and by.brain is BrainLand and not by.brain.allie and c.hp > c.max_hp * .4: quarry = by.brain; mode_t = maxf(mode_t, 10.0); return # sa proie lui tient tete
+	var ami := by.brain != null and by.brain.allie; var fort: bool = not passive and (tier >= int(by.def.tier) or c.height > by.height * .75 or herd.members.size() > 2 or c.alpha)
+	if passive or (not ami and (not fort or d.get("regime", "") != "herbi")) or (ami and not fort and tier <= int(by.def.tier) - 2) or (mode != Mode.CHASSE and c.hp < c.max_hp * .2 and not c.alpha):
+		if mode == Mode.CHASSE and target > 0: return # rien ne la detourne d'un joueur
+		stealthy = false; foe = by
+		_disperse(by, false); return
+	if target == -by.id: return
+	c.calme = 0.0
+	if mode == Mode.CHASSE:
+		var p := prey()
+		if p and (m.clock < tour or ecart(p) < flat(by.pos - c.pos).length() * (.9 if target > 0 else .6)): return
+	retour = target if target > 0 else retour
+	var neuf := mode != Mode.CHASSE; spot(-by.id, false)
+	if target == -by.id: tour = m.clock + 3.0; best_d = INF; no_progress = 0.0; next_think = 0.0
+	if neuf and ami: m.call_pack(self, -by.id)
+	elif neuf: _disperse(by, true) # une adulte fait front, les autres s'eloignent
+func _disperse(by: Creature, sauf_moi: bool) -> void:
+	for b in herd.members: if b is BrainLand and b.mode != Mode.CHASSE and not b.perched and not (sauf_moi and b == self): b.fear = by.pos; b.set_mode(Mode.FUITE, 5.0); b.next_think = 0.0; b.foe = by
+func effraye(p: Vector3, t: float) -> void: ## un cri terrible
+	if perched or lien != 0 or held != 0 or act == "leap": return
+	stealthy = false; act = ""; fear = p; foe = null; c.calme = maxf(c.calme, m.clock + t); set_mode(Mode.FUITE, t); aware = 0.0; next_think = 0.0; c.look_at_peer = 0
+func assomme(t: float) -> void: act = "stun"; act_t = 0.0; act_end = t; air = false
 ## Machoires refermees sur une patte : clouee sur place, etourdie d'abord, puis elle mord ce qui passe a portee.
-func trap(t: float) -> void:
-	if held != 0: _release(m.prey.get(held))
+func trap(t: float) -> void: clouer(t); m.capture.piegee(c, t)
+func sombre() -> void:
+	super(); held = 0; quarry = null; foe = null; sprung = false; herded = false; engaged = false; siege = 0.0; sep = Vector3.ZERO; mode = Mode.REPOS; mode_t = 6.0; want_spd = 0.0
+	if air: act = "leap"; act_t = 1.0
+	elif perched: _fall_off()
+func eveil(p: CreaturePrey) -> void:
+	pris = 0.0; next_think = 0.0
+	if p and not passive: spot(p.peer, true)
+	elif p: super(p)
+	else: set_mode(Mode.GUET, 1.2)
+func clouer(t: float) -> void:
+	if held != 0: _release(m.cible(held))
 	pris = m.clock + t; act = "stun"; act_t = 0.0; act_end = minf(t, 1.1); sprung = false; herded = false; spd = 0.0
 func _prey_on(_dt: float) -> float: ## poursuite d'une autre bete
-	if quarry == null or not is_instance_valid(quarry.c) or quarry.c.dead or quarry.mode == Mode.CHASSE or mode_t <= 0.0 or c.pos.distance_to(quarry.c.pos) > 65.0:
+	if quarry == null or not is_instance_valid(quarry.c) or quarry.c.dead or (quarry.mode == Mode.CHASSE and quarry.target != -c.id) or mode_t <= 0.0 or c.pos.distance_to(quarry.c.pos) > 65.0:
 		if quarry and is_instance_valid(quarry.c) and quarry.c.dead: set_mode(Mode.REPAS, randf_range(9, 16)); hunger = randf_range(90, 170)
 		else: set_mode(Mode.ERRANCE, 12.0); hunger = randf_range(25, 60); _roam()
 		quarry = null; return .3
 	var l := flat(quarry.c.pos - c.pos).length()
-	if l < 16.0 and quarry.mode != Mode.FUITE: quarry.fear = c.pos; quarry.set_mode(Mode.FUITE, 5.0); quarry.next_think = 0.0
+	if l < 16.0 and not quarry.mode in [Mode.FUITE, Mode.CHASSE]: quarry.fear = c.pos; quarry.set_mode(Mode.FUITE, 5.0); quarry.next_think = 0.0
 	if act != "": return .12
 	_go(quarry.c.pos + quarry.c.fwd() * quarry.spd * clampf(l / maxf(vmax, 1.0) * .5, 0.0, .8), vmax * 1.04)
 	if l < reach() + quarry.c.radius * .5 and cd <= 0.0: foe = quarry.c; begin("maul", .26 + tier * .04, .7 + tier * .06, Vector3.ZERO, d.get("coup", "bite"))
@@ -211,8 +260,12 @@ func _roam() -> void:
 	var n := 1.5 + c.radius * 2.0
 	dest = herd.goal + Vector3(randf_range(-n, n), 0, randf_range(-n, n)) * (.6 + .25 * herd.members.size())
 func _think_passive(_dt: float) -> float:
+	var ami := m.capture.appat(c, maxf(float(d.see) * .8, 10.0))
 	for p: CreaturePrey in m.prey.values():
+		if p == ami: continue
 		if c.pos.distance_to(p.pos) < float(d.see) * lerpf(.5, 1.0, p.stealth) * (.55 if p.vel.length() < 2.5 else 1.0): fear = p.pos; mode = Mode.FUITE; mode_t = 2.5
+	c.look_at_peer = ami.peer if ami and mode != Mode.FUITE else 0
+	if c.look_at_peer: return _curieuse(ami)
 	if mode == Mode.FUITE:
 		var away := flat(c.pos - fear).normalized()
 		if away == Vector3.ZERO: away = Vector3.RIGHT
@@ -227,13 +280,24 @@ func _think_passive(_dt: float) -> float:
 		if flat(dest - c.pos).length() < 1.2: mode_t = 0.0
 	else: want_spd = 0.0
 	return .4
+func _curieuse(p: CreaturePrey) -> float: ## elle vient flairer la main tendue, par a-coups, puis attend
+	var to := flat(p.pos - c.pos); var l := to.length(); mode = Mode.GUET; mode_t = .8; want_spd = 0.0
+	if l > 1.2 + c.radius and (l < 3.0 + c.radius or sin(m.clock * 1.3 + c.id) > -.35): _go(p.pos, maxf(vmax * .2, minf(vmax * .6, 1.1)))
+	if want_spd == 0.0: want_yaw = yaw_of(to)
+	return .2
 # --- poursuite
 func _hunt(dt: float) -> float:
 	var p := prey()
 	if p == null: set_mode(Mode.RECHERCHE, 6.0); aware = 0.0; c.look_at_peer = 0; return .3
-	var dist := flat(p.pos - c.pos).length()
-	for q: CreaturePrey in m.prey.values(): # change de proie si une autre est bien plus proche
-		if q != p and c.pos.distance_to(q.pos) < dist * .55 and sees(q): p = q; target = q.peer; dist = flat(p.pos - c.pos).length(); break
+	var dist := ecart(p)
+	if m.clock > tour: # change de proie si une autre est bien plus proche ; un joueur l'attire toujours plus qu'une bete
+		for q: CreaturePrey in victimes():
+			if q == p or q.peer == target: continue
+			if ecart(q) < dist * (.85 if q.peer > 0 and target < 0 else .55) and sees(q): p = q; target = q.peer; dist = ecart(p); tour = m.clock + 2.5; best_d = INF; c.look_at_peer = target; break
+	if target < 0:
+		duel += dt
+		if (c.hp < c.max_hp * .22 and not c.alpha and tier < 5) or duel > 50.0 + tier * 8.0 or (duel > 6.0 and dist > 30.0): _lache(p); return .2
+		if dist > 7.0 and p.bete and not p.bete.brain.allie and p.bete.brain is BrainLand and p.bete.brain.mode == Mode.FUITE: duel = 0.0; aware = 0.0; set_mode(Mode.GUET, 2.5); return .3 # l'agresseur s'en va : elle se calme
 	visible = dist < 7.0 + c.radius or sees(p) or dist < p.noise
 	lost = 0.0 if visible else lost + dt
 	if lost < 3.0: last_seen = p.pos; last_vel = p.vel # suit encore a l'odeur
@@ -258,7 +322,7 @@ func _hunt(dt: float) -> float:
 	else:
 		no_progress += dt; best_d += maxf(flat(p.vel).dot(flat(p.pos - c.pos)) / maxf(dist, .1), 0.0) * dt # seule la fuite de la proie excuse le retard
 	var k := 1.0 + (.06 if m.night else 0.0) + (.08 if c.alpha else 0.0) + (.25 if boost > 0.0 else 0.0)
-	if tier <= 1:
+	if tier <= 1 and not allie:
 		if m.scared(c.pos): k *= .72
 		if m.hot(c.pos): k *= .8
 	var run := vmax * k * (.8 if lost >= 3.0 else 1.0)
@@ -297,7 +361,12 @@ func _hunt(dt: float) -> float:
 		if no_progress > 3.0 and randf() < dt * .15: want_yaw = yaw_of(p.pos - c.pos); begin("cry", 0.0, .8, p.pos)
 		if perdu: set_mode(Mode.ERRANCE, 15.0); aware = 0.0; herd.home = c.pos - flat(p.pos - c.pos).normalized() * 25.0; herd.t = 0.0; _roam()
 	return .14 if dist < 30 else .24
-func _small() -> bool: return tier <= 1 and not c.alpha
+## Fin d'un combat entre betes : la plus mal en point s'enfuit, ou toutes deux se lassent. Un joueur en vue redevient la proie.
+func _lache(p: CreaturePrey) -> void:
+	var de := p.pos; duel = 0.0; aware = 0.0; var j := retour; retour = 0
+	if j > 0 and m.prey.has(j) and c.hp > c.max_hp * .3 and c.pos.distance_to(m.prey[j].pos) < 45.0: set_mode(Mode.ERRANCE, 1.0); spot(j, false); return
+	c.look_at_peer = 0; fear = de; foe = p.bete; set_mode(Mode.FUITE, randf_range(6.0, 9.0)); hunger = maxf(hunger, 40.0)
+func _small() -> bool: return tier <= 1 and not c.alpha and not allie
 ## Brasero : les petits n'osent pas entrer dans sa lumiere. Ils rodent au bord en grondant, puis se lassent.
 func _edge(p: CreaturePrey, dist: float, f: Array, dt: float) -> float:
 	var u := flat(c.pos - (f[0] as Vector3)); var l := u.length(); u = u / l if l > .1 else c.fwd(); var r: float = f[1] + 1.0 + c.radius
@@ -313,7 +382,7 @@ func _edge(p: CreaturePrey, dist: float, f: Array, dt: float) -> float:
 	return .15
 ## Meute : elle referme d'abord le cercle, s'arrete a distance, jappe, puis donne l'assaut par vagues.
 func _ring(p: CreaturePrey, dist: float) -> bool:
-	if dist > 19.0 or dist < reach() * .9 + .3: return false
+	if dist > 19.0 or dist < reach() * .9 + .3 or duel > 12.0: return false
 	var who := []
 	for b in herd.members: if b.target == target: who.append(b)
 	if who.size() < 3: return false
@@ -321,13 +390,13 @@ func _ring(p: CreaturePrey, dist: float) -> bool:
 		herd.prey = target; herd.raid = m.clock + 4.0; herd.angle = atan2(c.pos.z - p.pos.z, c.pos.x - p.pos.x)
 		m.send_act(c, "cry", c.pos, 0.0)
 	if m.clock >= float(herd.raid): return false
-	var i := who.find(self); var a: float = float(herd.angle) + TAU * i / who.size() + sin(m.clock * .5) * .2; var q := p.pos + Vector3(cos(a), 0, sin(a)) * (reach() + 4.6)
+	var i := who.find(self); var a: float = float(herd.angle) + TAU * i / who.size() + sin(m.clock * .5) * .2; var q := p.pos + Vector3(cos(a), 0, sin(a)) * (reach() + 4.6 + p.corps)
 	_go(q, vmax * .92)
 	if flat(q - c.pos).length() < 2.2: want_spd = minf(want_spd, vmax * .25); want_yaw = yaw_of(p.pos - c.pos)
 	if i == 0:
 		var n := 0
 		for b: BrainLand in who:
-			var j := who.find(b); var e := float(herd.angle) + TAU * j / who.size(); if flat(p.pos + Vector3(cos(e), 0, sin(e)) * (reach() + 4.6) - b.c.pos).length() < 3.2: n += 1
+			var j := who.find(b); var e := float(herd.angle) + TAU * j / who.size(); if flat(p.pos + Vector3(cos(e), 0, sin(e)) * (reach() + 4.6 + p.corps) - b.c.pos).length() < 3.2: n += 1
 		if n * 10 >= who.size() * 7 and float(herd.raid) - m.clock > .5: herd.raid = m.clock + .5; m.send_act(c, "cry", c.pos, 2.0)
 	return true
 func slot_pack() -> int:
@@ -342,6 +411,7 @@ func _pick_attack(p: CreaturePrey, dist: float) -> bool:
 	var to := flat(p.pos - c.pos); var ang := wrapf(yaw_of(to) - c.yaw, -PI, PI); var dy := p.pos.y - c.pos.y; var r := reach()
 	# un mur entre nous ?
 	var w := m.wall(c.pos, c.pos + to.normalized() * minf(dist, r + c.radius), true) if m.has_builds else false
+	if allie and (w or dy > c.height + 1.2): return false # un compagnon ne casse jamais rien
 	if w or (dist < r and dy > c.height + 1.2):
 		siege += .14
 		if w and cd > 0 and siege >= .6 and randf() > .03: want_spd = 0.0; want_yaw = yaw_of(to); return true # s'acharne sur le meme pan
@@ -356,7 +426,7 @@ func _pick_attack(p: CreaturePrey, dist: float) -> bool:
 		if d.get("tailhit", false) and (absf(ang) > 1.7 or randf() < .4): begin("tail", .45, 1.15); return true
 		if d.get("stomp", false) and (randf() < .6 or absf(ang) > 1.0): begin("stomp", .6, 1.5); return true
 		if absf(ang) < 1.0:
-			if d.get("grippe", false) and special_g <= 0.0 and p.held == 0 and absf(ang) < .7 and dy < c.height * .8:
+			if d.get("grippe", false) and special_g <= 0.0 and p.held == 0 and p.monture == null and (p.bete == null or p.bete.radius < c.radius * .8) and absf(ang) < .7 and dy < c.height * .8:
 				special_g = randf_range(8, 13); begin("grab", .55 + tier * .03, 9.0, p.pos, "grab"); return true
 			var a: String = d.get("coup", "bite")
 			if d.has("coup2") and randf() < .35: a = d.coup2
@@ -364,11 +434,11 @@ func _pick_attack(p: CreaturePrey, dist: float) -> bool:
 	if special > 0 or lost > .2 or not visible: return false
 	if (d.get("leap", false) or sprung) and dist > r + .8 and dist < 9.5 and absf(ang) < .5 and absf(dy) < 3.0 and spd > vmax * .3:
 		special = randf_range(2.6, 5.0); begin("leap", .25, 9.0); return true
-	if d.get("charge", false) and dist > 7.0 and dist < 30.0 and absf(ang) < .35 and absf(dy) < 5.0:
+	if d.get("charge", false) and dist > 7.0 and dist < 30.0 and absf(ang) < .35 and absf(dy) < 5.0 and not (breath >= 0 and dist < _breath_len()): # a portee de souffle, elle souffle
 		special = randf_range(5, 9); herded = false
 		var row := [self]
 		if d.get("troupeau", false):
-			for b in herd.members: if b != self and b is BrainLand and b.target == target and b.act == "" and not b.passive and b.c.pos.distance_to(c.pos) < 22.0: row.append(b)
+			for b in herd.members: if b != self and b is BrainLand and b.target == target and b.act == "" and not b.passive and not b.allie and b.c.pos.distance_to(c.pos) < 22.0: row.append(b)
 		if row.size() > 1: # charge en troupeau : tous grattent le sol, puis partent droit devant sur la meme ligne
 			for b: BrainLand in row:
 				b.special = special + randf(); b.herded = true; b.air_v = to.normalized(); b.want_yaw = yaw_of(to); b.want_spd = 0.0; b.begin("charge", 1.0 + randf() * .25, 9.0, Vector3.ZERO, "gratte", 1.0)
@@ -388,12 +458,13 @@ func _go(to: Vector3, v: float) -> void:
 	dir /= dl; want_spd = v if dl > 2.0 or mode == Mode.CHASSE else v * .5
 	var look := clampf(1.2 + c.radius + v * .55, 1.5, 9.0); var chase := mode == Mode.CHASSE
 	if chase: look = minf(look, maxf(dl, 1.5))
+	elif allie and by_wall: look = minf(look, maxf(dl, .8)) # son chemin est deja trace, le mur d'apres ne compte pas
 	free = INF; clear = true
 	var walls := by_wall
 	if chase and tier >= 3 or (chase and no_progress > 4.0): walls = false # fonce : le mur est attaque, pas contourne
 	for i in FAN.size():
 		var q := dir.rotated(Vector3.UP, FAN[i] * side)
-		if _open(q, look if i < 3 else look * .75, walls, 0.0 if chase and i == 0 and look >= dl else c.radius): # un mur juste derriere le but ne gene pas
+		if _open(q, look if i < 3 else look * .75, walls, 0.0 if (chase or allie) and i == 0 and look >= dl else c.radius): # un mur juste derriere le but ne gene pas
 			if i > 0:
 				clear = false
 				if i % 2 == 0 and i < 7: side = -side
@@ -414,18 +485,19 @@ func _open(q: Vector3, look: float, walls: bool, marge: float) -> bool:
 	if ya - y0 > lim * .5 + .5 or yb - y0 > lim + .5: return false
 	if mode != Mode.CHASSE and y0 - yb > look * 1.2: return false
 	if walls and m.wall(c.pos, b + q * marge): return false
-	if mode != Mode.CHASSE and tier <= 1 and m.scared(b) and not m.scared(c.pos): return false
+	if mode != Mode.CHASSE and tier <= 1 and not allie and m.scared(b) and not m.scared(c.pos): return false
 	if _small() and m.fire(b) and not m.fire(c.pos): return false
 	return not m.tree(c.pos + Vector3(0, minf(c.height * .4, 1.0), 0), q, look, c.radius)
 func _separate() -> void:
 	sep = Vector3.ZERO
 	for b in m.land:
 		if b == self: continue
-		var v := flat(c.pos - b.c.pos); var r := (c.radius + b.c.radius) * 1.2; var l := v.length_squared()
+		var v := flat(c.pos - b.c.pos); var r := (c.radius + b.c.radius) * (.95 if target == -b.c.id or b.target == -c.id else 1.2); var l := v.length_squared()
 		if l < r * r:
 			l = sqrt(l); v = v / l if l > .01 else Vector3(randf() - .5, 0, randf() - .5)
 			sep += v * (r - l) / r * 7.0 * b.c.radius / (c.radius + b.c.radius) * 2.0
-	for p: CreaturePrey in m.prey.values(): # ne marche pas a travers sa proie
+	for p: CreaturePrey in m.prey.values(): # ne marche pas a travers sa proie, ni un compagnon sur son maitre
+		if p.monture: continue
 		var v := flat(c.pos - p.pos); var r := c.radius * .55 + .4; var l := v.length()
 		if l < r and absf(p.pos.y - c.pos.y) < c.height: sep += (v / l if l > .05 else -c.fwd()) * (r - l) * 5.0
 	sep = sep.limit_length(3.5)
@@ -433,17 +505,22 @@ func _separate() -> void:
 # --- mouvement
 func update(dt: float) -> void:
 	cd -= dt
+	if lien == 2: # endormie : elle finit seulement sa chute
+		if air: _do_act(dt)
+		else: act = ""; want_spd = 0.0; want_yaw = c.yaw
+		_move(dt); return
 	if act != "": _do_act(dt)
 	elif mode == Mode.CHASSE and clear and target != 0 and engaged:
 		var p := prey()
 		if p and want_spd < .1: want_yaw = yaw_of(p.pos - c.pos)
 	_move(dt)
+func _casse(p: Vector3, r: float, k: float) -> void: if not allie: m.damage_builds(p, r, k)
 func _strike(half: float, r: float, k: float, knock: float) -> bool:
-	var any := false
-	for p: CreaturePrey in m.prey.values():
-		var to := flat(p.pos - c.pos); var l := to.length(); var dy := p.pos.y - c.pos.y
+	var any := false; var cap := yaw_of(act_dir) if act_dir != Vector3.ZERO and half < PI else c.yaw
+	for p: CreaturePrey in victimes():
+		var to := flat(p.pos - c.pos); var l := to.length() - p.corps; var dy := p.pos.y - c.pos.y
 		if l > r or dy > c.height + 1.2 or dy < -r: continue
-		if l > c.radius * .5 and absf(wrapf(yaw_of(to) - c.yaw, -PI, PI)) > half: continue
+		if l > c.radius * .5 and absf(wrapf(yaw_of(to) - cap, -PI, PI)) > half: continue
 		if m.has_builds and m.wall(c.pos, p.pos): continue
 		hurt(p, k, knock); any = true
 	return any
@@ -453,11 +530,11 @@ func _release(p: CreaturePrey) -> void: ## la proie saisie est relachee, ou recr
 	if p and p.held == c.id: p.held = 0; m.status(p, "lache", 0.0); m.hurt_prey(c, p, dmg() * .12, 7.0)
 	_finish(1.3)
 func _finish(k := 1.0) -> void:
-	act = ""; sprung = false; herded = false; air = false; cd = float(d.cd) * randf_range(.75, 1.15) * k / (m.temper * (1.12 if m.night else 1.0)); next_think = 0.0
+	act = ""; sprung = false; herded = false; air = false; cd = float(d.cd) * randf_range(.75, 1.15) * k / (1.0 if allie or target < 0 else m.temper * (1.12 if m.night else 1.0)); next_think = 0.0
 	orbit_t = 0.0 if randf() < .5 else orbit_t
 func _do_act(dt: float) -> void:
 	act_t += dt
-	var p := prey(); var to := flat(p.pos - c.pos) if p else c.fwd(); var dist := to.length()
+	var p := prey(); var to := flat(p.pos - c.pos) if p else (act_dir if act_dir != Vector3.ZERO else c.fwd()); var dist := ecart(p) if p else to.length()
 	match act:
 		"cry", "stun":
 			want_spd = 0.0
@@ -465,7 +542,7 @@ func _do_act(dt: float) -> void:
 			if act == "cry" and act_end >= 1.35 and act_t > .8 and not act_hit: # rugissement : qui l'entend de trop pres vacille
 				act_hit = true
 				if d.get("effroi", false):
-					for q: CreaturePrey in m.prey.values(): if q.pos.distance_to(c.pos) < 17.0 and m.can_reach(c.pos, q.pos): m.status(q, "effroi", 2.4)
+					for q: CreaturePrey in victimes(): if q.pos.distance_to(c.pos) < 17.0 and m.can_reach(c.pos, q.pos): m.status(q, "effroi", 2.4, 0.0, c)
 			if act_t >= act_end: act = ""; next_think = 0.0
 		"bite":
 			if act_t < act_w: # elan : avance en visant, esquive possible en sortant de la portee
@@ -491,11 +568,11 @@ func _do_act(dt: float) -> void:
 				want_yaw = yaw_of(to) if act_t < act_w * .7 else c.yaw; want_spd = vmax * .7 if dist > reach() * .6 else 0.0
 			elif not act_hit:
 				act_hit = true; want_spd = 0.0; act_end = act_w + .75
-				if p and p.held == 0 and dist < reach() + .3 and absf(p.pos.y - c.pos.y) < c.height + 1.0 and absf(wrapf(yaw_of(to) - c.yaw, -PI, PI)) < .6 and m.can_reach(c.pos, p.pos):
+				if p and p.held == 0 and p.monture == null and dist < reach() + .3 and absf(p.pos.y - c.pos.y) < c.height + 1.0 and absf(wrapf(yaw_of(to) - c.yaw, -PI, PI)) < .6 and m.can_reach(c.pos, p.pos):
 					held = p.peer; p.held = c.id; p.struggle = 0; grab_hp = c.hp; tick = .5; act_end = act_w + 2.3
 					hurt(p, .5, 0.0); m.status(p, "grippe", 2.3, float(c.id))
 			elif held != 0:
-				want_spd = 0.0; tick -= dt; var q: CreaturePrey = m.prey.get(held)
+				want_spd = 0.0; tick -= dt; var q := m.cible(held)
 				if q == null: held = 0; _finish(1.2); return
 				if tick <= 0.0: tick = .5; m.send_act(c, "secoue", c.pos, 0.0); m.hurt_prey(c, q, dmg() * .16, 0.0)
 				if act_t >= act_end or c.hp < grab_hp - c.max_hp * .06 or q.struggle >= 6: _release(q)
@@ -508,11 +585,11 @@ func _do_act(dt: float) -> void:
 				want_yaw = c.yaw + clampf(wrapf(yaw_of(to) - c.yaw, -PI, PI), -.35, .35); tick -= dt
 				if tick <= 0.0:
 					tick = .28; var len := _breath_len()
-					for q: CreaturePrey in m.prey.values():
-						var e := flat(q.pos - c.pos); var l := e.length()
+					for q: CreaturePrey in victimes():
+						var e := flat(q.pos - c.pos); var l := e.length() - q.corps
 						if l > len + .4 or absf(q.pos.y - c.pos.y) > c.height + 1.8 or (l > c.radius and absf(wrapf(yaw_of(e) - c.yaw, -PI, PI)) > .40) or not m.can_reach(c.pos, q.pos): continue
-						m.hurt_prey(c, q, dmg() * .2, .4); m.status(q, "brule" if breath == 1 else "gel", 2.6, 2.0 + tier * .4)
-					if breath == 1: m.damage_builds(c.pos + c.fwd() * len * .6, 2.2, dmg() * .25)
+						m.hurt_prey(c, q, dmg() * .2, .4); m.status(q, "brule" if breath == 1 else "gel", 2.6, 2.0 + tier * .4, c)
+					if breath == 1: _casse(c.pos + c.fwd() * len * .6, 2.2, dmg() * .25)
 			if act_t >= act_end: _finish(1.2)
 		"call":
 			want_spd = 0.0; want_yaw = yaw_of(to)
@@ -520,25 +597,26 @@ func _do_act(dt: float) -> void:
 		"wall":
 			want_spd = 0.0
 			if act_t >= act_w and not act_hit:
-				act_hit = true; m.damage_builds(act_to, 1.3 + c.radius * .6, dmg() * (1.2 + tier * .1)); _strike(.9, reach() * .8, .5, 2.0)
+				act_hit = true; _casse(act_to, 1.3 + c.radius * .6, dmg() * (1.2 + tier * .1)); _strike(.9, reach() * .8, .5, 2.0)
 			if act_t >= act_end: siege = .6; _finish(.8)
 		"tail":
 			want_spd = 0.0
-			if act_t >= act_w and not act_hit: act_hit = true; _strike(PI, reach() * 1.2, 1.2, 11.0); m.damage_builds(c.pos - c.fwd() * reach() * .8, 1.6, dmg() * .6)
+			if act_t >= act_w and not act_hit: act_hit = true; _strike(PI, reach() * 1.2, 1.2, 11.0); _casse(c.pos - c.fwd() * reach() * .8, 1.6, dmg() * .6)
 			if act_t >= act_end: _finish()
 		"stomp":
 			want_spd = 0.0
 			if act_t >= act_w and not act_hit:
-				act_hit = true; var r := reach() * 1.5; m.send_act(c, "boom", c.pos + c.fwd() * c.radius * .6, r); m.shake_at(c.pos, 45.0, 1.0)
-				for q: CreaturePrey in m.prey.values():
-					var l := flat(q.pos - c.pos).length()
+				act_hit = true; var r := reach() * 1.5; m.send_act(c, "boom", c.pos + c.fwd() * c.radius * .6, r); m.shake_at(c.pos, 45.0, .4 if allie else 1.0)
+				for q: CreaturePrey in victimes():
+					var l := maxf(ecart(q), 0.0)
 					if l < r and q.pos.y - m.h(q.pos.x, q.pos.z) < 1.0: hurt(q, lerpf(1.2, .5, l / r), 9.0) # un saut bien place evite l'onde
-				m.damage_builds(c.pos + c.fwd() * reach() * .7, 3.0, dmg())
+				_casse(c.pos + c.fwd() * reach() * .7, 3.0, dmg())
 			if act_t >= act_end: _finish()
 		"spit":
 			want_spd = 0.0; want_yaw = yaw_of(to)
+			if act_t >= act_w and not act_hit and p == null and act_dir != Vector3.ZERO: act_hit = true; m.send_act(c, "spit", c.pos + act_dir * 12.0, .7) # le cavalier crache dans le vide
 			if act_t >= act_w and not act_hit and p:
-				act_hit = true; var t := clampf(dist / 17.0, .25, 1.0); var land := p.pos + p.vel * t * .75 + Vector3(0, .9, 0)
+				act_hit = true; var t := clampf(dist / 17.0, .25, 1.0); var land := p.pos + p.vel * t * .75 + Vector3(0, minf(p.bete.height * .5, 1.5) if p.bete else .9, 0)
 				m.send_act(c, "spit", land, t); m.spits.append([m.clock + t, land, c, dmg() * .7])
 			if act_t >= act_end: _finish()
 		"leap": _leap(dt, p, to, dist)
@@ -550,7 +628,7 @@ func _leap(dt: float, p: CreaturePrey, to: Vector3, dist: float) -> void:
 			if perched: _fall_off()
 			else: _finish()
 			return
-		perched = false; var tof := clampf(dist / 15.0, .38, .62); var land := p.pos + p.vel * tof * .85; var v := flat(land - c.pos); var l := clampf(v.length() - .5, .5, 11.0)
+		perched = false; var tof := clampf(dist / 15.0, .38, .62); var land := p.pos + p.vel * tof * .85; var v := flat(land - c.pos); var l := clampf(v.length() - maxf(.5, p.corps + c.radius * .6), .5, 11.0)
 		var dir := v.normalized()
 		if m.has_builds: l = minf(l, maxf(m.wall_dist(c.pos, dir, l + 1.0) - c.radius, 0.0))
 		var e := c.pos + dir * l
@@ -558,7 +636,7 @@ func _leap(dt: float, p: CreaturePrey, to: Vector3, dist: float) -> void:
 		air = true; air_u = 0.0; air_v = dir * l / tof; air_h = .5 + l * .14 + maxf(p.pos.y - c.pos.y, 0) * .8; air_y0 = c.pos.y; c.yaw = yaw_of(dir); want_yaw = c.yaw; act_end = tof
 	if air:
 		air_u = minf(air_u + dt / act_end, 1.0)
-		if not act_hit and p and c.pos.distance_to(p.pos + Vector3(0, .5, 0)) < reach() * .8 + .3: act_hit = true; hurt(p, 1.6 if sprung else 1.25, 7.0)
+		if not act_hit and p and c.pos.distance_to(p.pos + Vector3(0, .5, 0)) < reach() * .8 + .3 + p.corps: act_hit = true; hurt(p, 1.6 if sprung else 1.25, 7.0)
 		if air_u >= 1.0: air = false; act_t = 10.0; spd = vmax * .35
 		return
 	want_spd = 0.0
@@ -577,23 +655,25 @@ func _charge(dt: float, p: CreaturePrey, to: Vector3, dist: float) -> void:
 		if m.has_builds:
 			free = m.wall_dist(c.pos, air_v, 5.0) - c.radius * .7
 			if free < .4:
-				m.damage_builds(c.pos + air_v * (c.radius + 1.0), 2.0, dmg() * 2.5); m.shake_at(c.pos, 20.0, .5); act = "stun"; act_t = 0.0; act_end = 1.0; spd = 0.0; cd = 1.0; return
+				_casse(c.pos + air_v * (c.radius + 1.0), 2.0, dmg() * 2.5); m.shake_at(c.pos, 20.0, .5); act = "stun"; act_t = 0.0; act_end = 1.0; spd = 0.0; cd = 1.0; return
 		if m.tree(c.pos + Vector3(0, 1, 0), air_v, 1.0 + c.radius, c.radius): act = "stun"; act_t = 0.0; act_end = .9; spd = 0.0; return
 	if not act_hit and _strike(1.0, c.radius + 1.3, 1.6, 13.0): act_hit = true; act_end = act_t + .35
 	if act_t > act_end or act_t > act_w + 2.4 or (p and act_t > act_w + .4 and to.dot(air_v) < -3.0): _finish(.7)
 func _cling(dt: float) -> void: ## agrippee au tronc, elle tourne autour pour garder sa proie en vue
 	c.yaw = rotate_toward(c.yaw, want_yaw, .7 * dt); var o := c.fwd() * (float(perch.r) + c.radius * .3 + .1); var b: Vector3 = perch.pos
 	c.pos = Vector3(b.x + o.x, b.y + float(perch.y), b.z + o.z); c.pitch = lerpf(c.pitch, -.45, minf(dt * 4.0, 1.0)); c.roll = 0.0; c.speed = 0.0; spd = 0.0; c.st = Creature.St.AFFUT; gy = b.y; c.apply_pose()
+func _sol(x: float, z: float) -> float: return m.h_exact(x, z) if c.far < 38.0 else m.h(x, z)
 func _move(dt: float) -> void:
 	if perched and not air: _cling(dt); return
 	if air: # bond balistique
 		var q := c.pos + air_v * dt; var g := m.h(q.x, q.z); gy = g
 		q.y = maxf(lerpf(air_y0, g, air_u) + 4.0 * air_h * air_u * (1.0 - air_u), g); c.pos = q; c.speed = vmax; c.st = Creature.St.CHASSE
 		c.pitch = lerpf(.35, -.35, air_u); c.apply_pose(); return
-	if m.clock < pris: want_spd = 0.0; spd = 0.0; kb = Vector3.ZERO; sep = Vector3.ZERO ## prise au piege
-	var diff := wrapf(want_yaw - c.yaw, -PI, PI); var tr := turn * (1.0 if spd < vmax * .7 else .8) * (.28 if act == "breath" and act_t > act_w else 1.0)
+	var prise := m.clock < pris or m.tenue(c.id); var secoue := maxf(0.0, sin(m.clock * 2.9 + c.id)) if prise and act == "" else 0.0
+	if prise: want_spd = 0.0; spd = 0.0; kb = Vector3.ZERO; sep = Vector3.ZERO; c.yaw += sin(m.clock * 12.6) * .9 * secoue * dt ## prise au piege ou a la bola : elle se debat
+	var diff := wrapf(want_yaw - c.yaw, -PI, PI); var tr := turn * (1.0 if spd < vmax * .7 else .8) * (.28 if act == "breath" and act_t > act_w else .4 if prise else 1.0)
 	yr = move_toward(yr, clampf(diff * 5.0, -tr, tr), tr * 7.0 * dt); c.yaw = wrapf(c.yaw + yr * dt, -PI, PI)
-	var ws := want_spd * clampf(1.15 - absf(diff) * .75, .12, 1.0) * clampf(1.0 - slope * .45, .4, 1.1)
+	var ws := want_spd * m.lenteur(c) * clampf(1.15 - absf(diff) * .75, .12, 1.0) * clampf(1.0 - slope * .45, .4, 1.1)
 	spd = move_toward(spd, ws, accel * dt * (1.6 if ws < spd else 1.0))
 	var st := c.fwd() * spd * dt
 	if free < INF:
@@ -604,13 +684,13 @@ func _move(dt: float) -> void:
 	if st.length_squared() > 1e-7:
 		if by_wall and m.wall(p, p + st + st.normalized() * c.radius * .55): # jamais a travers une construction
 			spd = minf(spd, 1.0); st = sep * dt * .5 if not m.wall(p, p + sep * dt) else Vector3.ZERO
-		var n := p + st; var g2 := m.h_exact(n.x, n.z) if c.far < 38.0 else m.h(n.x, n.z); var ok := true
+		var n := p + st; var g2 := _sol(n.x, n.z); var ok := true
 		if not swims and g2 < -wade and g2 < gy: ok = false; shore = true
 		elif g2 - gy > maxf(st.length() * 3.2, .12) + maxf(.25, c.height * .3) + (1.3 if ledge > .4 else 0.0): ok = false # falaise ; un simple ressaut s'enjambe, ou se franchit d'un bond apres un instant
 		if ok: p = n; gy = g2; ledge = 0.0
 		else: spd *= .5; stuck += dt; ledge += dt
 	tilt_t -= dt
-	if tilt_t <= 0.0: gy = m.h_exact(p.x, p.z) if c.far < 38.0 else m.h(p.x, p.z) # sol creuse, ou hauteur approchee prise de loin : sinon chaque pas parait une falaise
+	if tilt_t <= 0.0: gy = _sol(p.x, p.z) # sol creuse, ou hauteur approchee prise de loin : sinon chaque pas parait une falaise
 	var y := gy; var wet := gy < -.12
 	if swims and stealthy and gy < -.3: y = maxf(gy, -c.height * .9)
 	elif swims and gy < -c.height * .55: y = -c.height * .55; if want_spd > vmax * .75: spd = minf(spd, vmax * .75)
@@ -623,7 +703,9 @@ func _move(dt: float) -> void:
 		want_roll = clampf(atan((m.h(p.x - rt.x * r * .5, p.z - rt.z * r * .5) - m.h(p.x + rt.x * r * .5, p.z + rt.z * r * .5)) / r) * k * .6, -.25, .25) if y == gy else 0.0
 	c.pitch = lerpf(c.pitch, want_pitch, minf(dt * 6.0, 1.0)); c.roll = lerpf(c.roll, want_roll - yr * spd * .012, minf(dt * 6.0, 1.0))
 	c.speed = spd
-	if swims and wet and gy < -c.height * .5 and not stealthy: c.st = Creature.St.NAGE
+	if lien == 2: c.st = Creature.St.DORT
+	elif secoue > .35: c.st = Creature.St.ETOURDI
+	elif swims and wet and gy < -c.height * .5 and not stealthy: c.st = Creature.St.NAGE
 	elif act == "breath": c.st = Creature.St.SOUFFLE
 	elif stealthy and spd < vmax * .45: c.st = Creature.St.AFFUT
 	elif act == "charge" and act_t > act_w: c.st = Creature.St.CHARGE

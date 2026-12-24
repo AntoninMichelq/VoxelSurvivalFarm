@@ -6,15 +6,18 @@ func init() -> void:
 	off = Vector3(randf_range(-4, 4), randf_range(-1, 1.5), randf_range(-4, 4)); c.pos.y = maxf(m.h(c.pos.x, c.pos.z), 0) + float(herd.alt); v = c.fwd() * vmax
 func _scatter(from: Vector3) -> void:
 	if herd.fly and herd.t > m.clock + 6.0: return
-	herd.fly = true; herd.t = m.clock + randf_range(12, 32); var a := flat((herd.mid as Vector3) - from).normalized().rotated(Vector3.UP, randf_range(-.7, .7)); herd.goal = (herd.mid as Vector3) + a * randf_range(35, 70)
+	herd.fly = true; herd.t = m.clock + randf_range(12, 32); herd.peur = m.clock + 5.0; var a := flat((herd.mid as Vector3) - from).normalized().rotated(Vector3.UP, randf_range(-.7, .7)); herd.goal = (herd.mid as Vector3) + a * randf_range(35, 70)
 	for b in herd.members: b.late = randf() * .5; b.next_think = 0.0
 func heard(p: Vector3, _k: float) -> void: _scatter(p)
 func damaged(_p: int, from: Vector3, _k: float) -> void: _scatter(from)
 func think(_dt: float) -> float:
+	if lien: return .4
+	var ami := m.capture.appat(c, 26.0, true) if m.clock > float(herd.get("peur", 0.0)) else null # une main tendue, sans geste brusque : la volee se pose autour
+	if ami: herd.fly = false; herd.t = m.clock + 6.0; herd.goal = ami.pos
 	if herd.members[0] == self: # le meneur decide pour la volee
 		if not herd.fly:
 			for p: CreaturePrey in m.prey.values():
-				if c.pos.distance_to(p.pos) < float(d.see) * lerpf(.5, 1.0, p.stealth) * (.7 if p.vel.length() < 2.5 else 1.2): _scatter(p.pos)
+				if not m.capture.calme(c, p) and c.pos.distance_to(p.pos) < float(d.see) * lerpf(.5, 1.0, p.stealth) * (.7 if p.vel.length() < 2.5 else 1.2): _scatter(p.pos)
 			for b in m.land: if b.spd > 4.0 and b.c.pos.distance_squared_to(c.pos) < 100.0: _scatter(b.c.pos); break
 			if herd.t < m.clock: _scatter(c.pos + Vector3(randf() - .5, 0, randf() - .5))
 		elif herd.t < m.clock:
@@ -27,11 +30,13 @@ func think(_dt: float) -> float:
 	if not herd.fly:
 		var q: Vector3 = herd.goal; spot = Vector3(q.x + off.x * 1.1, 0, q.z + off.z * 1.1)
 		if not d.get("mer", false) and m.h(spot.x, spot.z) < .1: spot = q + off * .1 # la berge, pas l'eau
+		if ami: var u := flat(c.pos - ami.pos); u = (u if u.length() > .1 else c.fwd()).normalized().rotated(Vector3.UP, sin(c.id * 2.4) * .8); spot = ami.pos + u * (1.25 + (c.id % 3) * .4)
 		spot.y = _pied(spot)
-		if c.st == Creature.St.POSE and randf() < .35: off += Vector3(randf_range(-.8, .8), 0, randf_range(-.8, .8)); hop = .4
+		if c.st == Creature.St.POSE and not ami and randf() < .35: off += Vector3(randf_range(-.8, .8), 0, randf_range(-.8, .8)); hop = .4
 	return .4 if m.near(c.pos, 60.0) else .9
 func _pied(p: Vector3) -> float: return maxf(m.h(p.x, p.z), -.02 - c.rig._legh * c.size_) ## le sol, ou l'eau : le ventre flotte, les pattes pendent
 func update(dt: float) -> void:
+	if lien: m.capture.porte(self, dt); return
 	phase += dt
 	if herd.members[0] == self and herd.fly: herd.mid = (herd.mid as Vector3).move_toward(herd.goal, vmax * .85 * dt)
 	late -= dt

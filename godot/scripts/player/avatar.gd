@@ -2,6 +2,8 @@ extends Node3D
 ## Corps d'un joueur : animation par CreatureRig, objet tenu, equipement porte, nom. Sert aussi de corps local (3e personne et ombre).
 const VB := preload("res://scripts/player/voxbox.gd")
 const ViewModel := preload("res://scripts/player/viewmodel.gd")
+const Harnais := preload("res://scripts/creatures/harnais.gd")
+const Monture := preload("res://scripts/player/monture.gd")
 const DELAY := .12
 ## Teintes des tenues par matiere : [principal, detail]
 const TINTS := {"cuir": ["#7a4d2b", "#4e2f1a"], "os": ["#d8cfb4", "#8f8468"], "ecaille": ["#3f7d5c", "#25503d"], "cristal": ["#6fd6e8", "#2f8fb0"]}
@@ -10,6 +12,9 @@ var rig: Node3D; var held := "?"; var dead := false; var alpha_stealth := 1.0
 var state := "repos"; var speed := 0.0; var yaw := 0.0; var pitch := 0.0; var pos := Vector3.ZERO
 var level := 1; var entendu := 0.0; var _snap: Array = []; var _label: Label3D; var _item: MeshInstance3D; var _light: OmniLight3D; var _flame: CPUParticles3D
 var _worn := {}; var _eq: Array = ["", "", "", ""]; var _shadow := false; var _seq := -1; var _step := 0.0; var _dead_shown := false; var _hold: Node3D
+var cid := 0; var _m := {}; var _sur := Vector3.INF; var _ruse := 0.0 ## en selle : monture annoncee par ce joueur, son assiette ; place sure retenue par l'hote
+var _place := Transform3D.IDENTITY; var _monte_t := 1.0 ## passage du sol a la selle
+var _heure := 0.0; var _env := -1.0; var _ret := 0.0 ## heure du dernier envoi chez lui (ms) ; ecart entre nos deux horloges
 func _ready() -> void:
 	_make()
 	if not local:
@@ -95,7 +100,7 @@ func _anim(dt: float) -> void:
 		else: rig.revive(); _dead_shown = false
 	if dead: return
 	rig.speed = speed
-	rig.state = {"marche": "walk", "course": "run", "accroupi": "crouch", "saut": "jump", "nage": "swim", "plongee": "swim", "plane": "jump", "radeau": "idle", "assis": "sit", "mort": "dead"}.get(state, "idle")
+	rig.state = {"marche": "walk", "course": "run", "accroupi": "crouch", "saut": "jump", "nage": "swim", "plongee": "swim", "plane": "jump", "radeau": "idle", "assis": "sit", "monte": "ride", "mort": "dead"}.get(state, "idle")
 	rig.rotation.x = lerp_angle(rig.rotation.x, -1.0 if state == "plane" else 0.0, minf(1, dt * 6))
 	## a plat dans l'eau, le dos affleure la surface
 	rig.position.y = lerpf(rig.position.y, (.38 if speed > .8 else .1) if state == "nage" else 0.0, minf(1, dt * 5))
@@ -110,16 +115,24 @@ func _anim(dt: float) -> void:
 # --- corps du joueur local
 func drive(p: Node3D, dt: float, shown: bool) -> void:
 	if dead and not p.dead: dead = false; _anim(0.0)
-	dead = p.dead; state = p.state; speed = Vector2(p.velocity.x, p.velocity.z).length() if state != "plongee" else p.velocity.length(); yaw = p.yaw; pitch = p.pitch
-	set_item(p.held_id()); set_equip(equip_of(p.inv)); rotation.y = yaw
-	position.y = p._smooth
+	dead = p.dead; state = p.state; speed = p.velocity.length() if state == "plongee" else Vector2(p.velocity.x, p.velocity.z).length() if p.mount == 0 else 0.0; yaw = p.yaw; pitch = p.pitch
+	set_item(p.held_id()); set_equip(equip_of(p.inv)); rotation = Vector3(0, yaw, 0)
+	position = Vector3(0, p._smooth, 0)
 	_shadow_only(not shown); _anim(dt)
+## Assis a califourchon sur l'assise de la creature affichee : jamais a cote, quel que soit le reseau.
+func assis_sur(c: Creature, decal := Vector3.ZERO) -> void:
+	var t := Monture.assise(c); var b := Basis(t.basis.get_rotation_quaternion().slerp(Quaternion(Vector3.UP, c.yaw), .4))
+	rig.ecart = clampf(Monture.mesures(c).larg * .9, .28, .95); rig.assise = Harnais.posture(c.kind); global_transform = Transform3D(b, t.origin - b.y * _bassin() + decal)
+func _bassin() -> float: return rig._b0.y + rig._legs[0].hip.y - .30 - .07 ## du dessous des cuisses aux pieds, assis
 static func equip_of(inv: RefCounted) -> Array: return inv.EQUIP.map(func(e): return inv.equip[e].id if inv.equip[e] != null else "")
 
 # --- avatar distant
 func push(t: float, d: Dictionary) -> void:
 	entendu = t
-	_snap.append([t, d.pos, d.yaw, d.pitch]); if _snap.size() > 8: _snap.pop_front()
+	if d.get("cid", 0) != cid: cid = d.get("cid", 0); _snap.clear(); _sur = Vector3.INF # du sol a la selle, rien a interpoler
+	if d.has("ms"): # a l'heure de l'envoi, pas a celle de l'arrivee : les hasards du reseau ne font pas trembler une bete au galop
+		var h: float = _env + wrapf(d.ms - fposmod(_env, 65536.0), -32768.0, 32768.0) if _env >= 0.0 else float(d.ms); var r := t - h * .001; _env = h; _ret = r if _snap.is_empty() or absf(r - _ret) > .5 or r < _ret else lerpf(_ret, r, .02); t = h * .001 + _ret
+	_snap.append([t, d.pos, d.yaw, d.pitch, d]); if _snap.size() > 8: _snap.pop_front()
 	if _snap.size() == 1: pos = d.pos; global_position = pos
 	state = d.state; speed = d.speed; dead = d.dead; alpha_stealth = d.stealth
 	set_item(d.item); set_equip(d.equip)
@@ -127,7 +140,8 @@ func push(t: float, d: Dictionary) -> void:
 	_seq = d.seq
 func _process(dt: float) -> void:
 	if local or _snap.is_empty(): return
-	var t := Time.get_ticks_msec() * .001 - DELAY
+	var ici := Time.get_ticks_msec() * .001; _heure += dt; _heure = ici if absf(ici - _heure) > .1 else lerpf(_heure, ici, .04) # notre horloge avance d'un pas egal, image apres image
+	var t := _heure - DELAY - (.05 if cid else 0.0) # une bete au galop va vite : un peu plus de marge contre les paquets en retard
 	while _snap.size() > 2 and _snap[1][0] <= t: _snap.pop_front()
 	var a: Array = _snap[0]; var b: Array = _snap[mini(1, _snap.size() - 1)]
 	var u := clampf((t - a[0]) / maxf(b[0] - a[0], .001), 0, 1.3) if _snap.size() > 1 else 0.0
@@ -135,9 +149,29 @@ func _process(dt: float) -> void:
 	if (a[1] as Vector3).distance_squared_to(b[1]) > 225: u = 1
 	pos = (a[1] as Vector3).lerp(b[1], u); yaw = lerp_angle(a[2], b[2], u); pitch = lerpf(a[3], b[3], u)
 	global_position = global_position.lerp(pos, 1 - exp(-22 * dt)) if global_position.distance_to(pos) < 8 else pos
-	rotation.y = yaw; _anim(dt)
+	var c: Creature = Game.players_root.monture_de(peer)
+	if cid: # l'assiette de sa monture ; chez l'hote, ni vitesse impossible ni saut
+		var x: Dictionary = a[4]; var y: Dictionary = b[4]; _m = {"yaw": lerp_angle(x.cap, y.cap, u), "pitch": lerpf(x.tang, y.tang, u), "roll": lerpf(x.roulis, y.roulis, u), "speed": lerpf(x.allant, y.allant, u), "state": x.allure}
+		if Net.is_host(): _borne(c, dt)
+	_monte_t = minf(_monte_t + dt * 3.5, 1.0) if (c != null) == (_place != Transform3D.IDENTITY) else 0.0
+	if c:
+		if _monte_t == 0.0: _place = global_transform
+		assis_sur(c)
+		if _monte_t < 1.0: global_transform = _place.interpolate_with(global_transform, smoothstep(0.0, 1.0, _monte_t))
+	else: _place = Transform3D.IDENTITY; rotation = Vector3(0, yaw, 0)
+	_anim(dt)
 	_step += Vector2(pos.x - old.x, pos.z - old.z).length()
 	if _step > (2.5 if state == "course" else 1.7) and state in ["marche", "course"]: _step = 0; Sfx.at("pas_herbe", pos, -10, randf_range(.9, 1.1))
 	if _label: _label.text = nom + ("\nà terre" if dead else "")
+func pose() -> Dictionary: ## voir Players.pose
+	if _m.is_empty() or not visible: return {}
+	return {"pos": pos, "yaw": _m.yaw, "pitch": _m.pitch, "roll": _m.roll, "speed": _m.speed, "state": _m.state, "st": Monture.ETATS[_m.state], "vue": Basis.from_euler(Vector3(pitch, yaw, 0)) * Vector3.FORWARD}
+## L'hote garde la monture d'un invite dans les limites de son espece ; trop loin de ce qu'il pretend, il est ramene.
+func _borne(c: Creature, dt: float) -> void:
+	if c == null: return
+	if _sur == Vector3.INF: _sur = c.pos
+	var l := pos - _sur; var h := Vector2(l.x, l.z); var m := (Monture.limite(Game.dressage.fiche_de(c.id)) * 1.25 + 2.0) * dt; _ruse -= dt
+	if h.length() > 20.0 and _ruse <= 0.0: _ruse = 1.0; Game.players_root._recale.rpc_id(peer, _sur)
+	h = h.limit_length(m); _sur += Vector3(h.x, clampf(l.y, -46.0 * dt, 30.0 * dt), h.y); pos = _sur
 func _notification(w: int) -> void:
 	if w == NOTIFICATION_PREDELETE and is_instance_valid(_hold) and _hold.get_parent() == null: _hold.free()

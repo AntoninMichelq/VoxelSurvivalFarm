@@ -1,6 +1,7 @@
 extends "res://scripts/ui/fenetre.gd"
-## Objectifs, statistiques de la partie et tableau de chasse.
-const TYPES := {"collect": "main", "craft": "marteau", "place": "maison", "eat": "faim", "skill": "arbre", "till": "pousse", "plant": "pousse", "harvest": "panier", "kill": "epee", "sell": "or", "biomes": "carte"}
+## Objectifs, statistiques de la partie et bestiaire.
+const B := preload("res://scripts/ui/betes.gd")
+const TYPES := {"collect": "main", "craft": "marteau", "place": "maison", "eat": "faim", "skill": "arbre", "till": "pousse", "plant": "pousse", "harvest": "panier", "kill": "epee", "sell": "or", "biomes": "carte", "tame": "patte", "ride": "fleche", "pack": "groupe"}
 var _obj: VBoxContainer
 var _st: VBoxContainer
 var _ch: Control
@@ -15,15 +16,20 @@ func _construire() -> void:
 	var h := W.hb(20)
 	corps.add_child(W.plein(h))
 	_obj = W.vb(6)
+	var g: VBoxContainer = W.plein(W.vb(14))
+	g.size_flags_stretch_ratio = 1.7
+	h.add_child(g)
 	_defil = W.au_clavier(W.defile(_obj))
-	_defil.size_flags_stretch_ratio = 1.35
-	h.add_child(_defil)
+	_defil.size_flags_stretch_ratio = .8
+	g.add_child(_defil)
 	var d := W.vb(14)
 	h.add_child(W.plein(d))
 	_st = W.vb(3)
 	d.add_child(W.carte(_st, "Statistiques", "horloge"))
 	_ch = HFlowContainer.new()
-	d.add_child(W.plein(W.carte(W.au_clavier(W.defile(_ch)), "Tableau de chasse", "patte")))
+	for e in ["h_separation", "v_separation"]: _ch.add_theme_constant_override(e, 4)
+	for id in Data.creatures: _ch.add_child(_bete(id))
+	g.add_child(W.plein(W.carte(W.defile(_ch), "Bestiaire", "patte")))
 	premier_focus(_defil)
 func maj() -> void:
 	var p := Game.player
@@ -63,17 +69,32 @@ func maj() -> void:
 		l.add_child(W.esp())
 		l.add_child(W.txt(e[1], 17))
 		_st.add_child(l)
-	W.vider(_ch)
-	var cnt: Dictionary = p.progress.counts if p.get("progress") else {}
-	var vide := true
-	for id in Data.creatures:
-		var n: int = cnt.get("kill:" + id, 0)
-		if n == 0:
-			continue
-		vide = false
-		var a := W.hb(5)
-		a.add_child(W.img("crane" if Data.creatures[id].tier >= 3 else "patte", 18, "accent"))
-		a.add_child(W.txt("%s ×%d" % [Data.creatures[id].n, n], 16))
-		_ch.add_child(W.marge(a, 0, 2, 12, 2))
-	if vide:
-		_ch.add_child(W.txt("Aucune proie pour l'instant.", 16, "doux"))
+	for b in _ch.get_children(): b.get_child(0).queue_redraw()
+static func _n(quoi: String, id: String) -> int: return int(Game.player.progress.counts.get("%s:%s" % [quoi, id], 0))
+func _bete(id: String) -> Button: ## son image, ou son ombre tant qu'elle n'est ni prise ni apprivoisee
+	var b := W.btn("", func(): pass, "", "Onglet")
+	b.custom_minimum_size = Vector2(62, 62)
+	b.add_child(W.toile(Vector2(62, 62), func(t: Control):
+		var n := _n("kill", id) + _n("fish", id) + _n("tame", id)
+		if _vues.has(id): Peau.image(t.get_canvas_item(), B.portrait(id), Rect2(5, 3, 52, 52), Color.WHITE if n else Color(0, 0, 0, .55))
+		else: _a_lire.append(id)
+		if n: Peau.texte(t.get_canvas_item(), Vector2(58, 58), str(n), 17, Color.WHITE, 2, false, 6)))
+	var f := func():
+		var n := _n("kill", id) + _n("fish", id) + _n("tame", id)
+		var l := [[Data.creatures[id].n if n else "Espèce inconnue", 21, "accent"], [B.approche(id), 17, "encre"], ["Aime : " + ", ".join(B.aliments(id).map(func(o): return Data.item_name(o).to_lower())) + " (préféré : le premier)", 17, "encre"]]
+		for e in B.tableau(id): l.append(["%s : %s" % [e[0], e[1].left(1).to_lower() + e[1].substr(1)], 17, "mal" if e[2] else "doux"])
+		if n: l.append(["Abattus : %d" % (_n("kill", id) + _n("fish", id)), 17, "doux"])
+		bulle(b, l)
+	for s in [b.mouse_entered, b.focus_entered]: s.connect(f)
+	for s in [b.mouse_exited, b.focus_exited]: s.connect(func(): bulle_non(b))
+	return b
+var _vues := {}
+var _a_lire: Array = []
+func _process(dt: float) -> void: ## quelques images a la fois, pour ouvrir sans attendre
+	super(dt)
+	var t0 := Time.get_ticks_usec()
+	while _a_lire and Time.get_ticks_usec() - t0 < 6000:
+		var id: String = _a_lire.pop_front()
+		B.portrait(id)
+		_vues[id] = true
+		_ch.get_child(Data.creatures.keys().find(id)).get_child(0).queue_redraw()

@@ -39,6 +39,7 @@ var _outil_t := 0.0
 var _aides_n := 99
 var _amis_n := 0
 var _raft := false
+var _bete_h := 36.0
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -47,12 +48,13 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_vis = _pose(Vector2(10, 10), _d_vis)
 	_vis.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	_cib = _pose(Vector2(520, 36), _d_bete)
+	_cib = _pose(Vector2(560, 100), _d_bete)
 	_bous = _pose(Vector2(440, 62), _d_cap)
 	_annonce = _pose(Vector2(900, 84), _d_titre)
 	_heure = _pose(Vector2(340, 62), _d_temps)
 	_but = _pose(Vector2(380, 84), _d_objectif)
 	_equipe = _pose(Vector2(660, 400), _d_amis)
+	_troupe = _pose(Vector2(330, 160), _d_troupe)
 	_vit = _pose(Vector2(LB + 34, 62), _d_jauges)
 	_hot = _pose(Vector2(LB, 50), _d_cases)
 	_niv = _pose(Vector2(330, 32), _d_niv)
@@ -143,13 +145,18 @@ func _placer() -> void: ## ce qui ne depend que de la taille de l'ecran
 func _ordonner() -> void:
 	var haut := 20.0 + 68 * _bous.modulate.a
 	_cib.position.y = haut
-	_annonce.position.y = haut + 44 * _cib.modulate.a + 12
+	_annonce.position.y = haut + (_bete_h + 8) * _cib.modulate.a + 12
 	_but.position = Vector2(0, 62 + 28 * _lieu_a)
 	var bas := size.y - 126
 	var bandeau := _zone("chantier")
-	# a droite : les amis, puis les messages, puis les aides de construction
+	# a droite : les amis, mes compagnons, puis les messages, puis les aides de construction
 	var amis := _zone("amis")
 	var y := amis.end.y + 14 if amis.has_area() else 20.0
+	_troupe.size.x = _cote()
+	_troupe.position = Vector2(size.x - MARGE - _troupe.size.x, y)
+	var tr := _zone("troupe")
+	if tr.has_area():
+		y = tr.end.y + 14
 	var fin := size.y - 200
 	_aides.position.x = size.x - MARGE - _aides.size.x
 	var ai := _zone("aides")
@@ -260,6 +267,7 @@ func _process(dt: float) -> void:
 		_t5 = .25
 		_temp = p.temp
 		_suivre(p)
+		_compagnons(.25)
 		for c in [_heure, _niv, _bonus, _but, _equipe, _chant]:
 			c.queue_redraw()
 	_fondu(_bous, hud.reperes or hud.sac_mort is Vector3, dt, 3)
@@ -269,9 +277,10 @@ func _process(dt: float) -> void:
 	_fondu(_niv, not ds or _niv_t > 0, dt, 3)
 	_fondu(_bonus, not p.buffs.is_empty(), dt)
 	_fondu(_nomt, _nom_t > 0 and p.held() != null and not bati, dt, 6)
-	_fondu(_act, _bloc_on and not p.dead and not sommeil, dt, 8)
+	_fondu(_act, _bloc_on and not p.dead and not sommeil and hud.roue == null, dt, 8)
 	_fondu(_chant, bati, dt, 6)
-	_fondu(_aides, bati, dt, 6)
+	_fondu(_aides, bati or _selle_t > 0, dt, 6)
+	_fondu(_troupe, not _troupe_l.is_empty(), dt, 4)
 	_fondu(_equipe, _amis_n > 0 and Net.online, dt, 4)
 	_ordonner()
 	_vis.queue_redraw()
@@ -322,6 +331,8 @@ func _suivre(p: Node) -> void: ## quatre fois par seconde : predateurs, amis
 	_amis_n = _amis(p).size() if Net.online else 0
 func _evenement(n: String, d: Dictionary) -> void:
 	super(n, d)
+	if n in ["pet_level", "pet_down", "tame", "pet_dead"]:
+		_t5 = 0
 	if n == "alerted" and _fuite_c <= 0: # rappel de la course, une fois par attaque
 		_fuite_t = 4.0
 		_fuite_c = 60.0
@@ -369,7 +380,7 @@ static func _rangee(ci: RID, p: Vector2, r: Array, h := 42.0, ombre := false) ->
 			"jauge":
 				So.jauge(ci, Rect2(p.x, p.y + h * .5 - 2, w, 5), m[1], m[2] if m.size() > 2 else So.ENCRE)
 			"objet":
-				So.image(ci, m[1], Rect2(p.x, p.y + (h - w) * .5, w, w))
+				So.image(ci, m[1], Rect2(p.x, p.y + (h - w) * .5, w, w), m[3] if m.size() > 3 else 1.0)
 			"picto":
 				So.picto(ci, m[1], Rect2(p.x, p.y + h * .5 - 10, 20, 20), m[2] if m.size() > 2 else So.ENCRE)
 		p.x += w + ECARTS[m[0]]
@@ -415,6 +426,11 @@ func _d_jauges(c: Control) -> void: ## les jauges sont a (30, 26) dans ce contro
 	So.pave(ci, Rect2(30, 26, LB, 32), So.FOND_JEU)
 	var bw := (LB - 24 - 3 * 18) / 4.0
 	var e := [["vie", _vie_f, str(ceili(p.hp))], ["faim", p.hunger / 100.0, str(ceili(p.hunger))], ["soif", p.thirst / 100.0, str(ceili(p.thirst))], ["temperature", 1.0 - absf(p.exposure), "%d°" % roundi(p.temp)]]
+	var mo := _monture()
+	if mo: # en selle : ma vie, le besoin le plus pressant, puis la vie et le souffle de la monture
+		var b := e.slice(1)
+		b.sort_custom(func(u, v): return u[1] < v[1])
+		e = [e[0], b[0], ["patte", B.vie(mo), str(ceili(mo.hp))], ["souffle", _souffle(), str(ceili(_souffle() * 100))]]
 	for i in 4:
 		var x := 42 + i * (bw + 18)
 		var bas: bool = (_vie if i == 0 else e[i][1]) < SEUIL
@@ -572,13 +588,22 @@ func _d_bete(c: Control) -> void:
 		return
 	var ci := c.get_canvas_item()
 	var lim := minf(c.size.x, size.x - 2 * (MARGE + _cote() + 16))
-	var n := So.court(_bete.name, 20, lim - 138, 600)
-	var r := [["t", n], ["jauge", _bete.hp / maxf(1, _bete.max), So.ENCRE, clampf(lim - 40 - So.larg(n, 20, 600), 98, 170)]]
-	var w := _larg_r(r, 36) + 26
+	var f: Dictionary = Game.dressage.fiche_de(_bete.id) if Game.dressage else {}
+	var niv := "niveau %d" % f.niv if f else ""
+	var n := So.court(f.nom if f else _bete.name, 20, lim - 138 - (So.larg(niv, 18) + 14 if f else 0.0), 600)
+	var j := clampf(lim - 40 - So.larg(n, 20, 600) - (So.larg(niv, 18) + 14 if f else 0.0), 98, 170)
+	var r := [["t", n]] + ([["t", niv, So.DOUX, 18, 500]] if f else []) + [["jauge", _bete.hp / maxf(1, _bete.max), So.ENCRE, j]]
+	var l := [r] + (_l_compagnon(f) if f else _l_sauvage(_bete.id, lim))
+	var w := 0.0
+	for e in l:
+		w = maxf(w, _larg_r(e, 36) + 26)
+	var h := 36.0 + 30 * (l.size() - 1) + (4 if l.size() > 1 else 0)
 	var x := roundf((c.size.x - w) * .5)
-	So.pave(ci, Rect2(x, 0, w, 36), So.FOND_JEU)
-	_rangee(ci, Vector2(x + 13, 0), r, 36)
-	_note("bete", c, Rect2(x, 0, w, 36))
+	So.pave(ci, Rect2(x, 0, w, h), So.FOND_JEU if l.size() == 1 else FOND_LONG)
+	for i in l.size():
+		_rangee(ci, Vector2(x + 13 if l.size() == 1 else roundf((c.size.x - _larg_r(l[i], 36)) * .5), i * 30), l[i], 36)
+	_bete_h = h
+	_note("bete", c, Rect2(x, 0, w, h))
 func _d_titre(c: Control) -> void:
 	if _ann == "":
 		return
@@ -691,7 +716,7 @@ func _lire(p: Node, i: Dictionary, ds: bool) -> Array:
 		var tenu: String = p.actions.item().get("k", "")
 		var besoin: bool = tenu == "build" or tenu == "food" and p.hunger < 35 or tenu == "drink" and p.thirst < 35 or tenu == "heal" and _vie < .5
 		if ds and _main_t <= 0 and not besoin or p.actions._eat >= 0:
-			li = []
+			li = li.filter(func(e): return e.contains("[%s]" % Settings.key_name("interagir")) or not e.contains("[")) if g == "creature" else [] # nourrir, parler, monter
 	elif g == "eau" and not i.get("fresh", true):
 		li.pop_front()
 		if p.thirst < 35: # avertir seulement qui a soif
@@ -1054,10 +1079,11 @@ static func _larg_cout(c: Dictionary) -> float:
 	return w
 func _d_aides(c: Control) -> void: ## toutes les touches au debut, puis seulement la premiere et la derniere
 	var ch := _site()
-	if ch == null or not ch.actif:
+	var bati: bool = ch != null and ch.actif
+	var l: Array = ch.aides() if bati else _touches_selle()
+	if l.is_empty():
 		return
-	var l: Array = ch.aides()
-	if _outil_t <= 0 and Settings.v.get("discret", true):
+	if bati and _outil_t <= 0 and Settings.v.get("discret", true):
 		l = [l[0], l[-1]]
 	var ci := c.get_canvas_item()
 	var kw := 0.0
@@ -1076,11 +1102,15 @@ func _d_aides(c: Control) -> void: ## toutes les touches au debut, puis seulemen
 		So.ecrit(ci, q + Vector2(kw + 12, 3), l[i][1], 18)
 	_note("aides", c, r)
 
+func _d_troupe(c: Control) -> void:
+	if not _troupe_l.is_empty(): # vide : en train de disparaitre
+		_note("troupe", c, _vignettes(c))
+
 # ------------------------------------------------------------------ messages et discussion
 func _ligne(t: String, ic: String, objet := "", _c := "hud") -> Control:
 	while _notif.get_child_count() >= 6:
 		_oter(_notif)
-	var g := 34.0 if objet != "" or ic in ["croix", "coche"] else 0.0
+	var g := 34.0 if objet != "" or ic in ["croix", "coche", "oeil"] else 0.0
 	var wm := _cote() - 24 - g
 	var l := _plier(t, 19, wm) if objet == "" else PackedStringArray([t])
 	var h := 12 + l.size() * 24.0
@@ -1097,7 +1127,7 @@ func _ligne(t: String, ic: String, objet := "", _c := "hud") -> Control:
 		if objet != "":
 			So.image(ci, objet, Rect2(r.position.x + 7, 3, 30, 30))
 		elif g > 0:
-			So.picto(ci, ic, Rect2(r.position.x + 12, h * .5 - 9, 18, 18), So.DANGER if ic == "croix" else So.ENCRE)
+			So.picto(ci, ic, Rect2(r.position.x + 12, h * .5 - 9, 18, 18), So.DANGER if ic in ["croix", "oeil"] else So.ENCRE)
 		for i in tx.size():
 			So.ecrit(ci, Vector2(r.position.x + 12 + g, 6 + i * 24), tx[i], 19)
 	var x := W.toile(Vector2(_cote(), h), dessin)

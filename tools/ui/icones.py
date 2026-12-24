@@ -6,6 +6,7 @@ D=RACINE+'/godot/ui_assets/icones/'
 S='fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"'
 def p(d,s=False,x=''): return f'<path d="{d}" '+(S if s else 'fill="#fff"')+f' {x}/>'
 def c(x,y,r,s=False): return f'<circle cx="{x}" cy="{y}" r="{r}" '+(S if s else 'fill="#fff"')+'/>'
+def pas(x,y,e,r=0): return f'<path transform="translate({x} {y}) rotate({r}) scale({e}) translate(-32 -34)" d="M32 58c-6-4-8-9-7-15L12 24c-1-3 3-5 5-2l12 14L28 9c0-4 7-4 7 0l1 27 12-14c2-3 6-1 5 2L40 43c1 6-2 11-8 15z" fill="#fff"/>'
 I={
 'vie':p("M32 56C10 40 5 29 8 19c4-11 18-12 24-1 6-11 20-10 24 1 3 10-2 21-24 37z"),
 'faim':p("M37 8c12-3 21 6 19 17-2 12-14 18-24 14L20 51c2 5-3 9-7 6-2-1-2-3-2-4-1 0-3 0-4-2-3-4 1-9 6-7l12-12C22 22 27 10 37 8z"),
@@ -69,6 +70,24 @@ I={
 'clavier':p("M4 16h56v32H4zM14 26h2M24 26h2M34 26h2M44 26h2M14 34h2M48 34h2M22 38h20",1),
 'ecran':p("M5 10h54v36H5zM22 56h20M32 46v10",1),
 'pinceau':p("M58 6L30 30l6 6zM27 33c-10 0-9 12-20 18 12 8 26 2 26-12z"),
+'dressage':c(32,28,23,1)+pas(32,29,.62)+c(32,56,6.5),
+'ordre_suivre':pas(19,43,.6,24)+pas(45,20,.6,24),
+'ordre_rester':pas(32,24,.78)+p("M10 47v11h44V47",1),
+'ordre_garder':p("M32 5l23 8c0 23-6 36-23 46C15 49 9 36 9 13z",1)+pas(32,31,.56),
+'ordre_attaquer':p("M18 4c9 18 7 38-9 56 5-18 9-34 9-56zM39 3c9 20 6 40-11 58 7-20 11-36 11-58zM58 5c5 17 2 34-13 50 7-16 12-30 13-50z"),
+'ordre_libre':p("M42 9a24 24 0 1 0 14 17",1)+pas(31,33,.6)+c(54,11,6),
+'d_confiance':pas(32,17,.56)+p("M4 40h11l9-6h15c5 0 5 7 0 7H29h15l11-8c4-3 8 2 5 6L46 54c-2 2-4 2-6 2H18l-4 2H4z"),
+'d_dompteur':p("M32 32L14 14M32 32l20-11M32 32l-4 21",1)+c(12,12,10)+c(53,19,10)+c(27,54,10),
+'d_sommeil':p("M22 4h20v7h-4v9c10 4 15 12 15 20a21 21 0 0 1-42 0c0-8 5-16 15-20v-9h-4zM23 30v6h10L22 47v5h20v-6H32l10-11v-5z",x='fill-rule="evenodd"'),
+'d_meute':pas(32,17,.58)+pas(15,45,.58)+pas(49,45,.58),
+'d_selle':p("M4 14c4-3 9-1 11 4 3 6 8 7 14 6 9-1 12-7 14-14 1-5 6-8 11-6 5 1 7 5 5 9-4 9-5 15-5 21H42l-3 12H27l-3-12H14C9 28 5 22 4 14z")+p("M33 46v6M25 60h16l-3-8H28z",1,'style="stroke-width:4"'),
+'d_crocs':p("M3 9h58l-7 25-7-14-7 19-8-19-8 19-7-19-7 14zM9 58h46l-5-17-7 9-5-10-6 10-6-10-5 10-7-9z"),
+'d_mer':p("M10 36C14 19 28 6 48 4c-5 11-4 22 3 32z")+p("M4 46c6-6 10-6 16 0s10 6 16 0 10-6 16 0c3 3 5 4 8 4M4 58c6-6 10-6 16 0s10 6 16 0 10-6 16 0c3 3 5 4 8 4",1),
+'d_grande':p("M10 6v26M54 6v26M10 17h44",1)+p("M5 30h54v9H5z")+p("M13 43h38c2 7 5 12 9 17H4c4-5 7-10 9-17z"),
+'d_cuir':p("M32 5l23 8c0 23-6 36-23 46C15 49 9 36 9 13z",1)+p("M17 21c1 7 9 7 10 0 1 7 9 7 10 0 1 7 9 7 10 0M21 34c1 7 9 7 11 0 1 7 9 7 11 0",1,'style="stroke-width:4"'),
+'d_soin':pas(24,37,.86)+p("M44 4h9v9h9v9h-9v9h-9v-9h-9v-9h9z"),
+'d_vol':p("M3 15c17-9 37-7 58 9-8 0-13 3-14 9-6-4-11-2-13 6-6-5-11-3-13 5-3-4-6-4-9-2C13 32 9 23 3 15z")+p("M12 48l-4 11M21 50l-2 7",1),
+'d_galop':pas(43,34,.92,10)+p("M4 17h17M3 32h12M7 47h16",1),
 }
 os.makedirs(D,exist_ok=True)
 for k,v in I.items():

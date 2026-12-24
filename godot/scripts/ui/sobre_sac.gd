@@ -3,7 +3,7 @@ extends "res://scripts/ui/fenetre.gd"
 const So := preload("res://scripts/ui/sobre.gd")
 const CaseSobre := preload("res://scripts/ui/sobre_case.gd")
 const ARMES := ["spear", "sword", "bow"]
-const GESTES := {"axe": "Abat les arbres.", "pick": "Brise les roches et les filons.", "spear": "Tient l'ennemi à distance.", "hoe": "Laboure la terre.", "sword": "Rapide au corps à corps.", "shovel": "Creuse et remblaie le sol.", "can": "Arrose les cultures.", "bow": "Tire des flèches.", "rod": "Se lance dans l'eau.", "torch": "Éclaire, mais se voit de loin la nuit."}
+const GESTES := {"whistle": "Donne tes ordres aux compagnons, même de loin.", "bola": "Se lance : retient un moment une bête petite ou moyenne.", "axe": "Abat les arbres.", "pick": "Brise les roches et les filons.", "spear": "Tient l'ennemi à distance.", "hoe": "Laboure la terre.", "sword": "Rapide au corps à corps.", "shovel": "Creuse et remblaie le sol.", "can": "Arrose les cultures.", "bow": "Tire des flèches.", "rod": "Se lance dans l'eau.", "torch": "Éclaire, mais se voit de loin la nuit."}
 const PORTE := {"casque": "Se porte sur la tête.", "plastron": "Se porte sur le torse.", "jambieres": "Se porte sur les jambes.", "cape": "Se porte sur le dos."}
 const CLIMATS := {"tempere": "aime les climats tempérés", "chaud": "aime la chaleur", "froid": "supporte le froid", "tout": "pousse partout"}
 var _vu_src := "" ## objet choisi : d'ou il vient, quelle case, et la pile elle-meme pour la suivre quand elle bouge
@@ -271,9 +271,11 @@ static func detail(id: String, s: Variant = null) -> Array:
 			if b:
 				l.append("Solidité %d." % int(b.hp))
 		"ammo":
-			l.append("Munition. " + ("Pour l'arc, l'arbalète et la baliste." if id == "fleche" else "Dégâts %+d." % int(it.get("dmg", 0))))
+			l.append("Munition. " + ("Pour l'arc, l'arbalète et la baliste." if id == "fleche" else "Endort peu à peu la bête touchée." if it.has("torp") else "Dégâts %+d." % int(it.get("dmg", 0))))
+			if it.has("torp"):
+				l.append("Sommeil +%d. Il en faut %d pour un vélociraptor, %d pour un tyrannosaure." % [int(it.torp), int(Data.creatures.velociraptor.torp), int(Data.creatures.tyrannosaure.torp)])
 		_:
-			l.append("Matériau. " + _sert(id))
+			l.append(W.dressage(id) if W.dressage(id) != "" else "Matériau. " + _sert(id))
 	if s is Dictionary and s.has("dur"):
 		l.append("Solidité : %d sur %d." % [ceili(s.dur), int(it.dur)])
 	return l

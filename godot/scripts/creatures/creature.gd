@@ -1,6 +1,7 @@
 class_name Creature extends Node3D
 ## Une creature visible. Chez l'hote son cerveau la deplace ; chez les invites elle suit les paquets recus.
 enum St {REPOS, MARCHE, GUET, CHASSE, NAGE, VOL, PIQUE, POSE, DORT, MORT, CHARGE, BROUTE, ETOURDI, AFFUT, SOUFFLE} ## 16 au plus : 4 bits sur le reseau
+const Harnais := preload("res://scripts/creatures/harnais.gd")
 const DELAY := 0.13 ## retard d'interpolation chez les invites
 ## Alphas : quatre variantes, chacune avec sa robe et son caractere. [nom, base de la robe, lueur, jauge]
 const ALPHAS := [["alpha de braise", Color(.16, .03, .01), Color(1.0, .22, .04), "e0541c"], ["alpha de givre", Color(.55, .74, .86), Color(.25, .75, 1.0), "3aa6d8"], ["alpha des ombres", Color(.035, .02, .06), Color(.62, .12, 1.0), "8a3ad0"], ["alpha doré", Color(.62, .40, .08), Color(1.0, .72, .16), "d8a01e"]]
@@ -15,6 +16,8 @@ var height := 1.0; var radius := 1.0 ## demi-encombrement horizontal du corps ; 
 var sphere := 1.0; var center := Vector3.ZERO
 var brain: CreatureBrain ## hote seulement
 var hurt_by := {} ## peer -> degats
+var aides := {} ## compagnon (cid) -> degats ; calme : instant jusqu'auquel une bete relachee ignore les joueurs
+var calme := 0.0
 var parts := {} ## nom de piece -> Node3D
 var rig: CreatureRig
 var mgr: Node3D
@@ -36,6 +39,9 @@ func setup(id_: int, k: String, a: bool, m: Node3D, v := 0) -> void:
 		_body = AnimatableBody3D.new(); _body.sync_to_physics = false; _body.collision_layer = 8; _body.collision_mask = 0
 		_shape = CollisionShape3D.new(); var cap := CapsuleShape3D.new(); cap.radius = maxf(radius * .42, .18); cap.height = maxf(radius * 2.0, cap.radius * 2.0 + .01); _shape.shape = cap
 		_shape.rotation.x = PI / 2; _shape.position = Vector3(0, height * .52, 0); _shape.disabled = true; _body.add_child(_shape); add_child(_body)
+	Harnais.suit(self) # selle et collier des compagnons
+func retaille(s: float) -> void: ## un compagnon garde sa taille d'une apparition a l'autre
+	var k := s / size_; size_ = s; rig.scale = Vector3.ONE * s; height *= k; radius *= k; center *= k; sphere = (sphere - .35) * k + .35
 func _alpha_look() -> void: ## yeux ardents et robe marquee
 	for n in rig.find_children("*", "MeshInstance3D", true, false): (n as MeshInstance3D).material_overlay = _overlay(variant)
 static var _ov := {}
@@ -75,20 +81,21 @@ func apply_pose() -> void:
 func _process(dt: float) -> void:
 	if Game.world == null: return # partie quittee pendant cette image
 	if dead: _dying(dt); return
-	if brain == null: _interp(dt)
+	if brain == null and not (Game.player and Game.player.monture.suit(self)): _interp(dt)
 	_vis_t -= dt; _glide += dt
 	if brain and _rank > 2 and _vis_t > 0.0: return # au loin et chez l'hote : le strict necessaire
 	if _vis_t <= 0.0:
 		_vis_t = .3
 		var cam := get_viewport().get_camera_3d(); _cam_d = cam.global_position.distance_to(position) if cam else 0.0
 		rig.ground = Game.world.height if _cam_d < 30.0 and def.k in ["biped", "quad"] and st != St.NAGE else Callable()
-		if _shape: _shape.disabled = _cam_d > 26.0
+		if _shape: _shape.disabled = _cam_d > 26.0 or not mgr.solide(self)
 		visible = _cam_d < (75.0 if def.k == "fish" else (110.0 if height < .7 else 230.0))
 		_sounds(.3)
 	rig.speed = speed; rig.state = _rig_state()
 	var t: Variant = mgr.peer_pos(look_at_peer) if look_at_peer != 0 else null
 	rig.look = (t as Vector3) + Vector3(0, 1.2, 0) if t is Vector3 else Vector3.INF
 	if height > 2.0 and _cam_d < 60.0 and def.k in ["biped", "quad"]: _steps()
+	elif height > .7 and speed > 4.5 and _cam_d < 38.0 and def.k in ["biped", "quad"] and st != St.NAGE: _galope()
 	_last = position
 func _rig_state() -> String:
 	match st:
@@ -113,6 +120,11 @@ func _steps() -> void:
 		Sfx.at("pas_geant", position, clampf(height * 2.6 - 9.0, -10, 5), clampf(3.0 / height, .6, 1.3))
 		var p := clampf((height - 2.0) * .16, 0, .5) * clampf(1.0 - _cam_d / (10.0 + height * 5.0), 0, 1)
 		if p > .03: mgr.fx.shake(p + .12)
+func _galope() -> void: ## bete moyenne lancee : deux appuis par foulee
+	_step += Vector2(position.x - _last.x, position.z - _last.z).length()
+	if _step > clampf(height * 1.7, 1.6, 3.2): _step = 0.0; Sfx.at("galop", position, clampf(height * 5.0 - 12.0, -9.0, -2.0), clampf(1.5 - height * .3, .85, 1.3))
+func mache(vol := 0.0) -> void: ## mastication, selon la taille
+	Sfx.at("mache_petit" if height < .8 else "mache" if height < 2.6 else "mache_geant", head_pos(), vol, clampf(1.18 - height * .06, .8, 1.15))
 func _sounds(dt: float) -> void:
 	if def.k == "bird":
 		_song -= dt

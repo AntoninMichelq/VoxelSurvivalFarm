@@ -4,9 +4,9 @@ const So := preload("res://scripts/ui/sobre.gd")
 const A := preload("res://scripts/ui/archipel.gd")
 const Competences := preload("res://scripts/ui/competences.gd")
 const OBJET: Dictionary = preload("res://scripts/ui/arbre_archipel.gd").OBJET ## objet montre pour chaque competence
-const BRANCHES := ["ferme", "survie", "chasse", "artisanat"]
-## Dans la survie, chaque suite garde sa colonne : aucun trait n'en croise un autre.
-const PLACES := {"s_estomac": [0, 0], "s_peche": [0, 1], "s_plongee": [0, 2], "s_alchimie": [0, 3], "s_robuste": [1, 0], "s_froid": [1, 1], "s_radeau": [1, 2], "s_regen": [1, 3], "s_endurant": [2, 0], "s_leger": [2, 1], "s_course": [2, 2], "s_plane": [2, 3]}
+const BRANCHES := ["ferme", "survie", "chasse", "artisanat", "dressage"]
+## Dans la survie et le dressage, chaque suite garde sa colonne : aucun trait n'en croise un autre.
+const PLACES := {"s_estomac": [0, 0], "s_peche": [0, 1], "s_plongee": [0, 2], "s_alchimie": [0, 3], "s_robuste": [1, 0], "s_froid": [1, 1], "s_radeau": [1, 2], "s_regen": [1, 3], "s_endurant": [2, 0], "s_leger": [2, 1], "s_course": [2, 2], "s_plane": [2, 3], "d_soin": [0, 2], "d_mer": [0, 3]}
 const COIN := Vector2(356, 124)
 const PAS := Vector2(264, 148)
 const N := 64.0
@@ -279,7 +279,7 @@ func _trajet(de: String, vers: String) -> PackedVector2Array:
 		return PackedVector2Array([a, b])
 	if _place(vers).y - _place(de).y < 1.5:
 		return PackedVector2Array([a, Vector2(a.x, y), Vector2(b.x, y), b])
-	var x := COIN.x + (maxf(_place(de).x, _place(vers).x) + 1) * PAS.x - 22 # contourne les cases placees entre les deux
+	var x := COIN.x + (maxf(_place(de).x, _place(vers).x) + float(_place(de).x == _place(vers).x)) * PAS.x - 22 # contourne les cases placees entre les deux
 	var z := b.y - (PAS.y - N) * .5
 	return PackedVector2Array([a, Vector2(a.x, y), Vector2(x, y), Vector2(x, z), Vector2(b.x, z), b])
 static func _debut(p: PackedVector2Array, f: float) -> PackedVector2Array: ## le debut d'un trajet, f de 0 a 1

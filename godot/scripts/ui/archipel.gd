@@ -279,7 +279,15 @@ static func raccourci(ci: RID, p: Vector2, s_: Variant, sel: bool, n: String) ->
 # ------------------------------------------------------------------ affichage permanent
 static func vitales(ci: RID, d: Dictionary) -> void: ## quatre objets de 64 px qui se vident ; origine : gauche de l'ecran, 180 px du bas
 	var j := 0
-	for k in UTILE:
+	var utile := UTILE.keys()
+	if d.monture: # en selle : ma vie et le besoin le plus pressant, puis la monture
+		var b := ["faim", "soif", "chaleur"]; b.sort_custom(func(u, v): return absf(d[u] - (.5 if u == "chaleur" else 1.0)) * (2 if u == "chaleur" else 1) > absf(d[v] - (.5 if v == "chaleur" else 1.0)) * (2 if v == "chaleur" else 1))
+		utile = ["vie", b[0]]
+		image(ci, load("res://icons/creatures/%s.png" % d.monture[0]), Rect2(158, 86, 72, 72))
+		jauge_plate(ci, Rect2(238, 118, 96, 12), d.monture[1], Color("#ff5b45") if d.monture[1] < .35 else Color("#7cc930"))
+		jauge_plate(ci, Rect2(238, 138, 96, 12), d.monture[2], JAUNE)
+		ecrit(ci, Vector2(238, 90), str(d.monture[3]), 24, Color.WHITE, 0, true, true)
+	for k in utile:
 		var v: float = clampf(d[k], 0, 1)
 		var o := Vector2(26 + 68 * j, 94)
 		var r := Rect2(o - Vector2(4, 4), Vector2(72, 72))
@@ -298,7 +306,7 @@ static func vitales(ci: RID, d: Dictionary) -> void: ## quatre objets de 64 px q
 		if alarme or not d.discret:
 			ecrit(ci, Vector2(o.x + 32, 66), str(d.pv) if k == "vie" else str(roundi(v * 100)), 24, Color("#ffb3a6") if alarme else Color.WHITE, 1, true, true)
 		j += 1
-	if d.endurance < .99 or not d.discret:
+	if not d.monture and (d.endurance < .99 or not d.discret):
 		jauge_plate(ci, Rect2(30, 164, 260, 9), d.endurance, JAUNE)
 	if d.souffle >= 0:
 		for e in 10:

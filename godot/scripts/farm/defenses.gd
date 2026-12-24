@@ -35,7 +35,7 @@ func _guette() -> void:
 	var av := _avant; _avant = {}
 	for b: BrainLand in Game.creatures.land.duplicate():
 		var c := b.c
-		if not is_instance_valid(c) or c.dead or c.def.get("cat", "") in ["mini", "elevage"]: continue
+		if not is_instance_valid(c) or c.dead or c.def.get("cat", "") in ["mini", "elevage"] or Game.creatures.allie(c.id): continue
 		var p := c.pos; var p0: Vector3 = av.get(c.id, p); _avant[c.id] = p
 		if b.air or b.perched or b.pris > Game.creatures.clock: continue
 		if p0.distance_to(p) > 3.0: p0 = p
@@ -85,7 +85,7 @@ func _ecoute() -> void:
 		if _cloches[id] > _temps: continue
 		var st: Dictionary = s.structures[id]; var bd := float(s.def(st.b).alarme); var best: Node3D = null; var n := 0
 		for c: Node3D in Game.creatures.list.values():
-			if not is_instance_valid(c) or c.dead or not c.hunting or not c.def.k in ["biped", "quad", "fly"] or c.def.get("cat", "") == "mini": continue
+			if not is_instance_valid(c) or c.dead or not c.hunting or not c.def.k in ["biped", "quad", "fly"] or c.def.get("cat", "") == "mini" or Game.creatures.allie(c.id): continue
 			var d := Vector2(c.pos.x - st.pos.x, c.pos.z - st.pos.z).length()
 			if d > float(s.def(st.b).alarme): continue
 			n += 1

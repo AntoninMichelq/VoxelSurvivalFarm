@@ -10,9 +10,10 @@ const PORTEE := {
 	"": [6.0, 55.0, 1], "pas_": [3.0, 28.0, 0], "pas_geant": [15.0, 150.0, 2], "coup_": [7.0, 65.0, 1], "coup_pierre": [9.0, 80.0, 1],
 	"arbre_tombe": [16.0, 160.0, 2], "casser": [9.0, 80.0, 1], "cloche": [24.0, 180.0, 3], "piege": [10.0, 90.0, 2], "arc": [6.0, 50.0, 1], "tonnerre": [250.0, 4000.0, 3], "plouf": [9.0, 80.0, 1],
 	"cri_petit": [7.0, 70.0, 1], "cri_raptor": [15.0, 150.0, 2], "cri_grand": [28.0, 280.0, 3], "cri_trex": [45.0, 480.0, 4], "cri_quad": [25.0, 260.0, 2],
-	"cri_vol": [28.0, 280.0, 2], "cri_mer": [28.0, 260.0, 3], "cri_siffle": [12.0, 120.0, 2], "cri_insecte": [8.0, 80.0, 1], "cri_fauve": [26.0, 260.0, 2], "souffle": [14.0, 130.0, 2], "bruisse": [7.0, 60.0, 2], "oiseau": [9.0, 95.0, 0], "dodo": [6.0, 55.0, 0], "blesse": [8.0, 70.0, 2], "mort_joueur": [10.0, 90.0, 2],
+	"cri_vol": [28.0, 280.0, 2], "cri_mer": [28.0, 260.0, 3], "cri_siffle": [12.0, 120.0, 2], "cri_insecte": [8.0, 80.0, 1], "cri_fauve": [26.0, 260.0, 2], "souffle": [14.0, 130.0, 2], "bruisse": [7.0, 60.0, 2], "oiseau": [9.0, 95.0, 0], "dodo": [6.0, 55.0, 0], "sifflet": [14.0, 130.0, 2], "sifflet_long": [20.0, 180.0, 2], "bola": [4.0, 32.0, 1], "bola_prise": [9.0, 75.0, 2], "selle": [5.0, 40.0, 1], "monter": [5.0, 40.0, 1], "apprivoise": [8.0, 60.0, 2],
+	"mache": [5.0, 42.0, 0], "mache_petit": [3.5, 25.0, 0], "mache_geant": [9.0, 80.0, 1], "bete_terre": [16.0, 150.0, 3], "galop": [7.0, 60.0, 0], "blesse": [8.0, 70.0, 2], "mort_joueur": [10.0, 90.0, 2],
 }
-const INTERFACE := ["clic", "ouvrir", "fermer", "niveau", "competence", "objectif", "argent", "alerte", "mort_joueur"]
+const INTERFACE := ["clic", "ouvrir", "fermer", "niveau", "competence", "objectif", "argent", "alerte", "mort_joueur", "apprivoise"]
 const AMBIANCES := ["foret", "nuit", "jungle", "vent", "neige", "mer", "sous_eau", "volcan", "pluie", "cristal"]
 const MUSIQUES := ["menu", "exploration", "ferme", "nuit", "combat"]
 const GAIN_AMB := 0.75

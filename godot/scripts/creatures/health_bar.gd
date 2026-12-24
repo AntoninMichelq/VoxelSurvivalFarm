@@ -27,7 +27,11 @@ func setup(c: Creature) -> void:
 	_lab.font_size = 48; _lab.outline_size = 14; _lab.pixel_size = w * .0032; _lab.render_priority = 6; _lab.outline_render_priority = 5
 	_lab.position.y = w * .13; _lab.modulate = Color("ffb3ec") if c.alpha else Color("fff3d8"); add_child(_lab)
 	_late = c.hp / c.max_hp; _ratio = _late
-func ping(ratio: float) -> void: _show = 6.0; _ratio = clampf(ratio, 0, 1); visible = true
+func ping(ratio: float) -> void:
+	var c := get_parent() as Creature # un compagnon porte son nom, et une jauge verte
+	if c and c.mgr and c.mgr.allie(c.id): _lab.text = Game.dressage.titre(c); _lab.modulate = Color("d8f5c0"); _mat.set_shader_parameter("teinte", Color("5fa83e"))
+	elif c and _lab.text != c.title(): _lab.text = c.title(); _lab.modulate = Color("ffb3ec") if c.alpha else Color("fff3d8"); _mat.set_shader_parameter("teinte", Color("c2269a") if c.alpha else Color(.86, .25, .16)) # relache
+	_show = 6.0; _ratio = clampf(ratio, 0, 1); visible = true
 func _process(dt: float) -> void:
 	if not visible: return
 	_show -= dt; _late = move_toward(_late, _ratio, dt * .5)

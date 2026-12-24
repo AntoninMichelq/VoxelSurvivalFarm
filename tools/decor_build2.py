@@ -538,6 +538,8 @@ def jardiniere(b):
             if rs.random()<.42: b.b(x,6,z,x+1,7+int(rs.random()<.4),z+1,['#549a37','#76b84a','#3f8a34'][rs.integers(3)])
     for i,(x,z,h,c,c2) in enumerate(((3,3,10,'#d8443a','#ffd24a'),(7,5,11,'#ffd23a','#a85a1c'),(10,2,9,'#6f7fd8','#fff0c0'),(14,4,11,'#f3ead6','#ffd24a'),(17,2,9,'#e88ab0','#fff0c0'),(20,5,11,'#ff9434','#7a2a14'),(24,3,10,'#d8443a','#ffd24a'))): fleur(b,x,z,6,h,c,c2)
     b.b(1,3,0,2,5,1,'#76b84a').b(2,2,0,3,4,1,'#549a37').b(X-4,3,0,X-2,5,1,'#76b84a').b(X-3,1,0,X-2,3,1,'#549a37') # retombant
+@bd
+def mangeoire(b): import dressage_items;dressage_items.mangeoire(b,planks,W1,W2,W3,FE)
 # ------------------------------------------------------------------ defenses
 def pieu(b,g,x,z,r,y0,y1,seed,pointe=8,cap=True):
     """rondin vertical en indices : ecorce par filets verticaux (peu de faces), pointe taillee claire"""

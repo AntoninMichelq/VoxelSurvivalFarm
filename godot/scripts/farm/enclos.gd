@@ -159,7 +159,7 @@ func _balistes() -> void:
 		var tu: Dictionary = s.def(st.b).turret; var best: Node3D = null; var bd: float = tu.range; var o: Vector3 = st.pos + Vector3.UP * 1.5
 		for cid in Game.creatures.list:
 			var c: Node3D = Game.creatures.list[cid]
-			if not is_instance_valid(c) or c.hp <= 0: continue
+			if not is_instance_valid(c) or c.hp <= 0 or Game.creatures.allie(cid): continue
 			var f: Dictionary = Data.creatures.get(c.kind, {})
 			if f.get("passive", false) or f.get("k") in ["bird", "fish"]: continue
 			var d := c.global_position.distance_to(o)
@@ -186,7 +186,7 @@ func _pique() -> void:
 	var now := Time.get_ticks_msec()
 	for cid in Game.creatures.list.keys():
 		var c: Node3D = Game.creatures.list[cid]
-		if not is_instance_valid(c) or c.hp <= 0: continue
+		if not is_instance_valid(c) or c.hp <= 0 or Game.creatures.allie(cid): continue
 		var f: Dictionary = Data.creatures.get(c.kind, {})
 		if f.get("passive", false) or not f.get("k") in ["biped", "quad"]: continue
 		var r: float = 0.5 + float(f.get("h", 1.0)) * 0.3; var p: Vector3 = c.global_position

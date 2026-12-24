@@ -59,7 +59,7 @@ with tempfile.TemporaryDirectory() as t:
     for f in sorted(os.listdir(t)):
         if f.endswith('.rgba'): Image.frombytes('RGBA', (480, 640) if f == 'moyeu.rgba' else (312, 220), open(f'{t}/{f}', 'rb').read()).save(f'{OUT}/ile_{f[:-5]}.png', optimize=True)
 # --- objets gris des competences verrouillees
-for i in sorted(set(re.findall(r'"[scfb]_\w+": "(\w+)"', open(JEU + '/scripts/ui/arbre_archipel.gd').read()))) if os.path.exists(JEU + '/scripts/ui/arbre_archipel.gd') else []:
+for i in sorted(set(re.findall(r'"[scfbd]_\w+": "(\w+)"', open(JEU + '/scripts/ui/arbre_archipel.gd').read()))) if os.path.exists(JEU + '/scripts/ui/arbre_archipel.gd') else []:
     p = f'{JEU}/icons/{i}.png'; p = p if os.path.exists(p) else f'{OUT}/jauge_vie.png'
     a = np.asarray(ouvre(p)).astype(float).copy(); l = a[..., :3] @ np.array([.3, .59, .11]) / 255; l = np.clip(.42 + l * .62, 0, 1)[..., None]
     a[..., :3] = l * np.array([205, 214, 230]); Image.fromarray(a.clip(0, 255).astype(np.uint8)).save(f'{OUT}/gris/{i}.png', optimize=True)

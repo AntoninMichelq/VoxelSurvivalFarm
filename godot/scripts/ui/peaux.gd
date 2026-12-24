@@ -1084,9 +1084,9 @@ static func fond_arbre(ci: RID, r: Rect2, t: float) -> void:
 		"lignes":
 			var p := PackedVector2Array([Vector2(r.position.x + r.size.x * .46, r.position.y), Vector2(r.position.x + r.size.x * .49, r.position.y + r.size.y * .4), Vector2(r.position.x + r.size.x * .47, r.position.y + r.size.y * .7), Vector2(r.position.x + r.size.x * .5, r.end.y)])
 			tracer(ci, p, Color("#cfe4f2"), 34.0, false)
-		"vitrail": # quatre lancettes, une par branche
-			for b in 4:
-				var w := r.size.x / 4.0
+		"vitrail": # cinq lancettes, une par branche
+			for b in 5:
+				var w := r.size.x / 5.0
 				var q := Rect2(r.position.x + b * w + 5, r.position.y, w - 10, r.size.y)
 				var o := ogive(q)
 				remplir(ci, o, NOIR)
@@ -1100,8 +1100,8 @@ static func fond_arbre(ci: RID, r: Rect2, t: float) -> void:
 						tracer(ci, m, Color(NOIR, .8), 2.4, false)
 				tracer(ci, i, c.darkened(.15), 1.6)
 		"sachets":
-			for b in 4:
-				var w := r.size.x / 4.0
+			for b in 5:
+				var w := r.size.x / 5.0
 				var q := Rect2(r.position.x + b * w + 5, r.position.y, w - 10, r.size.y)
 				rect(ci, Rect2(q.position + Vector2(4, 5), q.size), col("encre"))
 				rect(ci, q, branche(b))

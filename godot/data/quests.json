@@ -96,6 +96,14 @@
 "gold": 40
 },
 {
+"t": "tame",
+"id": "",
+"n": 1,
+"txt": "Apprivoise une créature",
+"xp": 150,
+"gold": 40
+},
+{
 "t": "place",
 "id": "comptoir",
 "n": 1,
@@ -128,6 +136,14 @@
 "gold": 40
 },
 {
+"t": "ride",
+"id": "",
+"n": 1,
+"txt": "Monte une créature sellée",
+"xp": 250,
+"gold": 80
+},
+{
 "t": "craft",
 "id": "lingot_fer",
 "n": 5,
@@ -141,6 +157,14 @@
 "n": 3,
 "txt": "Abats 3 grands dinosaures",
 "xp": 400,
+"gold": 150
+},
+{
+"t": "pack",
+"id": "",
+"n": 3,
+"txt": "Aie 3 compagnons à la fois",
+"xp": 500,
 "gold": 150
 },
 {
