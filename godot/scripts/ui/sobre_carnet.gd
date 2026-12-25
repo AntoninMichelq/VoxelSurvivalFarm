@@ -20,14 +20,18 @@ func _regler() -> void:
 	nom = "carnet"
 	titre = "Tutoriel"
 	plein_cadre = true
+	sans_cadre = true
 func _fond(c: Control) -> void: # ancien habillage : un fond sombre, le reste est identique
-	Peau.rect(c.get_canvas_item(), Rect2(Vector2.ZERO, c.size), Color(.06, .067, .063, .95))
+	RenderingServer.canvas_item_add_rect(c.get_canvas_item(), Rect2(Vector2.ZERO, c.size), Color(.1, .106, .102))
+func _onglets() -> void:
+	_onglets_sobre()
 func _construire() -> void:
 	scene.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	t = Game.player.progress.tuto
 	if Peau.s.id != "sobre":
-		theme = So.theme()
-		poser(El.txt("Tutoriel", 24, So.ENCRE, 600), Rect2(64, 44, 400, 36))
+		scene.theme = So.theme()
+		poser(W.toile(Vector2(1600, 100), _tete_sobre), Rect2(0, 0, 1600, 100)).mouse_filter = MOUSE_FILTER_IGNORE
+		poser(W.btn("Fermer", fermer, "", "Plat"), Rect2(1386, 34, 80, 38))
 	if C.L.has(args.get("chapitre", "")):
 		page = args.chapitre
 	elif t.suivie != "":
