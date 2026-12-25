@@ -77,7 +77,7 @@ func _entree(e: InputEvent) -> void:
 				if not _bouge and _prise != Vector2.INF:
 					var m := _monde(e.position)
 					hud.reperes.append({"x": m.x, "z": m.y, "c": COULEURS[_coul]})
-					Sfx.play("clic")
+					Sfx.play("valider")
 				_prise = Vector2.INF
 		elif e.button_index == MOUSE_BUTTON_RIGHT and e.pressed:
 			var best := -1
@@ -89,7 +89,7 @@ func _entree(e: InputEvent) -> void:
 					best = i
 			if best >= 0:
 				hud.reperes.remove_at(best)
-				Sfx.play("clic", 0, .7)
+				Sfx.play("deposer")
 	elif e is InputEventMouseMotion:
 		if _prise != Vector2.INF and (_bouge or e.position.distance_to(_prise) > 6):
 			_bouge = true

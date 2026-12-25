@@ -161,7 +161,7 @@ func _process(dt: float) -> void:
 	else: _place = Transform3D.IDENTITY; rotation = Vector3(0, yaw, 0)
 	_anim(dt)
 	_step += Vector2(pos.x - old.x, pos.z - old.z).length()
-	if _step > (2.5 if state == "course" else 1.7) and state in ["marche", "course"]: _step = 0; Sfx.at("pas_herbe", pos, -10, randf_range(.9, 1.1))
+	if _step > (2.5 if state == "course" else 1.7) and state in ["marche", "course"]: _step = 0; Sfx.at(Sfx.sol(pos, Game.world.height(pos.x, pos.z)), pos, -6 if state == "course" else -10, randf_range(.92, 1.08))
 	if _label: _label.text = nom + ("\nà terre" if dead else "")
 func pose() -> Dictionary: ## voir Players.pose
 	if _m.is_empty() or not visible: return {}

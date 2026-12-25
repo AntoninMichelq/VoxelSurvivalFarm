@@ -232,7 +232,7 @@ func _chk_repare(d: Dictionary, peer: int) -> bool:
 	k.ferme(); d.ids = ok.keys(); return not ok.is_empty()
 func _app_repare(d: Dictionary) -> void:
 	for id in d.ids: if s.structures.has(id): s.structures[id].hp = s.structures[id].max; s.fx.repare(s.structures[id])
-	if d.ids and s.structures.has(d.ids[0]): s.son("poser", s.structures[d.ids[0]].pos)
+	if d.ids and s.structures.has(d.ids[0]): s.son(s.son_mat("poser", s.structures[d.ids[0]].b), s.structures[d.ids[0]].pos)
 	_sale = true
 
 ## Ameliorer : on paie la piece neuve, l'ancienne est reprise comme a la demolition.
@@ -265,7 +265,7 @@ func _app_ameliore(d: Dictionary) -> void:
 		if m.data.get("sur", 0) != d.id or s.def(m.b).snap == "plafond": continue
 		var r: Dictionary = s.grille._mural(m.b, m.pos, m.rot, d.id, false) if s.def(m.b).snap == "mural" else s.grille._echelle(m.b, m.pos, m.rot, d.id)
 		if r.has("sur"): m.pos = r.pos; s.node(j).position = r.pos
-	s.fx.pose(st); s.son("poser", st.pos, 2.0, 0.9); _apres_changement()
+	s.fx.pose(st); s.son(s.son_mat("poser", st.b), st.pos, 2.0, 0.9); _apres_changement()
 	if s.moi(d): Game.event.emit("place", {"b": d.b, "id": d.id})
 
 func demolir(id: int) -> bool:
@@ -289,7 +289,7 @@ func deplacer(id: int) -> bool: ## prend la piece ; le clic suivant la repose
 	var why := _immobile(id)
 	if why != "": _dire(why); return false
 	if not actif or outil != "deplacer": choisir_outil("deplacer")
-	porte = id; rot = s.structures[id].rot; s.grille.ignorer(id); _montre(); Sfx.play("clic", -6); change.emit(); return true
+	porte = id; rot = s.structures[id].rot; s.grille.ignorer(id); _montre(); Sfx.play("glisser"); change.emit(); return true
 func _immobile(id: int) -> String:
 	var st: Dictionary = s.structures[id]
 	if st.b == "butin": return "Ça ne se déplace pas"

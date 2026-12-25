@@ -344,7 +344,7 @@ func _maj_recette() -> void:
 	for c in _bf.pressed.get_connections():
 		_bf.pressed.disconnect(c.callable)
 	_bf.pressed.connect(func():
-		Sfx.play("clic", -6)
+		Sfx.play("valider" if su else "clic")
 		if su:
 			_fabriquer(1)
 		elif hud and not r.is_empty():

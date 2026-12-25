@@ -54,7 +54,7 @@ func _page() -> void:
 				b.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 				b.size_flags_horizontal = SIZE_EXPAND_FILL
 				b.draw.connect(_apercu.bind(b, k))
-				b.pressed.connect(func(): Sfx.play("ouvrir"); if k != Peau.i: Peau.choisir(k))
+				b.pressed.connect(func(): Sfx.play("valider"); if k != Peau.i: Peau.choisir(k))
 				b.mouse_entered.connect(b.queue_redraw)
 				b.mouse_exited.connect(b.queue_redraw)
 				g.add_child(b)

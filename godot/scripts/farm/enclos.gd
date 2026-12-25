@@ -120,7 +120,7 @@ func corbeaux(cs: Array) -> void: ## [] : ils s'envolent
 		var n := Models.instance("creatures/corbeau"); add_child(n); var p: Vector3 = s.ferme.centre(cs[i % cs.size()]) + Vector3(randf() - .5, 0.12, randf() - .5) * 0.7
 		var a := randf() * TAU; n.position = p + Vector3(cos(a) * 22, 14, sin(a) * 22)
 		_corb.append({"n": n, "but": p, "ph": randf() * 6.0, "l": n.find_child("wing_L*", true, false), "r": n.find_child("wing_R*", true, false), "fuite": Vector3(cos(a) * 30, 18, sin(a) * 30)})
-	s.son("oiseau_3", s.ferme.centre(cs[0]) + Vector3.UP * 6, 2.0, 0.6)
+	s.son("cri_corbeau", s.ferme.centre(cs[0]) + Vector3.UP * 6, 2.0)
 func _anime_corbeaux(dt: float) -> void:
 	for c in _corb.duplicate():
 		var but: Vector3 = c.but + (c.fuite if _corb_part else Vector3.ZERO); var d: Vector3 = but - c.n.position; c.ph += dt
@@ -181,7 +181,7 @@ func _app_tir(d: Dictionary) -> void:
 	if not s.structures.has(d.id): return
 	var st: Dictionary = s.structures[d.id]; st.data.mun = d.mun; var v: Vector3 = d.to - st.pos
 	if _tours.has(d.id): _tours[d.id].yaw = atan2(-v.x, -v.z) - st.rot
-	s.fx.fleche(st.pos + Vector3.UP * 1.5, d.to); s.son("arc", st.pos + Vector3.UP, 3.0, 0.7)
+	s.fx.fleche(st.pos + Vector3.UP * 1.5, d.to); s.son("arc", st.pos + Vector3.UP, 3.0, 0.8)
 func _pique() -> void:
 	var now := Time.get_ticks_msec()
 	for cid in Game.creatures.list.keys():

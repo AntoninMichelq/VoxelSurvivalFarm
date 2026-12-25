@@ -30,7 +30,7 @@ func _ready() -> void:
 			_nom_c = c.title()
 	modulate.a = 0
 	create_tween().tween_property(self, "modulate:a", 1.0, .08)
-	Sfx.play("clic", -10)
+	Sfx.play("ouvrir", -4)
 func _input(e: InputEvent) -> void: ## la vue ne tourne pas et la case en main ne change pas tant que la roue est la
 	if e is InputEventMouseMotion:
 		_m = (_m + e.relative).limit_length(130)
@@ -51,7 +51,7 @@ func _choisir(k: int) -> void:
 	if k == _i:
 		return
 	_i = k
-	Sfx.play("clic", -12, 1.3)
+	Sfx.play("survol", 5)
 	queue_redraw()
 func _process(dt: float) -> void:
 	_t += dt

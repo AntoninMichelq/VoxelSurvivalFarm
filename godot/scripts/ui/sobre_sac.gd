@@ -59,7 +59,7 @@ func rangee(v: Control, f: Callable, choix: Callable, h := 64.0) -> Button:
 	b.theme_type_variation = "Ligne"
 	b.custom_minimum_size = Vector2(0, h)
 	b.mouse_default_cursor_shape = CURSOR_POINTING_HAND
-	b.pressed.connect(func(): Sfx.play("clic", -8); choix.call())
+	b.pressed.connect(func(): Sfx.play("onglet"); choix.call())
 	b.focus_entered.connect(choix)
 	v.add_child(b)
 	var t := W.toile(Vector2.ZERO, f)

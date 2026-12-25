@@ -514,7 +514,7 @@ func _teinte(i: int) -> void:
 
 # ------------------------------------------------------------------ actions
 func _refus(t := "") -> void:
-	Sfx.play("clic", -6, .6)
+	Sfx.play("refuser")
 	if t != "":
 		_reponse = [t, "mal"]
 		_maj_fiche()

@@ -32,7 +32,7 @@ func _app_board(d: Dictionary) -> void:
 	if not s.structures.has(d.id): return
 	s.structures[d.id].data.crew = d.crew
 	if d.crew.has(Net.me()):
-		if _mien == 0: _mien = d.id; _v = 0.0; _rot = 0.0; s.son("plouf", s.structures[d.id].pos, -8.0); Game.event.emit("raft", {"id": d.id, "on": true})
+		if _mien == 0: _mien = d.id; _v = 0.0; _rot = 0.0; s.son("nage", s.structures[d.id].pos, 2.0); s.son("pas_plancher", s.structures[d.id].pos); Game.event.emit("raft", {"id": d.id, "on": true})
 	elif _mien == d.id: _descend(d.id)
 func _descend(id: int) -> void: _mien = 0; Game.event.emit("raft", {"id": id, "on": false})
 func parti(peer: int) -> void: ## hote : un joueur a quitte la partie

@@ -9,13 +9,19 @@ const MAX_PAR_NOM := 5 ## voix simultanees d'un meme son
 const PORTEE := {
 	"": [6.0, 55.0, 1], "pas_": [3.0, 28.0, 0], "pas_geant": [15.0, 150.0, 2], "coup_": [7.0, 65.0, 1], "coup_pierre": [9.0, 80.0, 1],
 	"arbre_tombe": [16.0, 160.0, 2], "casser": [9.0, 80.0, 1], "cloche": [24.0, 180.0, 3], "piege": [10.0, 90.0, 2], "arc": [6.0, 50.0, 1], "tonnerre": [250.0, 4000.0, 3], "plouf": [9.0, 80.0, 1],
-	"cri_petit": [7.0, 70.0, 1], "cri_raptor": [15.0, 150.0, 2], "cri_grand": [28.0, 280.0, 3], "cri_trex": [45.0, 480.0, 4], "cri_quad": [25.0, 260.0, 2],
-	"cri_vol": [28.0, 280.0, 2], "cri_mer": [28.0, 260.0, 3], "cri_siffle": [12.0, 120.0, 2], "cri_insecte": [8.0, 80.0, 1], "cri_fauve": [26.0, 260.0, 2], "souffle": [14.0, 130.0, 2], "bruisse": [7.0, 60.0, 2], "oiseau": [9.0, 95.0, 0], "dodo": [6.0, 55.0, 0], "sifflet": [14.0, 130.0, 2], "sifflet_long": [20.0, 180.0, 2], "bola": [4.0, 32.0, 1], "bola_prise": [9.0, 75.0, 2], "selle": [5.0, 40.0, 1], "monter": [5.0, 40.0, 1], "apprivoise": [8.0, 60.0, 2],
+	"cri_": [18.0, 170.0, 2], "cri_petit": [7.0, 70.0, 1], "cri_raptor": [15.0, 150.0, 2], "cri_grand": [28.0, 280.0, 3], "cri_trex": [45.0, 480.0, 4], "cri_hadro": [26.0, 260.0, 2], "cri_corne": [24.0, 240.0, 2], "cri_cuirasse": [20.0, 200.0, 2], "cri_sauropode": [34.0, 340.0, 2], "cri_mammouth": [30.0, 300.0, 2],
+	"cri_vol": [28.0, 280.0, 2], "cri_mer": [28.0, 260.0, 3], "cri_baleine": [26.0, 240.0, 1], "cri_croco": [18.0, 170.0, 2], "cri_serpent": [9.0, 85.0, 2], "cri_insecte": [8.0, 80.0, 1], "cri_libellule": [6.0, 50.0, 1], "cri_grenouille": [6.0, 55.0, 0], "cri_mouette": [11.0, 110.0, 0], "cri_corbeau": [10.0, 100.0, 0], "cri_chouette": [11.0, 110.0, 0], "cri_canard": [7.0, 65.0, 0], "chevrote": [10.0, 95.0, 1],
+	"assaut": [13.0, 110.0, 3], "assaut_geant": [24.0, 200.0, 4], "grogne": [7.0, 60.0, 1], "grogne_geant": [15.0, 130.0, 2], "morsure": [9.0, 70.0, 2], "griffe": [9.0, 70.0, 2], "queue": [12.0, 90.0, 2], "coup_corne": [11.0, 90.0, 2], "crachat": [10.0, 80.0, 2], "decharge": [12.0, 100.0, 2], "ailes": [9.0, 75.0, 1],
+	"porte": [6.0, 45.0, 1], "coffre_": [4.0, 28.0, 1], "poste_": [4.0, 28.0, 1], "poser": [6.0, 50.0, 1], "ploc": [5.0, 40.0, 1], "arbalete": [7.0, 60.0, 1], "cri_fauve": [26.0, 260.0, 2], "souffle": [14.0, 130.0, 2], "bruisse": [7.0, 60.0, 2], "oiseau": [9.0, 95.0, 0], "dodo": [6.0, 55.0, 0], "sifflet": [14.0, 130.0, 2], "sifflet_long": [20.0, 180.0, 2], "bola": [4.0, 32.0, 1], "bola_prise": [9.0, 75.0, 2], "selle": [5.0, 40.0, 1], "monter": [5.0, 40.0, 1], "apprivoise": [8.0, 60.0, 2],
 	"mache": [5.0, 42.0, 0], "mache_petit": [3.5, 25.0, 0], "mache_geant": [9.0, 80.0, 1], "bete_terre": [16.0, 150.0, 3], "galop": [7.0, 60.0, 0], "blesse": [8.0, 70.0, 2], "mort_joueur": [10.0, 90.0, 2],
 }
-const INTERFACE := ["clic", "ouvrir", "fermer", "niveau", "competence", "objectif", "argent", "alerte", "mort_joueur", "apprivoise"]
-const AMBIANCES := ["foret", "nuit", "jungle", "vent", "neige", "mer", "sous_eau", "volcan", "pluie", "cristal"]
+const INTERFACE := ["clic", "ouvrir", "fermer", "survol", "valider", "refuser", "onglet", "glisser", "deposer", "comptoir", "niveau", "competence", "objectif", "argent", "alerte", "mort_joueur", "apprivoise"]
+const AMBIANCES := ["foret", "nuit", "jungle", "vent", "neige", "mer", "sous_eau", "volcan", "pluie", "pluie_toit", "cristal", "ferme", "chute"]
 const MUSIQUES := ["menu", "exploration", "ferme", "nuit", "combat"]
+## Bruits d'une source posee dans le monde, en boucle : construction -> ambiance.
+const SOURCES := {"feu_camp": "amb_feu", "cheminee": "amb_feu", "brasero": "amb_feu", "fourneau": "amb_forge", "arroseur": "amb_arroseur"}
+const POSTES := {"feu": ["poste_fourneau", "fait_cuisine"], "fourneau": ["poste_fourneau", "fait_forge"], "forge": ["poste_forge", "fait_forge"], "cuisine": ["poste_cuisine", "fait_cuisine"], "etabli": ["poste_etabli", "fabriquer"]} ## station -> [on s'en approche, objet fini]
+const GROGNEURS := ["cri_trex", "cri_grand", "cri_raptor", "cri_fauve", "cri_ours", "cri_loup", "cri_croco"] ## au calme ils grondent au lieu de crier
 const GAIN_AMB := 0.75
 var underwater := false ## tete sous l'eau (joueur local)
 var music := "" ## morceau vise, "" = silence
@@ -30,6 +36,7 @@ var _heart: AudioStreamPlayer
 var _low := {} ## bus -> passe-bas
 var _cut := 20000.0 ; var _slow := 0.0 ; var _sea := 0.0 ; var _sea_to := 0.0 ; var _tick := 0
 var _chase := 0.0 ; var _sting := 0.0 ; var _farm := 0.0 ; var _hp := -1.0
+var _duck := 0.0 ; var _duck_v := 0.0 ; var _faim := 40.0 ; var _froid := 6.0 ; var _halete := 0.0 ## la musique s'efface devant une bete ; bruits du corps
 var _want := "" ; var _hold := 0.0 ; var _rest := 0.0 ; var _played := 0.0 ; var _howl := 90.0
 var on := true ## faux sans affichage (serveur, tests), sauf option --sons
 
@@ -42,11 +49,12 @@ func _ready() -> void:
 	for i in NB_2D:
 		var p := AudioStreamPlayer.new(); p.bus = &"Effets"; add_child(p); _p2.append(p)
 	for i in NB_3D: _p3.append(_new3d())
-	for i in 2:
+	for i in 3:
 		var f := _new3d(); f.unit_size = 3.5; f.max_distance = 26.0; f.bus = &"Ambiance"; _fires.append(f)
 	for a: String in AMBIANCES: _amb[a] = _layer("amb_" + a, &"Ambiance", 0.35, 0.3)
 	for m: String in MUSIQUES: _mus[m] = _layer("mus_" + m, &"Musique", 0.3, 0.25)
-	_mus.combat.up = 1.6; _mus.menu.up = 0.6
+	_mus.combat.up = 1.6; _mus.menu.up = 0.6; _amb.chute.up = 1.5; _amb.chute.down = 1.2
+	get_tree().node_added.connect(_survole)
 	_heart = AudioStreamPlayer.new(); _heart.bus = &"Interface"; add_child(_heart)
 	Game.event.connect(_on_event)
 	Game.started.connect(func() -> void: _chase = 0.0; _farm = 0.0; _rest = 12.0; _hp = -1.0; _slow = 0.0)
@@ -82,6 +90,28 @@ func at(n: String, pos: Vector3, volume_db := 0.0, pitch := 1.0) -> void:
 	p.unit_size = r[0]; p.max_distance = far
 	p.global_position = pos
 	p.play()
+	if r[2] >= 3 and not n.begins_with("tonnerre") and ear().distance_to(pos) < far * 0.35: _duck = 1.1 ## une bete qui menace passe devant tout le reste
+
+## Un bouton survole se fait entendre a peine ; un seul branchement pour tous les ecrans.
+func _survole(n: Node) -> void:
+	if n is BaseButton: n.mouse_entered.connect(func() -> void: if not n.disabled: play("survol"))
+
+## Matiere sous des pieds : construction (bois, pierre, fer), terre labouree, puis terrain du lieu.
+func sol(pos: Vector3, fond: float) -> String:
+	if pos.y < -0.1 and fond < -0.1: return "pas_eau"
+	var s := Game.structures; var w := Game.world
+	if pos.y > fond + 0.08 and is_instance_valid(s):
+		var x: Dictionary = s.ray(pos + Vector3.UP * 0.5, Vector3.DOWN, 1.3)
+		if x.get("kind", "") == "structure": return ("pas_plancher" if str(x.b).begins_with("sol_") or x.b == "radeau" else "pas_bois") if s.fab.matiere(x.b) == "bois" else "pas_pierre"
+	if is_instance_valid(s) and s.get("ferme") and s.ferme.plots.has(Vector2i(floori(pos.x), floori(pos.z))): return "pas_terre"
+	var clim := str(w.biome_at(pos.x, pos.z).get("clim", "")) if is_instance_valid(w) else ""
+	if clim in ["volcan", "cristal"]: return "pas_pierre"
+	if clim == "froid": return "pas_neige"
+	if pos.y < 0.9 or clim in ["sec", "mer"]: return "pas_sable"
+	return "pas_feuilles" if clim == "humide" else "pas_herbe"
+func rigide(id: String) -> bool: return ["_os", "_ecaille", "_cristal"].any(func(m: String) -> bool: return id.ends_with(m)) ## armure qui cliquette
+func poste(st: String, fini := false) -> String: ## son d'un atelier ; sans atelier, on assemble a la main
+	return POSTES[st][1 if fini else 0] if POSTES.has(st) else ("fait_main" if fini else "poste_etabli")
 
 ## Position d'ecoute : camera active, sinon joueur.
 func ear() -> Vector3:
@@ -160,6 +190,7 @@ func _buses() -> void:
 	Settings.changed.connect(_volumes); _volumes()
 
 func _volumes() -> void:
+	_duck_v = 0.0
 	_vol("Master", float(Settings.v.get("volume", 0.8)))
 	_vol("Musique", float(Settings.v.get("musique", 0.5)))
 	_vol("Effets", float(Settings.v.get("effets", 1.0))); _vol("Interface", float(Settings.v.get("effets", 1.0)) * 0.8)
@@ -176,7 +207,7 @@ func _layer(file: String, bus: StringName, up: float, down: float) -> Dictionary
 
 func _loop(n: String) -> AudioStream:
 	var s := _pick(n)
-	if s is AudioStreamOggVorbis: s.loop = true
+	if s is AudioStreamOggVorbis: s.loop = not n in ["mus_exploration", "mus_ferme"] ## ces deux-la ont une vraie fin
 	return s
 
 func _fade(l: Dictionary, dt: float, anywhere: bool) -> void:
@@ -184,7 +215,7 @@ func _fade(l: Dictionary, dt: float, anywhere: bool) -> void:
 	if v == to: return
 	var p: AudioStreamPlayer = l.p
 	if to > 0.0 and not p.playing:
-		if p.stream == null: p.stream = _loop(l.f)
+		if p.stream == null or not anywhere: p.stream = _loop(l.f) ## une autre version du morceau a chaque retour
 		if p.stream == null: l.v = to; return
 		p.play(randf() * p.stream.get_length() if anywhere else 0.0)
 	v = move_toward(v, to, dt * float(l.up if to > v else l.down)); l.v = v
@@ -194,6 +225,7 @@ func _fade(l: Dictionary, dt: float, anywhere: bool) -> void:
 # --- evenements
 func _on_event(n: String, _d: Dictionary) -> void:
 	match n:
+		"sleeping": if _d.get("on", false): play("dormir")
 		"alerted":
 			_chase = 22.0
 			if _sting <= 0.0: play("alerte"); _sting = 25.0
@@ -204,7 +236,7 @@ func _process(dt: float) -> void:
 	_chase = maxf(0.0, _chase - dt); _sting = maxf(0.0, _sting - dt); _farm = maxf(0.0, _farm - dt)
 	_slow -= dt
 	if _slow <= 0.0: _slow = 0.4; _observe()
-	_choose_music(dt)
+	_choose_music(dt); _efface(dt); _corps(dt)
 	for l: Dictionary in _amb.values(): _fade(l, dt, true)
 	for l: Dictionary in _mus.values(): _fade(l, dt, false)
 	var to := 650.0 if underwater else 20000.0
@@ -214,6 +246,25 @@ func _process(dt: float) -> void:
 		for n: String in _low:
 			_low[n].cutoff_hz = maxf(_cut, 1400.0) if n == "Musique" else (maxf(_cut, 5000.0) if n == "Ambiance" else _cut)
 			AudioServer.set_bus_effect_enabled(AudioServer.get_bus_index(n), 0, _cut < 19999.0)
+
+## Musique et ambiances baissent le temps d'une menace, puis reviennent en douceur.
+func _efface(dt: float) -> void:
+	_duck = maxf(0.0, _duck - dt); var to := -7.0 if _duck > 0.0 else 0.0
+	if _duck_v == to: return
+	_duck_v = move_toward(_duck_v, to, dt * (45.0 if to < _duck_v else 5.0))
+	for b: Array in [["Musique", "musique", 0.5, 1.0], ["Ambiance", "ambiance", 1.0, GAIN_AMB]]:
+		AudioServer.set_bus_volume_db(AudioServer.get_bus_index(b[0]), linear_to_db(maxf(float(Settings.v.get(b[1], b[2])) * b[3], 0.001)) + _duck_v)
+
+## Le corps se plaint : ventre creux, froid, souffle court. Rare et discret, pour prevenir sans lasser.
+func _corps(dt: float) -> void:
+	var p := Game.player
+	if not Game.running or get_tree().paused or not is_instance_valid(p) or p.get("dead") or p.get("sleeping") or underwater: return
+	if float(p.hunger) < 25.0: _faim -= dt
+	if _faim <= 0.0: _faim = randf_range(45.0, 80.0) if p.hunger > 8.0 else randf_range(25.0, 40.0); play("faim", -7.0)
+	if float(p.exposure) < -0.45: _froid -= dt
+	if _froid <= 0.0: _froid = randf_range(9.0, 17.0); play("froid", -4.0)
+	_halete = maxf(0.0, _halete - dt)
+	if float(p.stam) < 12.0 and _halete <= 0.0: _halete = randf_range(2.6, 3.6); play("souffle_court", -6.0)
 
 ## Regarde autour du joueur (2 a 3 fois par seconde) et fixe les niveaux vises.
 func _observe() -> void:
@@ -252,8 +303,16 @@ func _observe() -> void:
 		"cendres": t.volcan = maxf(float(t.get("volcan", 0.0)), 0.6)
 		"brume": for a: String in t: t[a] = float(t[a]) * 0.7
 	var s := Game.structures
+	if _farm > 0.0 and not night and float(t.get("pluie", 0.0)) <= 0.0 and clim != "froid": t.ferme = 0.7; t.foret = float(t.get("foret", 0.0)) * 0.7 ## insectes au-dessus des cultures
 	if is_instance_valid(s) and s.has_method("sheltered") and bool(s.call("sheltered", pos)):
-		for a: String in t: t[a] = float(t[a]) * 0.45
+		var pluie := float(t.get("pluie", 0.0))
+		for a: String in t: t[a] = float(t[a]) * (0.2 if a == "pluie" else 0.45)
+		t.pluie_toit = pluie
+	var pl := Game.player ## l'air siffle en planant, en tombant ou a dos de bete volante
+	if is_instance_valid(pl) and not pl.get("dead"):
+		var vite: float = (pl.velocity as Vector3).length()
+		if pl.gliding or (pl.mount and pl.monture.en_vol): t.chute = clampf(vite / 16.0, 0.25, 0.9)
+		elif not pl.on_ground and pl.velocity.y < -9.0: t.chute = clampf((-pl.velocity.y - 9.0) / 14.0, 0.1, 1.0)
 	if underwater: t = {"sous_eau": 1.0}
 	_set_ambience(t)
 	_near_fires(s, pos); _near_crops(s, pos); _hunted(); _heartbeat()
@@ -263,7 +322,7 @@ func _observe() -> void:
 		_howl = randf_range(70.0, 200.0) if night else randf_range(200.0, 420.0)
 		if not underwater and _chase <= 0.0 and clim != "mer":
 			var a := randf() * TAU
-			at(["cri_grand", "cri_quad", "cri_trex", "cri_raptor"][randi() % 4], pos + Vector3(cos(a), 0.1, sin(a)) * randf_range(110.0, 145.0), -5.0, randf_range(0.8, 0.95))
+			at(["cri_grand", "cri_hadro", "cri_trex", "cri_sauropode", "cri_loup" if night else "cri_corne"][randi() % 5], pos + Vector3(cos(a), 0.1, sin(a)) * randf_range(95.0, 130.0), -6.0, randf_range(0.8, 0.95))
 
 func _set_ambience(t: Dictionary) -> void:
 	for a: String in _amb: _amb[a].to = clampf(float(t.get(a, 0.0)), 0.0, 1.0)
@@ -279,20 +338,22 @@ func _sea_level(w: Node, pos: Vector3) -> float: ## 0..1 selon la distance a l'e
 		if n > 0: best = maxf(best, float(r[1]) * minf(1.0, n / 3.0))
 	return best * clampf(1.0 - (pos.y - 15.0) / 60.0, 0.2, 1.0)
 
-func _near_fires(s: Node, pos: Vector3) -> void:
-	var near: Array[Vector3] = []
+func _near_fires(s: Node, pos: Vector3) -> void: ## feux, forges et arroseurs les plus proches
+	var near := []
 	if is_instance_valid(s):
 		for id: int in s.near(pos, 26.0):
-			var e: Dictionary = s.structures[id]
-			if e.b in ["feu_camp", "fourneau", "cheminee", "brasero"] and s.allume(e) and pos.distance_squared_to(e.pos) < 676.0: near.append(e.pos)
-	near.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_squared_to(pos) < b.distance_squared_to(pos))
-	for i in _fires.size():
-		var p := _fires[i]
-		if i >= near.size(): p.stop(); continue
-		if p.stream == null: p.stream = _loop("amb_feu")
-		if p.stream == null: return
-		if not p.playing: p.global_position = near[i]; p.play(randf() * p.stream.get_length())
-		elif p.global_position != near[i]: p.global_position = near[i]
+			var e: Dictionary = s.structures[id]; var d: float = pos.distance_squared_to(e.pos)
+			if SOURCES.has(e.b) and d < 676.0 and s.allume(e): near.append([d, e.pos, SOURCES[e.b]])
+	near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	near = near.slice(0, _fires.size()); var libres: Array[AudioStreamPlayer3D] = []
+	for p in _fires: ## une source deja servie garde son lecteur : rien ne se coupe en marchant
+		var i := near.find_custom(func(e: Array) -> bool: return p.playing and p.global_position == e[1] and p.get_meta("son", "") == e[2])
+		if i >= 0: near.remove_at(i)
+		else: p.stop(); libres.append(p)
+	for i in near.size():
+		var p := libres[i]; p.stream = _loop(near[i][2])
+		if p.stream == null: continue
+		p.set_meta("son", near[i][2]); p.global_position = near[i][1]; p.play(randf() * p.stream.get_length())
 
 func _near_crops(s: Node, pos: Vector3) -> void: ## au moins quatre plants autour du joueur : musique de la ferme
 	var f: Variant = s.get("ferme") if is_instance_valid(s) else null
@@ -333,9 +394,11 @@ func _choose_music(dt: float) -> void:
 	if m != _want: _want = m; _hold = 0.0
 	_hold += dt
 	_rest = maxf(0.0, _rest - dt)
-	if music != "" and music != "menu" and music != "combat": ## respiration : silence apres deux passages environ
+	if music != "" and music != "menu" and music != "combat": ## respiration : un morceau, puis un long silence
 		_played += dt
-		if _played > 165.0: _played = 0.0; _rest = randf_range(45.0, 100.0)
+		var l: Dictionary = _mus[music]
+		if _played > 2.0 and not l.p.playing and has("mus_" + music): _played = 0.0; l.v = 0.0; _rest = randf_range(50.0, 110.0) ## le morceau est fini
+		if _played > 235.0: _played = 0.0; _rest = randf_range(45.0, 100.0)
 	var quick := m == "combat" or m == "menu"
 	if m == music and (quick or _rest <= 0.0): return
 	if music == "combat" and m != "menu" and _hold > 1.0: _rest = maxf(_rest, 6.0)

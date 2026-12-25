@@ -123,6 +123,7 @@ func _get_drag_data(_p: Vector2) -> Variant:
 	var s = contenu()
 	if s == null:
 		return null
+	Sfx.play("glisser")
 	var z := size.x
 	var t := W.toile(Vector2(z, z), func(c: Control): W.objet(c.get_canvas_item(), s.id, Rect2(Vector2(-z * .5, -z * .5), Vector2(z, z))))
 	t.top_level = false

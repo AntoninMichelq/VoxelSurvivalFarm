@@ -41,7 +41,7 @@ func _physics_process(dt: float) -> void:
 		if s and s.get("kind", "") == "structure" and s.dist < best: best = s.dist; what = "bois"
 	var w: Dictionary = Game.world.ray(from, d, len)
 	if w and w.kind != "eau" and w.dist < best: best = w.dist; what = "sol"
-	elif w and w.kind == "eau" and not under: Sfx.at("plouf", w.pos, -12, 1.6)
+	elif w and w.kind == "eau" and not under: Sfx.at("ploc", w.pos)
 	global_position = from + d * best
 	if what == "": _face(); return
 	_stuck = true; _life = 0
@@ -51,7 +51,7 @@ func _physics_process(dt: float) -> void:
 		if _dodo: shooter.actions.endort(info, dmg * clampf(vel.length() / 40.0, .6, 1.1))
 		else: shooter.actions.strike(info, dmg * clampf(vel.length() / 40.0, .5, 1.15), crit)
 	else:
-		_grab = randf() < .65; global_position += d * .12; Sfx.at("coup_bois", global_position, -10, 1.4)
+		_grab = randf() < .65; global_position += d * .12; Sfx.at("fleche_plantee" if what == "bois" else "pas_terre", global_position, 0.0)
 
 ## La bola tournoie, large comme deux bras : elle s'enroule autour de ce qu'elle touche, sinon elle tombe et attend qu'on la ramasse.
 func _vole_bola(dt: float) -> void:
@@ -76,14 +76,14 @@ func _vole_bola(dt: float) -> void:
 				if mine: Game.dressage.entraver(h.id, CreatureCapture.BOLA); if is_instance_valid(shooter): shooter.hand.impact(false)
 				queue_free(); return
 			if mine and is_instance_valid(shooter): shooter.actions.say(non)
-			Sfx.at("coup_bois", h.pos, -8, .8); vel = Vector3(-d.x, .8, -d.z) * 1.4; _tour = 6.0; return
+			Sfx.at("bola_prise", h.pos, -9, 1.2); vel = Vector3(-d.x, .8, -d.z) * 1.4; _tour = 6.0; return
 	var best := l; var n := Vector3.ZERO; var s: Dictionary = Game.structures.ray(from, d, l + .1) if Game.structures else {}
 	if s and s.get("kind", "") == "structure" and s.dist < best + .1: best = maxf(s.dist - .1, 0.0); n = -d
 	var w: Dictionary = Game.world.ray(from, d, l + .1)
 	if w and w.kind != "eau" and w.dist < best + .1: best = maxf(w.dist - .06, 0.0); n = Vector3.UP
-	elif w and w.kind == "eau" and not under: Sfx.at("plouf", w.pos, -8, 1.3)
+	elif w and w.kind == "eau" and not under: Sfx.at("ploc", w.pos, 3.0, .8)
 	global_position = from + d * best
 	if n == Vector3.ZERO: return
-	Sfx.at("coup_bois", global_position, -9, 1.1)
+	Sfx.at("pas_terre", global_position, 4.0, .8)
 	if n != Vector3.UP: vel = Vector3(-vel.x * .12, 0, -vel.z * .12); _tour = 5.0; return # contre un mur ou un tronc, elle retombe au pied
 	global_position.y = maxf(global_position.y, w.pos.y + .065); _stuck = true; _life = 0.0; _bola.rotation = Vector3(0, _bola.rotation.y, 0); CreatureCapture.bras(_bola, -.02, .8)

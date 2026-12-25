@@ -1112,7 +1112,7 @@ func _message(de: String, t: String) -> void:
 	l.add_theme_constant_override("outline_size", 6)
 	l.custom_minimum_size.x = minf(420, size.x * .5 - 250)
 	_msgs.add_child(l)
-	Sfx.play("clic", -12, 1.3)
+	Sfx.play("deposer", -4, 1.2)
 	var tw := l.create_tween()
 	tw.tween_interval(14)
 	tw.tween_property(l, "modulate:a", 0.0, 1.5)

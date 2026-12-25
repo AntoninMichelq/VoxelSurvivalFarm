@@ -132,7 +132,7 @@ static func _effet(k: String, v: float) -> String:
 	return "%+d %% %s" % [roundi(v * 100), {"stam": "d'endurance", "need": "de faim et de soif", "stealth": "de distance de repérage", "breath": "de souffle", "speed": "de vitesse", "dmg": "de dégâts", "crit": "de coups critiques", "bow": "de dégâts à l'arc", "loot": "de butin", "alpha": "contre les alphas", "harvest": "de récolte", "grow": "de vitesse de pousse", "sell": "au prix de vente", "gather": "de ressources", "wear": "d'usure", "build": "de solidité", "craft": "de vitesse de fabrication", "trust": "de confiance", "pet_dmg": "de dégâts", "pet_hp": "de vie", "ride": "de vitesse"}.get(k, "")]
 func _apprendre() -> void:
 	if not Game.player.learn(choisi):
-		Sfx.play("clic", -6, .6)
+		Sfx.play("refuser")
 		return
 	var c := _centre(choisi)
 	for i in 34:

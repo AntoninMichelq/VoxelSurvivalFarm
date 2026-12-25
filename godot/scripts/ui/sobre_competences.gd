@@ -71,7 +71,7 @@ func _construire() -> void:
 		l.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 		l.draw.connect(_dessine_ligne.bind(l, b))
 		l.focus_entered.connect(_montrer.bind(b))
-		l.pressed.connect(func(): Sfx.play("clic", -6); _montrer(b))
+		l.pressed.connect(func(): Sfx.play("onglet"); _montrer(b))
 		l.gui_input.connect(_touche_ligne)
 		_lignes[b] = poser(l, Rect2(64, 128 + i * 56, 220, 48))
 	poser(W.toile(Vector2(300, 110), _dessine_points), Rect2(80, 760, 260, 100))
@@ -167,7 +167,7 @@ func _touche(e: InputEvent, id: String, k: Button) -> void:
 		if e.double_click:
 			_apprendre()
 		elif id != choisi:
-			Sfx.play("clic", -6)
+			Sfx.play("clic")
 		k.grab_focus(true)
 		_choisir(id)
 		k.accept_event()
@@ -212,7 +212,7 @@ func _apprendre() -> void:
 	for id in _n:
 		avant[id] = _etat(id)
 	if not Game.player.learn(choisi):
-		Sfx.play("clic", -6, .6)
+		Sfx.play("refuser")
 		return
 	maj()
 	_n[choisi].grab_focus()

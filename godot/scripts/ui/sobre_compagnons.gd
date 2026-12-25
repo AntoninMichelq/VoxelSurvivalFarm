@@ -129,7 +129,7 @@ func _ranger() -> void: ## l'ordre ne bouge pas sous la souris : seules les nouv
 			b.custom_minimum_size = Vector2(416, 72)
 			b.draw.connect(_dessine_ligne.bind(b, cid))
 			b.focus_entered.connect(choisir.bind(cid))
-			b.pressed.connect(func(): Sfx.play("clic", -6); choisir(cid))
+			b.pressed.connect(func(): Sfx.play("onglet"); choisir(cid))
 			_liste.add_child(b)
 			_lignes[cid] = b
 	if not choisi in _ids:
@@ -297,7 +297,7 @@ func _suite(la: String, r: String) -> void: ## r : pourquoi ce n'est pas possibl
 	_mot = r + "."
 	_mot_t = 5.0
 	if r != "":
-		Sfx.play("clic", -6, .6)
+		Sfx.play("refuser")
 	_maj_boutons()
 func _ordonner(o: String) -> void: _suite("ordre", B.ordonner([fiche()], o) if fiche() else "")
 func donner(id: String) -> void: _suite("repas", B.nourrir(fiche(), id))
