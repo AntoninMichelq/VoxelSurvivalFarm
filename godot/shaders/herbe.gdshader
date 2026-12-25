@@ -19,12 +19,12 @@ void vertex(){
 	p.xz += dep; p.y -= dot(dep, dep) * .5;
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(p, 1.0)).xyz;
 	vec2 vx = w.xz; vec4 na = texture(bruit, vx / 46.0), nb = texture(bruit, vx / 13.0 + .37);
-	vec3 c = mix(texelFetch(pal, id, 0).rgb, texelFetch(pal, id + ivec2(1, 0), 0).rgb, smoothstep(.49, .53, na.x * .65 + nb.y * .35));
-	c = mix(c, texelFetch(pal, id + ivec2(2, 0), 0).rgb, smoothstep(.59, .63, na.z * .6 + nb.w * .4) * .85);
+	vec3 c = mix(texelFetch(pal, id, 0).rgb, texelFetch(pal, id + ivec2(1, 0), 0).rgb, (.15 + .6 * smoothstep(.49, .53, na.x * .65 + nb.y * .35)));
+	c = mix(c, texelFetch(pal, id + ivec2(2, 0), 0).rgb, smoothstep(.59, .63, na.z * .6 + nb.w * .4) * .45);
 	vec4 p10 = texelFetch(pal, id + ivec2(10, 0), 0);
 	c *= mix(.62, 1.2, smoothstep(0.0, .42, haut)) *  (.92 + .16 * al);
 	if (w_meteo.y > .1) c = mix(c, vec3(.86, .91, .97), w_meteo.y * step(.2, haut) * .8);
 	col = c; NORMAL = normalize(mix(NORMAL, (inverse(MODEL_MATRIX) * vec4(0.0, 1.0, 0.0, 0.0)).xyz, .72));
 }
-void fragment(){ if (!FRONT_FACING) NORMAL = -NORMAL; float g = dot(col, vec3(.3, .59, .11)); ALBEDO = max(mix(vec3(g), col, 1.18), 0.0) * 1.06; ROUGHNESS = 1.0; AO = 1.0; }
+void fragment(){ if (!FRONT_FACING) NORMAL = -NORMAL; float g = dot(col, vec3(.3, .59, .11)); ALBEDO = max(mix(vec3(g), col, 1.04), 0.0) * 1.06; ROUGHNESS = 1.0; AO = 1.0; }
 #include "res://shaders/toon.gdshaderinc"

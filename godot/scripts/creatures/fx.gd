@@ -24,12 +24,12 @@ const BLIND := """
 shader_type canvas_item;
 uniform float force = 0.0;
 float h(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 45758.5); }
+float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
 void fragment(){
-	vec2 c = floor(UV * vec2(64.0, 36.0)); vec2 q = c / vec2(64.0, 36.0) - .5;
-	float n = h(floor(c / 3.0)) * .5 + h(c) * .2;
-	float coul = h(vec2(c.x, 3.0)) * .25 * (1.0 - force) * smoothstep(.0, 1.0, UV.y);
-	float m = step((1.0 - length(q * vec2(1.25, 1.1)) * 1.25) * .85 + n * .4 - coul, force * .98); // les bords d'abord, le centre reste trouble
-	vec3 col = mix(vec3(.10, .22, .03), vec3(.42, .62, .10), h(c + 9.0));
+	vec2 q = UV - .5, c = UV * vec2(16.0, 9.0);
+	float n = n2(c * .8) * .5 + n2(c * 1.9 + 4.0) * .2, coul = n2(vec2(c.x * 2.2, 3.0)) * .25 * (1.0 - force) * smoothstep(.0, 1.0, UV.y);
+	float v = force * .98 - ((1.0 - length(q * vec2(1.25, 1.1)) * 1.25) * .85 + n * .4 - coul); // les bords d'abord, le centre reste trouble
+	float m = smoothstep(0.0, .012, v); vec3 col = mix(vec3(.16, .30, .05), vec3(.46, .68, .12), smoothstep(.02, .05, v) * (.7 + .3 * step(.55, n2(c * 1.3 + 9.0))));
 	COLOR = vec4(col, m * .97 * smoothstep(0.0, .15, force));
 }
 """
@@ -37,11 +37,12 @@ const ETATS := """
 shader_type canvas_item;
 uniform vec4 teinte : source_color = vec4(.5, .0, .0, 1.0); uniform float force = 0.0; uniform float bat = 1.0;
 float h(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 45758.5); }
+float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
 void fragment(){
-	vec2 c = floor(UV * vec2(96.0, 54.0)); vec2 q = abs(c / vec2(96.0, 54.0) - .5) * 2.0;
-	float b = pow(max(q.x, q.y), 5.0) + pow(q.x * q.y, 2.0) * .8;
-	float a = clamp((b - .34 + h(c) * .22) * 1.1, 0.0, 1.0) * force * (.75 + .25 * sin(TIME * 6.0 * bat));
-	COLOR = vec4(teinte.rgb * (.75 + .5 * h(c + 7.0)), a);
+	vec2 q = abs(UV - .5) * 2.0;
+	float b = pow(max(q.x, q.y), 5.0) + pow(q.x * q.y, 2.0) * .8, o = n2(UV * vec2(14.0, 8.0) + TIME * .15) * .22, x = (b - .34 + o) * 1.1;
+	float a = (.5 * smoothstep(.10, .14, x) + .3 * smoothstep(.40, .44, x) + .2 * smoothstep(.75, .8, x)) * force * (.75 + .25 * sin(TIME * 6.0 * bat)); // trois bandes ondulees
+	COLOR = vec4(teinte.rgb, a);
 }
 """
 ## etat -> [couleur du bord, force, battement, message, cause de mort]

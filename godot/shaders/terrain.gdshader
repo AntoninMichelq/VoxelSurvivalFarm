@@ -46,12 +46,12 @@ void fragment(){
 	// biome : le noeud le plus proche du treillis, sur un trace ondule
 	vec2 lp = (wp.xz - org) / 8.0 + (nl.xy - .5) * 2.2 + (nm.yz - .5) * 1.6;
 	vec4 bi = texelFetch(bio, clamp(ivec2(floor(lp + .5)), ivec2(0), ivec2(int(bn) - 1)), 0);
-	int b = int((clamp((nm.x - .5) * 2.4 + (nl.z - .5) * 1.2 + .5, .01, .99) < bi.z ? bi.y : bi.x) + .5);
+	int b = int((clamp((nm.x - .5) * 1.5 + (nl.z - .5) * .3 + .5, .01, .99) < bi.z ? bi.y : bi.x) + .5);
 	vec4 p10 = texelFetch(pal, ivec2(10, b), 0), p11 = texelFetch(pal, ivec2(11, b), 0);
 	float cr = creuse(wp.xz - org), rough = 1.0; vec3 em = vec3(0.0);
 	// couche vegetale : trois teintes en grandes taches
-	vec3 c = mix(P(b, 0), P(b, 1), bd_(.51, na.x * .65 + nb.y * .35, l));
-	c = mix(c, P(b, 2), bd_(.61, na.z * .6 + nb.w * .4, l) * .85);
+	vec3 c = mix(P(b, 0), P(b, 1), .15 + .6 * bd_(.51, na.x * .65 + nb.y * .35, l));
+	c = mix(c, P(b, 2), bd_(.61, na.z * .6 + nb.w * .4, l) * .45);
 	// roche en strates larges, terre a mi-pente
 	float st = wp.y + (na.y - .5) * 5.0 * (1.0 - p11.z * .75) + (nb.x - .5) * .9;
 	float bd = fract(st * mix(.23, .31, p11.z)), bl = l + .02;
@@ -84,5 +84,5 @@ void fragment(){
 		float n1 = texture(bruit, wp.xz / 9.0 + TIME * vec2(.021, .013)).x, n2 = texture(bruit, wp.xz / 7.3 - TIME * vec2(.017, .022)).y; float ca = 1.0 - smoothstep(.02, .035, abs(n1 - n2));
 		em += c * vec3(.7, 1.0, .95) * ca * .6 * w_soleil.w * exp(wp.y * .10) * smoothstep(0.0, -.5, wp.y);
 	}
-	float g = dot(c, vec3(.3, .59, .11)); ALBEDO = max(mix(vec3(g), c, 1.18), 0.0) * 1.06; ROUGHNESS = rough; EMISSION = em;
+	float g = dot(c, vec3(.3, .59, .11)); ALBEDO = max(mix(vec3(g), c, 1.04), 0.0) * 1.06; ROUGHNESS = rough; EMISSION = em;
 }

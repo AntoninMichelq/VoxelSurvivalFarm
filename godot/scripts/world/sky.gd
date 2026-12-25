@@ -24,7 +24,7 @@ func setup(w: Node3D, noise: Texture2D) -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES; env.tonemap_white = 6.0
 	env.fog_enabled = true; env.fog_mode = Environment.FOG_MODE_DEPTH; env.fog_density = 1.0
 	we.environment = env; add_child(we)
-	sun.shadow_enabled = true; sun.light_angular_distance = 0.0; sun.shadow_bias = .04; sun.shadow_normal_bias = 1.2; sun.shadow_blur = .7; sun.directional_shadow_blend_splits = true; add_child(sun)
+	sun.shadow_enabled = true; sun.light_angular_distance = 0.0; sun.shadow_bias = .07; sun.shadow_normal_bias = 2.4; sun.shadow_blur = .7; sun.directional_shadow_blend_splits = true; add_child(sun)
 	fill.shadow_enabled = false; fill.light_specular = 0.0; fill.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY; sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY; add_child(fill)
 	var pm := PlaneMesh.new(); pm.size = Vector2(2400, 2400); pm.subdivide_depth = 24; pm.subdivide_width = 24; water.mesh = pm; water_mat.shader = load("res://shaders/eau.gdshader"); water_mat.set_shader_parameter("bruit", bruit)
 	water.material_override = water_mat; water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; water.extra_cull_margin = 100; add_child(water)
