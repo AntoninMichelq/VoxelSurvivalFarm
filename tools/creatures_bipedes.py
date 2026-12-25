@@ -131,14 +131,11 @@ def oeil(h,s,xs,y,z,r,iris,dark,fente=True):
     if nh>=4 and not fente: pave(h,o(X0,X1+.02*q),(y1-2*q,y1-q),(zc,zc+q),'#ffffff')
     return y1,z0,z1
 def dents(p,xf,yf,z0,z1,L,sens,n=0,crocs=(),col=T):
-    """rangee de dents d'un voxel (deux pour les crocs des grandes especes) separees par un vide ; xf, yf : fonctions de z"""
-    q=vox(p);a,b=cale(p,2,z0),cale(p,2,z1);m=int(round((b-a)/q));w=2 if L>4.6*q else 1;pas=w+1
-    if n: pas=max(pas,int(m/n))
+    """rangee de dents coniques, une grande une petite ; xf, yf : fonctions de z ; crocs : rangs des plus longues"""
+    m=max(4,int(round(n*.62)));pas=(z1-z0)/m;r=min(abs(pas)*.42,L*.30)
     for s in(-1,1):
-        for i,k in enumerate(range(0,m-w+1,pas)):
-            z=a+k*q;l=L*(1.35 if i in crocs else (.72 if i%2 else 1.));x=xf(z+q/2);y=yf(z+q/2);t=cale(p,0,s*x);xx=(t-q*w,t) if s>0 else (t,t+q*w)
-            e=y+sens*l;pave(p,xx,(min(y-sens*1.2*q,e),max(y-sens*1.2*q,e)),(z,z+q*w),col if i%3 else T2)
-            if w==2: pave(p,(xx[0]+.5*q,xx[0]+1.5*q),(min(e,e+sens*q),max(e,e+sens*q)),(z+.5*q,z+1.5*q),col)
+        for i in range(m):
+            z=z0+(i+.5)*pas;l=L*(1.15 if i in crocs else .62 if i%2 else .88);x=xf(z);y=yf(z);k=r*(1.1 if i in crocs else .8 if i%2 else 1.);p.cap((s*(x-k*.7),y-sens*k*.8,z),(s*(x-k*.55),y+sens*l,z+l*.12),k,k*.16,col,hard=True)
 # --------------------------------------------------------------------------------------------- bipede general
 def bip(H,base,belly,dark,kind='megalo',hl=.5,pat='tigre',ps=1.,seed=1,ac=None,zone=(),fine=1.,eye='#ffcc22',lo=-.38,
         L=1.,B=1.,D=1.,rise=0.,chest=1.,vent=0.,dos=None,nl=.42,na=48,nr=None,ncol=None,incl=0.,hbase=None,gorge=None,
