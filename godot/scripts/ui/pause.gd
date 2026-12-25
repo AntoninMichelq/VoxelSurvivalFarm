@@ -17,6 +17,8 @@ func _construire() -> void:
 	v.add_child(r)
 	premier_focus(r)
 	v.add_child(W.btn("Réglages", func(): hud.ouvrir("reglages"), "roue", "", 21))
+	if not Game.player.dead:
+		v.add_child(W.btn("Tutoriel", func(): hud.ouvrir("carnet"), "drapeau", "", 21))
 	v.add_child(W.btn("Aide", func(): hud.ouvrir("aide"), "parchemin", "", 21))
 	v.add_child(W.btn("Sauvegarder", func(): Game.toast.emit("Partie sauvegardée" if Save.write() else "La sauvegarde a échoué", "bien"), "coche", "", 21))
 	v.add_child(W.btn("Menu principal", func(): hud.quitter(false), "maison", "", 21))

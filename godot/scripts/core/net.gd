@@ -3,6 +3,7 @@ extends Node
 ## Toute modification PARTAGEE du monde passe par une operation : Net.op("nom", {donnees}).
 ##   client -> hote : check.call(op, peer) -> bool (peut completer op, ex. tirage du butin) -> apply.call(op) chez tous.
 signal joined(id: int); signal left(id: int); signal connected; signal failed(why: String); signal chat(from: String, text: String)
+signal fait(n: String, d: Dictionary) ## operation acceptee par l'hote et appliquee ici (d.by : son auteur)
 const PORT := 24545; const MAX := 8
 ## Ce qu'un invite peut demander, avec un exemple de chaque champ (« ? » : facultatif). Le reste est reserve a l'hote.
 const V := Vector3.ZERO; const C := Vector4i.ZERO
@@ -116,9 +117,9 @@ func _run(n: String, d: Dictionary, peer: int) -> void:
 	d["by"] = peer
 	if _ops[n][0].is_valid() and not _ops[n][0].call(d, peer): return
 	if online: _do.rpc(n, d)
-	_ops[n][1].call(d)
+	_ops[n][1].call(d); fait.emit(n, d)
 @rpc("authority", "reliable") func _do(n: String, d: Dictionary) -> void:
-	if Game.running and _ops.has(n): _ops[n][1].call(d) # avant l'instantane de l'hote, rien ne nous concerne
+	if Game.running and _ops.has(n): _ops[n][1].call(d); fait.emit(n, d) # avant l'instantane de l'hote, rien ne nous concerne
 # --- effets sur UN joueur, appeles par l'hote
 func give(peer: int, items: Dictionary, xp := 0, gold := 0) -> void:
 	if peer == me(): _give(items, xp, gold)

@@ -38,6 +38,7 @@ var _outil := ""
 var _outil_t := 0.0
 var _aides_n := 99
 var _amis_n := 0
+var _signet: Control ## marque-page du tutoriel, a gauche de l'heure
 var _raft := false
 var _bete_h := 36.0
 
@@ -52,6 +53,9 @@ func _ready() -> void:
 	_bous = _pose(Vector2(440, 62), _d_cap)
 	_annonce = _pose(Vector2(900, 84), _d_titre)
 	_heure = _pose(Vector2(340, 62), _d_temps)
+	_signet = preload("res://scripts/tuto/signet.gd").new()
+	_signet.vue = self
+	add_child(_signet)
 	_but = _pose(Vector2(380, 84), _d_objectif)
 	_equipe = _pose(Vector2(660, 400), _d_amis)
 	_troupe = _pose(Vector2(330, 160), _d_troupe)
@@ -273,7 +277,7 @@ func _process(dt: float) -> void:
 	_fondu(_bous, hud.reperes or hud.sac_mort is Vector3, dt, 3)
 	_fondu(_cib, _t - _bete_t < 1.2, dt)
 	_fondu(_annonce, _ann_t > .25, dt, 4)
-	_fondu(_but, _but_n >= 0 and (not ds or _but_t > 0), dt, 2.5)
+	_fondu(_but, _but_n >= 0 and (not ds or _but_t > 0 or p.progress.tuto.suivie != ""), dt, 2.5)
 	_fondu(_niv, not ds or _niv_t > 0, dt, 3)
 	_fondu(_bonus, not p.buffs.is_empty(), dt)
 	_fondu(_nomt, _nom_t > 0 and p.held() != null and not bati, dt, 6)
@@ -304,7 +308,7 @@ func _minuteurs(dt: float, p: Node, ds: bool, ch: Node) -> void:
 		_pts_vu = p.points
 		_quart = q
 		_niv.queue_redraw()
-	var n: int = p.quest_progress() if not p.quest().is_empty() else -1
+	var n := _suivi(p)
 	if n != _but_n:
 		_but_n = n
 		_but_t = 12.0
@@ -516,22 +520,23 @@ func _d_temps(c: Control) -> void:
 	if p == null:
 		return
 	var ci := c.get_canvas_item()
-	var w: float = _ecrit_o(ci, Vector2(32, 26), W.heure(Game.time), 20, So.ENCRE, 0, 600)
+	var x: float = 32.0 + _signet.place()
+	var w: float = _ecrit_o(ci, Vector2(x, 26), W.heure(Game.time), 20, So.ENCRE, 0, 600)
 	var h := 24.0
 	if _lieu_a > .01:
 		var a := Color(So.ENCRE, _lieu_a)
-		w += 16 + _ecrit_o(ci, Vector2(32 + w + 16, 27), "Jour %d" % Game.day, 18, a, 0, 500)
+		w += 16 + _ecrit_o(ci, Vector2(x + w + 16, 27), "Jour %d" % Game.day, 18, a, 0, 500)
 		var ex: float = p.exposure
 		var t := "%d °C, %s" % [roundi(p.temp), String(METEO.get(Game.world.local_weather(p.global_position) if Game.world else Game.weather, "Clair")).to_lower()]
 		if absf(ex) > .45:
 			t = "%s, %d °C" % ["Tu gèles" if ex < 0 else "Tu as trop chaud", roundi(p.temp)]
 			a = Color(So.DANGER, _lieu_a)
-		w = maxf(w, _ecrit_o(ci, Vector2(32, 54), t, 18, a, 0, 500))
+		w = maxf(w, _ecrit_o(ci, Vector2(x, 54), t, 18, a, 0, 500))
 		h = 50
-	_note("heure", c, Rect2(32, 26, w, h))
+	_note("heure", c, Rect2(x, 26, w, h))
 func _d_objectif(c: Control) -> void:
 	var p := Game.player
-	var q: Dictionary = p.quest() if p else {}
+	var q: Dictionary = p.progress.tuto.affiche() if p else {}
 	if q.is_empty():
 		return
 	var ci := c.get_canvas_item()
@@ -541,7 +546,7 @@ func _d_objectif(c: Control) -> void:
 		w = maxf(w, _ecrit_o(ci, Vector2(32, i * 24), l[i], 19, So.ENCRE, 0, 600))
 	var y := l.size() * 24.0
 	if int(q.n) > 1:
-		var n: int = p.quest_progress()
+		var n: int = q.v
 		So.pave(ci, Rect2(30, y + 8, 144, 9), So.FOND_JEU, 4)
 		So.jauge(ci, Rect2(32, y + 10, 140, 5), n / float(q.n))
 		w = maxf(w, 154 + _ecrit_o(ci, Vector2(186, y + 2), "%d sur %d" % [n, int(q.n)], 18, So.ENCRE, 0, 500))

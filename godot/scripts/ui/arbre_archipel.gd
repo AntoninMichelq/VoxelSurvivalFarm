@@ -36,7 +36,7 @@ func _regler() -> void:
 	plein_cadre = true
 	sans_cadre = true
 	voile = 0
-	coin_onglets = Vector2(966, 36)
+	coin_onglets = Vector2(852, 36)
 func _fond(t: Control) -> void:
 	_fond_t = t
 	A.ciel(t.get_canvas_item(), t.size, _t)

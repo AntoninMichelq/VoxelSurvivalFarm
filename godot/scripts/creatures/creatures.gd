@@ -1,6 +1,7 @@
 class_name Creatures extends Node3D
 ## Faune : simulation sur l'hote, diffusion compacte ~12 Hz, interpolation chez les invites. API : list, ray, hit, noise, spawn_at, hunting.
 signal struck(id: int, peer: int, dmg: float) ## hote : un joueur vient d'etre touche
+signal acte(c: Creature, type: String) ## une bete commence une action, chez chacun
 const ACTS: Array[String] = ["cry", "roar", "bite", "claw", "headbutt", "wall", "tail", "stomp", "boom", "leap", "charge", "dive", "spit", "splash", "crache", "grab", "secoue", "souffle", "jet", "appel", "affut", "eclat", "decharge", "gratte"]
 const ALT_BLOOD := 1.35 ## une proie qui saigne se sent de loin
 const NET_DT := 1.0 / 12.0

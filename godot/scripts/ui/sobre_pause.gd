@@ -16,6 +16,8 @@ func _construire() -> void:
 	corps.add_child(r)
 	r.grab_focus.call_deferred(true)
 	corps.add_child(El.btn("Réglages", func(): hud.ouvrir("reglages")))
+	if not Game.player.dead:
+		corps.add_child(El.btn("Tutoriel", func(): hud.ouvrir("carnet")))
 	corps.add_child(El.btn("Aide", func(): hud.ouvrir("aide")))
 	var s := El.btn("Enregistrer", func(): pass)
 	s.pressed.connect(func():

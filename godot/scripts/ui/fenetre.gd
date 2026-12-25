@@ -3,7 +3,7 @@ extends Control
 const Peau := preload("res://scripts/ui/skin.gd")
 const W := preload("res://scripts/ui/w.gd")
 const Case := preload("res://scripts/ui/case.gd")
-const ONGLETS := [["inventaire", "Sac et fabrication", "sac", "inventaire"], ["competences", "Compétences", "arbre", "competences"], ["carte", "Carte", "carte", "carte"], ["journal", "Objectifs", "parchemin", "journal"], ["compagnons", "Compagnons", "patte", "compagnons"], ["construire", "Construire", "marteau", "construire"]]
+const ONGLETS := [["inventaire", "Sac et fabrication", "sac", "inventaire"], ["competences", "Compétences", "arbre", "competences"], ["carte", "Carte", "carte", "carte"], ["journal", "Objectifs", "parchemin", "journal"], ["carnet", "Tutoriel", "drapeau", "carnet"], ["compagnons", "Compagnons", "patte", "compagnons"], ["construire", "Construire", "marteau", "construire"]]
 signal fermee
 var hud: Node
 var args := {}

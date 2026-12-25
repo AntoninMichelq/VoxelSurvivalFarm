@@ -21,6 +21,7 @@ COMMANDES (clavier AZERTY, modifiables dans Réglages > Touches)
   Clic gauche      attaquer, utiliser   Clic droit      viser, se protéger
   Tab              sac et fabrication   K               arbre de compétences
   B                construire           J               objectifs et bestiaire
+  O                tutoriel
   M                carte                V               vue à la 3e personne
   L                compagnons           Clic molette    siffler (maintenir : ordres)
   G                jeter                T               discuter
@@ -48,6 +49,7 @@ BIEN DÉMARRER
   1. Ramasse du bois, de la pierre et des fibres, puis fabrique une hache et une lance (Tab).
   2. Pose un feu de camp avant la nuit et mange de la viande grillée.
   3. Suis les objectifs (J) : ils mènent jusqu'à la ferme et au tyrannosaure.
+     Le tutoriel (O) apprend chaque geste par de petites missions, dans l'ordre que tu veux.
   Au premier jour, tu as environ deux minutes et demie de répit. Ensuite, ils arrivent.
 
 JOUER À PLUSIEURS (jusqu'à 8)
