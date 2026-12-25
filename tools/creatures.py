@@ -74,6 +74,7 @@ HEADS={
  lo=[(.0,-.06,-.15,.10),(.2,-.10,-.19,.12),(.5,-.065,-.14,.09),(.8,-.05,-.105,.06),(.95,-.05,-.09,.035)],eye=(.27,.06),teeth=(0,0,0),es=.050),
 }
 HEADS['compy']=dict(HEADS['raptor'],es=.080,teeth=(7,.05,.013))
+FINTETE=.72 # voxels plus fins pour la tete et la machoire
 def theropod(H,base,belly,dark,pat='stripes',eye='#ffcc22',kind='rex',hl=.60,neck=1.,arm=1.,bulk=1.,tail=1.,feat=(),seed=1,horn='#d9cba8',crestc='#c0392b',ps=1.,legr=1.,fing=3,chest=1.,scars=0,long=1.,sock=None):
     S=H;P,new=rig(S,.05);B=bulk;Z=long
     sk=lambda **k:hide(base,belly,dark,S,pat,seed,ps,**k)
@@ -105,10 +106,8 @@ def theropod(H,base,belly,dark,pat='stripes',eye='#ffcc22',kind='rex',hl=.60,nec
         h.cap((s*ex*.80,eyy+es*2.5,X(et-.10)),(s*ex*.84,eyy+es*1.35,X(et+.15)),es*1.15,es*.75,mix(dark,base,.25),hard=True) # arcade froncee
         h.box((s*ex*.95,eyy,ez),(es*.70,es,es*1.45),eye,1);h.box((s*ex*1.02,eyy,ez-es*.75),(es*.72,es*1.02,es*.36),BLACK)
         h.box((s*wu(.93)*.70,yt(.93)-.040*f,X(.935)),(wu(.93)*.28,.013*f,.020*f),BLACK)                                     # narine
-        nt,tl,tr=hd['teeth']
-        for i in range(nt):
-            t=.30+(.66 if kind!='carno' else .60)*i/(nt-1);L=tl*f*(1.25 if i in(2,3,nt-3) else (.62 if i%2 else 1));x=s*wu(t)*.86
-            h.cap((x,yb(t)+.02*f,X(t)),(x*.97,yb(t)+.012*f-L,X(t)+.014*f),tr*f,tr*f*.35,T if i%3 else T2,hard=True)
+    nt,tl,tr=hd['teeth'];h.fin=FINTETE
+    if nt: h.rang=(lambda z:wu((nz+.02*f-z)/f)*.97,lambda z:yb((nz+.02*f-z)/f),X(.96 if kind!='carno' else .90),X(.31),tl*f,-1,nt*1.7,(1,2,6))
     # reliefs
     if 'boss' in feat:
         for i in range(5): h.ell((0,yt(.45+.1*i)+.004*f,X(.45+.1*i)),(.035*f,.022*f,.028*f),dark,hard=True)
@@ -138,10 +137,8 @@ def theropod(H,base,belly,dark,pat='stripes',eye='#ffcc22',kind='rex',hl=.60,nec
     j.loft([(X(t),y0+(a+d)/2*f,w*f*.93,(a-d)/2*f,(a-d)/2*f) for t,a,d,w in jl],jc,p=2.6,sm=.03)
     j.loft([(X(t),JT(t)-.008*f,JW(t)*.70,.02*f,.022*f) for t in(.14,.3,.5,.7,.86)],MOUTH,p=3,mode='paint')
     j.loft([(X(t),JT(t)+.006*f,JW(t)*.42*w,.018*f,.02*f) for t,w in((.16,1),(.4,1.05),(.62,.95),(.76,.4))],GUM,p=2,hard=True)
-    for s in(-1,1):
-        nt,tl,tr=hd['teeth']
-        for i in range(nt-1):
-            t=.33+(.58 if kind!='carno' else .54)*i/(nt-1);j.cap((s*JW(t)*.78,JT(t)-.01*f,X(t)),(s*JW(t)*.76,JT(t)+tl*f*(.55 if i%2 else .8),X(t)+.01*f),tr*f*.9,tr*f*.35,T,hard=True)
+    j.fin=FINTETE
+    if nt: j.rang=(lambda z:JW((nz+.02*f-z)/f)*.82,lambda z:JT((nz+.02*f-z)/f),X(.90),X(.34),tl*f*.62,1,nt*1.4,())
     if 'wattle' in feat: j.ell((0,JT(.3)-.20*f,X(.25)),(.025*f,.09*f,.16*f),crestc,hard=True)
     # cicatrices
     for i in range(scars):
@@ -728,3 +725,8 @@ if __name__=='creatures':
     for _f in sorted(_gl.glob(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)),'creatures_*.py'))):
         try: _il.import_module(_os.path.basename(_f)[:-3])
         except Exception as _e: print('creatures.py : fichier ignore',_os.path.basename(_f),repr(_e),file=_sy.stderr)
+    _b=_sy.modules['creatures_bipedes'] # dents nettes, calees sur la grille : il faut connaitre la taille des voxels
+    for _P,_v in CREA.values():
+        _b.VOX[0]=_v
+        for _p in _P:
+            if hasattr(_p,'rang'): _b.dents(_p,*_p.rang)

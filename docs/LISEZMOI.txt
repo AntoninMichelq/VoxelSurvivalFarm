@@ -1,4 +1,4 @@
-VOXEL SURVIVAL FARM, version 0.3.0
+VOXEL SURVIVAL FARM, version 0.4.0
 
 LANCER LE JEU
   Windows : décompresse le dossier, puis double-clique sur VoxelSurvivalFarm.exe.
@@ -7,7 +7,7 @@ LANCER LE JEU
   Linux   : décompresse, puis lance ./VoxelSurvivalFarm.x86_64
             (si besoin, avant : chmod +x VoxelSurvivalFarm.x86_64)
   Rien à installer. Il faut une carte graphique compatible Vulkan ; sinon le jeu passe en OpenGL.
-  Tes parties des versions 0.1 et 0.2 marchent toujours.
+  Tes parties des versions précédentes marchent toujours.
 
 NOUVEAU DANS LA 0.3
   - Les 192 espèces s'apprivoisent, du dodo au tyrannosaure. Tes compagnons te suivent, te défendent et gardent ta maison.

@@ -65,7 +65,7 @@ void fragment(){
 		float fo = bas + (texture(bruit, c / 6.0 + t * .012).y - .5) * .55;
 		float l1 = step(fo, .16), l2 = step(abs(fo - .34 - .16 * sin(t * .9 + texture(bruit, c / 40.0).x * 20.0)), .055);
 		float cr = step(1.66 - w_meteo.z * .14, w0) * smoothstep(1.5, 5.0, bas);
-		float ec = clamp(l1 * .85 + l2 * .75 + cr * .8, 0.0, 1.0) * step(.18, h2(floor(wp.xz / cs * 2.0)) + l1 * .4) * step(sw.y, .3);
+		float ec = clamp(l1 * .85 + l2 * .75 + cr * .8, 0.0, 1.0) * step(.18, h2(floor(wp.xz / cs * 2.0)) + l1 * .4) * step(sw.y, .3) * smoothstep(.9, 1.3, length(fond)); // pas d'ecume sur l'objet tenu en main
 		col = mix(col, vec3(.93, .97, 1.0) * lum * 1.02, ec * (1.0 - smoothstep(90.0, 300.0, dist)));
 		ALBEDO = col; ALPHA = 1.0;
 	}

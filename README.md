@@ -22,16 +22,18 @@ Il faut une carte graphique compatible Vulkan. Sinon, le jeu passe en OpenGL.
 - **Des compagnons** : chaque espèce s'apprivoise, te suit et se bat pour toi. 105 d'entre elles se montent, sur terre, en mer et dans les airs.
 - **Une vraie ferme** : labourer, semer, arroser, récolter, cuisiner, vendre, remplir des commandes.
 - **Une construction complète** : 97 pièces, 4 matériaux, plans de maison, réparation, peinture, pièges et cloche d'alarme.
+- **Un carnet de tutoriel** : 50 missions pour apprendre à jouer, à son rythme.
 - **Une progression** avec 58 compétences en 5 branches, des objectifs et un bestiaire.
 - **Le multijoueur** sur le même réseau, ou par internet.
 
 | | |
 |---|---|
-| ![Un tyrannosaure pour monture](docs/images/monture.jpg) | ![En vol sur un quetzalcoatlus](docs/images/vol.jpg) |
+| ![Un utahraptor pour monture](docs/images/monture.jpg) | ![En vol sur un quetzalcoatlus](docs/images/vol.jpg) |
 | ![Des compagnons contre un carnotaure](docs/images/compagnons.jpg) | ![Savane](docs/images/savane.jpg) |
 | ![Jungle](docs/images/jungle.jpg) | ![Une maison](docs/images/maison.jpg) |
 | ![L'intérieur](docs/images/interieur.jpg) | ![Le sac et la fabrication](docs/images/sac.jpg) |
 | ![L'arbre de compétences](docs/images/arbre.jpg) | ![L'écran des compagnons](docs/images/troupe.jpg) |
+| ![Le carnet de tutoriel](docs/images/tutoriel.jpg) | ![Le mode construction](docs/images/construire.jpg) |
 
 ![Quelques-uns des dinosaures](docs/images/creatures.jpg)
 
@@ -47,6 +49,7 @@ Il faut une carte graphique compatible Vulkan. Sinon, le jeu passe en OpenGL.
 | B | construire | J | objectifs et bestiaire |
 | M | carte | V | vue à la 3e personne |
 | L | compagnons | Clic molette | siffler, maintenir pour les ordres |
+| O | carnet de tutoriel | | |
 
 Toutes les touches se changent dans Réglages > Touches.
 
