@@ -39,6 +39,7 @@ jobs:
       - name: Importer et exporter
         run: |
           mkdir -p sortie/Windows sortie/Linux
+          python3 -c "import json,os;m=[f'{d}/{k}' for n,d in (('builds','build'),('items','items'),('creatures','creatures')) for k in json.load(open(f'godot/data/{n}.json')) if not (os.path.exists(f'godot/models/{d}/{k}.glb') or d=='items' and os.path.exists(f'godot/models/build/{k}.glb'))];assert not m,m" # aucun modele ne doit manquer
           cd godot
           godot --headless --import
           godot --headless --export-release Windows ../sortie/Windows/VoxelSurvivalFarm.exe

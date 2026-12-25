@@ -88,32 +88,10 @@ class G:
             occ[sl][m]=True;code[sl][m]=round(k*2)
             col[sl][m]=np.clip((c(P[m]) if callable(c) else rgb(c))*255+.5,0,255)
         return occ,col,code,org
-def reduce(g,f,vs,wood=1.6,vol=1.12):
-    """LOD : blocs de f^3 voxels, seuil choisi pour garder le volume ; bois favorise pour ne pas perdre les troncs"""
-    occ,col,code,org=g;ref=np.round(org/vs).astype(int);pre=ref%f;n=np.array(occ.shape)+pre;post=(-n)%f
-    p=[(a,b) for a,b in zip(pre,post)];O=np.pad(occ,p);C=np.pad(col,p+[(0,0)]);K=np.pad(code,p)
-    m=np.array(O.shape)//f
-    def bl(a): return a.reshape(m[0],f,m[1],f,m[2],f,*a.shape[3:]).transpose(0,2,4,1,3,5,*range(6,a.ndim+3)).reshape(*m,f**3,*a.shape[3:])
-    o=bl(O);c=bl(C);k=bl(K);cov=o.mean(-1);w=((k==0)&o).mean(-1);sc=cov+w*(wood-1)
-    s=np.sort(sc[sc>0])[::-1];N=min(len(s)-1,int(occ.sum()*vol/f**3));R=sc>=max(s[N],.06)
-    from scipy.ndimage import label
-    lb,nl=label(R,np.ones((3,3,3)))
-    if nl>1: sz=np.bincount(lb.ravel());sz[0]=0;R=np.isin(lb,np.flatnonzero(sz>=max(4,sz.max()*.02))) # pas de bloc flottant
-    # teinte dominante : couleur la plus frequente du bloc parmi le code majoritaire
-    I=np.argwhere(R);cc=np.zeros((*m,3),np.uint8);kk=np.zeros(m,np.uint8)
-    for i in map(tuple,I):
-        oo=o[i];ks=k[i][oo];kb=np.bincount(ks,weights=np.where(ks==0,wood,1)).argmax();q=c[i][oo][ks==kb]
-        u,ct=np.unique(q,axis=0,return_counts=True);cc[i]=u[ct.argmax()];kk[i]=kb
-    return R,cc,kk,(ref-pre)*vs
 def fill(occ):
     """bouche les cavites fermees (faces jamais vues)"""
     from scipy.ndimage import binary_fill_holes
     return binary_fill_holes(occ)
-def macro(g,vs,k=.45,r=.55,lv=6,codes=(1,)):
-    """grande occlusion : assombrit par paliers ce qui est enfoui sous ou entre d'autres touffes"""
-    from scipy.ndimage import uniform_filter
-    occ,col,code,org=g;n=max(1,int(round(r/vs)));p=2*n;B=np.pad(occ.astype(np.float32),p)
-    b=uniform_filter(B,2*n+1);up=np.roll(b,-n,1)[p:-p,p:-p,p:-p];q=np.clip((up-.22)/.5,0,1);q=np.round(q*lv)/lv;m=occ&np.isin(code,codes);col=col.copy();col[m]=col[m]*(1-k*q[m])[:,None];return occ,col,code,org
 def mesh(g,vs,ao=.42,bottom=True,keepcav=False,bornes=None,cible=None,tours=12,err=.0035,flou=.42,doux=2,vif=1.18,**k):
     """grille -> triangles lisses (V,C,U,N). bornes : boite sur laquelle les bords restent poses (pieces de construction jointives)"""
     from lisse import lisse

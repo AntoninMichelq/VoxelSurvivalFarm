@@ -1,4 +1,4 @@
-VOXEL SURVIVAL FARM, version 0.4.0
+VOXEL SURVIVAL FARM, version 0.5.0
 
 LANCER LE JEU
   Windows : décompresse le dossier, puis double-clique sur VoxelSurvivalFarm.exe.
@@ -9,10 +9,9 @@ LANCER LE JEU
   Rien à installer. Il faut une carte graphique compatible Vulkan ; sinon le jeu passe en OpenGL.
   Tes parties des versions précédentes marchent toujours.
 
-NOUVEAU DANS LA 0.3
-  - Les 192 espèces s'apprivoisent, du dodo au tyrannosaure. Tes compagnons te suivent, te défendent et gardent ta maison.
-  - Les plus grands se montent, sur terre, en mer et dans les airs.
-  - Un écran Compagnons (L), une branche Dressage dans l'arbre de compétences, onze objets et une mangeoire.
+NOUVEAU DANS LA 0.5
+  - Tout le jeu passe en dessin animé : plus aucun cube, des formes rondes, des couleurs franches et un trait noir.
+  - Les règles ne changent pas : survie, ferme, construction, compagnons, tutoriel et multijoueur sont les mêmes.
 
 COMMANDES (clavier AZERTY, modifiables dans Réglages > Touches)
   Z Q S D          se déplacer          Souris          regarder
