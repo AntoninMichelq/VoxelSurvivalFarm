@@ -9,24 +9,21 @@ var gen: WorldGen; var jobs: Jobs; var shader: Shader; var pal: Texture2D; var b
 var tiles := {}; var _pool: Array = []; var mesh: ArrayMesh
 var radius := 700.0; var kdist := 1.0; var _c := Vector2(1e9, 1e9); var _want := {}; var _show := {}; var _stamp := 0; var _anc := {}; var _redo := false; var shadows := true; var vscale := 1.0
 func _init() -> void: mesh = _template()
-## Dessus + faces X et Z de chaque cellule, puis jupes sur les quatre bords.
+## Nappe de N x N carreaux ; la jupe (y = 1) descend sous les quatre bords pour cacher les raccords.
 static func _template() -> ArrayMesh:
-	var v := PackedVector3Array(); var u := PackedVector2Array(); var w := PackedVector2Array(); var ix := PackedInt32Array(); var nn := PackedVector3Array()
-	var quad := func(a: Vector3, b: Vector3, c: Vector3, d: Vector3, cell: Vector2, k: float, la: float, lb: float, lc: float, ld: float) -> void:
-		var o := v.size(); v.append_array([a, b, c, d]); for i in 4: u.append(cell); nn.append(Vector3.UP)
-		w.append_array([Vector2(k, la), Vector2(k, lb), Vector2(k, lc), Vector2(k, ld)]); ix.append_array([o, o + 1, o + 2, o, o + 2, o + 3])
+	var v := PackedVector3Array(); var nn := PackedVector3Array(); var ix := PackedInt32Array()
+	for j in N + 1: for i in N + 1: v.append(Vector3(i, 0, j)); nn.append(Vector3.UP)
 	for j in N:
 		for i in N:
-			var c := Vector2(i, j)
-			quad.call(Vector3(i, 0, j), Vector3(i + 1, 0, j), Vector3(i + 1, 0, j + 1), Vector3(i, 0, j + 1), c, 0, 0, 0, 0, 0)
-			quad.call(Vector3(i + 1, 0, j + 1), Vector3(i + 1, 0, j), Vector3(i + 1, 0, j), Vector3(i + 1, 0, j + 1), c, 1, 0, 0, 1, 1)
-			quad.call(Vector3(i, 0, j + 1), Vector3(i + 1, 0, j + 1), Vector3(i + 1, 0, j + 1), Vector3(i, 0, j + 1), c, 2, 0, 0, 1, 1)
-	for i in N:
-		quad.call(Vector3(0, 0, i), Vector3(0, 0, i + 1), Vector3(0, 0, i + 1), Vector3(0, 0, i), Vector2(0, i), 3, 0, 0, 1, 1)
-		quad.call(Vector3(N, 0, i + 1), Vector3(N, 0, i), Vector3(N, 0, i), Vector3(N, 0, i + 1), Vector2(N - 1, i), 4, 0, 0, 1, 1)
-		quad.call(Vector3(i + 1, 0, 0), Vector3(i, 0, 0), Vector3(i, 0, 0), Vector3(i + 1, 0, 0), Vector2(i, 0), 5, 0, 0, 1, 1)
-		quad.call(Vector3(i, 0, N), Vector3(i + 1, 0, N), Vector3(i + 1, 0, N), Vector3(i, 0, N), Vector2(i, N - 1), 6, 0, 0, 1, 1)
-	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_NORMAL] = nn; a[Mesh.ARRAY_TEX_UV] = u; a[Mesh.ARRAY_TEX_UV2] = w; a[Mesh.ARRAY_INDEX] = ix
+			var o := j * (N + 1) + i
+			if (i + j) % 2: ix.append_array([o, o + 1, o + N + 2, o, o + N + 2, o + N + 1])
+			else: ix.append_array([o, o + 1, o + N + 1, o + 1, o + N + 2, o + N + 1])
+	for c in 4:
+		for i in N:
+			var p: Array = [[Vector3(0, 0, i), Vector3(0, 0, i + 1)], [Vector3(N, 0, i + 1), Vector3(N, 0, i)], [Vector3(i + 1, 0, 0), Vector3(i, 0, 0)], [Vector3(i, 0, N), Vector3(i + 1, 0, N)]][c]; var o := v.size()
+			v.append_array([p[0], p[1], p[1] + Vector3.UP, p[0] + Vector3.UP]); for k in 4: nn.append(Vector3.UP)
+			ix.append_array([o, o + 1, o + 2, o, o + 2, o + 3])
+	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_NORMAL] = nn; a[Mesh.ARRAY_INDEX] = ix
 	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); m.custom_aabb = AABB(Vector3.ZERO, Vector3(256, 100, 256))
 	return m
 static func size_of(l: int) -> float: return 8.0 * (1 << l)
@@ -76,7 +73,7 @@ func _done(r: Variant, t: Tile) -> void:
 	var s := size_of(t.k.z); var cs := s / N; t.lo = r[2]; t.hi = r[3]; t.h = r[4]
 	t.node.custom_aabb = AABB(Vector3(0, t.lo - cs * 8, 0), Vector3(s, t.hi - t.lo + cs * 10, s))
 	t.mat.set_shader_parameter("cs", cs); t.mat.set_shader_parameter("org", Vector2(t.k.x * s, t.k.y * s)); t.mat.set_shader_parameter("bn", float(r[1].get_width()))
-	t.mat.set_shader_parameter("fin", t.k.z == 0); _fade(t)
+	_fade(t)
 	t.node.position = Vector3(t.k.x * s, 0, t.k.y * s); t.ready = true
 	t.node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _ombre(t) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if t.dirty: _request(t)

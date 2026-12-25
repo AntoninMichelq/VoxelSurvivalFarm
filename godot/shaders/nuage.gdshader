@@ -1,5 +1,5 @@
 shader_type spatial;
-// Nuages voxel : ombrage doux par la normale et la hauteur, bords fondus au loin, defilement infini.
+// Nuages rebondis : deux tons nets par la normale et la hauteur, bords fondus au loin, defilement infini.
 render_mode unshaded, shadows_disabled, fog_disabled;
 uniform vec3 clair : source_color = vec3(1.0); uniform vec3 ombre : source_color = vec3(.6, .7, .85); uniform vec3 horizon : source_color = vec3(.7, .8, .9);
 uniform vec2 centre; uniform float couvert = 0.0;
@@ -10,7 +10,7 @@ void vertex(){
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(p, 1.0)).xyz; n = normalize(mat3(MODEL_MATRIX) * NORMAL); ao = COLOR.r;
 }
 void fragment(){
-	float l = clamp(n.y * .5 + .5, 0.0, 1.0) * .8 + .2 * abs(n.x);
+	float l = smoothstep(-.12, .02, normalize(n).y) * .75 + .25 * smoothstep(.55, .65, normalize(n).y);
 	vec3 c = mix(ombre, clair, l) * mix(.82, 1.0, ao);
 	ALBEDO = mix(c, horizon, clamp(smoothstep(250.0, 860.0, d), 0.0, 1.0));
 	if (d > 860.0) discard;

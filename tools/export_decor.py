@@ -11,7 +11,7 @@ def one(rel,q): return out(rel,[(rel.split('/')[1],(0,0,0),None,q)])
 def job(a):
     k,n=a
     if k=='arbres': return [one(f'trees/{n}_lod{i}',q) for i,(q,_) in enumerate(T.make(n))]
-    if k=='props': return [one(f'props/{n}',P.make(n)[0])]
+    if k=='props': return [one(f'props/{n}',P.make(n)[0])]+([] if n.startswith('nuage') or n=='fleche' else [one(f'props/{n}_loin',P.make(n,True)[0])])
     if k=='cultures': return [one(f'crops/{n}_{s}',C.make(n,s)[0]) for s in range(4)]
     if k=='build': return [out(f'build/{n}',B.make(n))]
     if k=='items': return [one(f'items/{n}',I.make(n)[0])]
@@ -39,7 +39,7 @@ def blend():
 def verif():
     import re
     J=lambda n:json.load(open(f'{R}data/{n}.json'));it=J('items');A=open(RACINE+'/docs/ARCHITECTURE.md').read();ar=re.search(r'- Arbres : (.*)',A)[1].split();pr=re.search(r'- Props : (.*)',A)[1].split()
-    need=[f'models/trees/{a}_lod{k}.glb' for a in ar for k in range(3)]+[f'models/props/{p}.glb' for p in pr]+[f'models/crops/{c}_{s}.glb' for c in J('crops') for s in range(4)]+[f'models/build/{b}.glb' for b in J('builds')]+[f'models/items/{i}.glb' for i in it if it[i]['k']!='build']+[f'icons/{i}.png' for i in it]
+    need=[f'models/trees/{a}_lod{k}.glb' for a in ar for k in range(4)]+[f'models/props/{p}.glb' for p in pr]+[f'models/crops/{c}_{s}.glb' for c in J('crops') for s in range(4)]+[f'models/build/{b}.glb' for b in J('builds')]+[f'models/items/{i}.glb' for i in it if it[i]['k']!='build']+[f'icons/{i}.png' for i in it]
     m=[n for n in need if not os.path.exists(R+n)];print(len(need),'fichiers attendus, manquants :',m or 'aucun');return m
 if __name__=='__main__':
     F=dict(arbres=list(T.TREES),props=list(P.P),cultures=C.CROPS,build=list(B.B),items=I.IDS,icones=list(I.I)+I.OUTILS);A=sys.argv[1:] or [*F,'blend','verif']

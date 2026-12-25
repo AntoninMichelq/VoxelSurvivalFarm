@@ -1,6 +1,6 @@
 shader_type spatial;
-// Sol voxel : gabarit 40x40 cellules etire par la texture de hauteur. Aucune geometrie sur le processeur.
-render_mode diffuse_burley, specular_schlick_ggx, cull_back;
+// Sol lisse de dessin anime : nappe de 40x40 carreaux posee sur la texture de hauteur, couleurs en grandes taches nettes. Aucune geometrie sur le processeur.
+render_mode specular_disabled, cull_back;
 uniform sampler2D haut : filter_nearest, repeat_disable; // RG32F : hauteur, profondeur creusee (marge de 2 cellules)
 uniform sampler2D bio : filter_nearest, repeat_disable;  // treillis 8 m : biome A, biome B, poids, riviere
 uniform sampler2D pal : filter_nearest, repeat_disable;  // palettes lineaires
@@ -9,134 +9,80 @@ uniform float cs = .2;        // taille de cellule
 uniform vec2 org = vec2(0.0); // origine mondiale de la tuile
 uniform float bn = 3.0;       // cote de la texture bio
 uniform vec2 fondu = vec2(1e6, 2e6); // debut et fin de fusion vers le niveau superieur
-uniform bool fin = false;     // aretes et sous-voxels (tuiles proches)
 global uniform vec4 w_centre; // position d'observation, w = echelle de temps
 global uniform vec4 w_soleil; // direction de l'astre, w = jour 0..1
 global uniform vec4 w_meteo;  // pluie, neige au sol, vent, qualite
-varying flat ivec4 v_id;      // cellule monde xz, biome, type de face (0 dessus, 1 x, 2 z)
-varying flat vec4 v_p;        // sommet du bloc, pente, profondeur creusee, bas de la face
-varying float v_ao;
-varying vec3 wp; varying flat vec3 v_n;
-uint hu(ivec3 p){ uvec3 q = uvec3(p); uint n = q.x * 374761393u + q.y * 668265263u + q.z * 1274126177u; n = (n ^ (n >> 13u)) * 1274126177u; n = (n ^ (n >> 15u)) * 2246822519u; return n ^ (n >> 16u); }
-float h1(ivec3 p){ return float(hu(p) & 0xffffu) / 65536.0; }
-float raw(ivec2 c){ return texelFetch(haut, c + 2, 0).r; }
-float q(float h, float s){ return floor(h / s + .5) * s; }
+varying vec3 wp; varying float v_ao;
+#include "res://shaders/toon.gdshaderinc"
+float raw(ivec2 c){ return texelFetch(haut, clamp(c, ivec2(-2), ivec2(41)) + 2, 0).r; }
+// hauteur d'un coin : moyenne des quatre cellules qui le touchent
+float coin(ivec2 c){ return (raw(c) + raw(c - ivec2(1,0)) + raw(c - ivec2(0,1)) + raw(c - 1)) * .25; }
+float coin2(ivec2 c){ float s = 0.0; for (int j = -2; j < 2; j++) for (int i = -2; i < 2; i++) s += raw(c + ivec2(i, j)); return s / 16.0; } // meme coin, vu par le niveau superieur
 float H(ivec2 c){
-	vec2 hc = texelFetch(haut, c + 2, 0).rg; float h = hc.r, f = hc.g != 0.0 ? h : q(h, .2); // un sol creuse ou aplani garde sa hauteur exacte
-	vec2 w = org + (vec2(c) + .5) * cs;
-	float m = clamp((max(abs(w.x - w_centre.x), abs(w.y - w_centre.z)) - fondu.x) / (fondu.y - fondu.x), 0.0, 1.0);
+	vec2 w = org + vec2(c) * cs;
+	float m = clamp((max(abs(w.x - w_centre.x), abs(w.y - w_centre.z)) - fondu.x) / (fondu.y - fondu.x), 0.0, 1.0), f = coin(c);
 	if (m <= 0.0) return f;
-	ivec2 b = ((c + 2) >> 1 << 1) - 2;
-	float g = q((raw(b) + raw(b + ivec2(1,0)) + raw(b + ivec2(0,1)) + raw(b + ivec2(1,1))) * .25, .2);
-	return mix(f, g, m);
+	ivec2 o = c & ivec2(1), a = c - o, b = c + o;
+	return mix(f, (coin2(a) + coin2(ivec2(b.x, a.y)) + coin2(ivec2(a.x, b.y)) + coin2(b)) * .25, m);
 }
 void vertex(){
-	ivec2 c = ivec2(UV + .5); int k = int(UV2.x + .5); bool bas = UV2.y > .5;
-	float y0 = H(c), y = y0, haut_ = y0, b_ = y0; ivec2 own = c; v_n = vec3(0.0, 1.0, 0.0); v_ao = 1.0;
-	if (k == 0) {
-		ivec2 s = ivec2(int(VERTEX.x + .5) > c.x ? 1 : -1, int(VERTEX.z + .5) > c.y ? 1 : -1);
-		float e = y0 + min(cs, .2) * .4;
-		float a1 = step(e, H(c + ivec2(s.x, 0))), a2 = step(e, H(c + ivec2(0, s.y))), a3 = step(e, H(c + s));
-		v_ao = 1.0 - (a1 + a2 > 1.5 ? 3.0 : a1 + a2 + a3) * .17;
-	} else {
-		ivec2 d = k == 1 ? ivec2(1, 0) : ivec2(0, 1);
-		if (k >= 3) d = k == 3 ? ivec2(-1, 0) : (k == 4 ? ivec2(1, 0) : (k == 5 ? ivec2(0, -1) : ivec2(0, 1)));
-		float y1 = H(c + d);
-		if (k >= 3) { b_ = min(y0, y1) - cs * 5.0; y = bas ? b_ : y0; v_n = vec3(float(d.x), 0.0, float(d.y)); }
-		else {
-			y = bas ? y1 : y0; haut_ = max(y0, y1); b_ = min(y0, y1);
-			if (y1 > y0) { own = c + d; d = -d; }
-			v_n = vec3(float(d.x), 0.0, float(d.y));
-			v_ao = (bas == (y1 <= y0)) ? .72 : 1.0;
-		}
-	}
-	VERTEX = vec3(VERTEX.x * cs, y, VERTEX.z * cs);
+	ivec2 c = ivec2(VERTEX.xz + .5); float y = H(c);
+	vec2 g = vec2(raw(c + ivec2(1,0)) + raw(c + ivec2(1,-1)) + raw(c) + raw(c - ivec2(0,1)) - raw(c - ivec2(1,0)) - raw(c - 1) - raw(c - ivec2(2,0)) - raw(c - ivec2(2,1)),
+		raw(c + ivec2(0,1)) + raw(c + ivec2(-1,1)) + raw(c) + raw(c - ivec2(1,0)) - raw(c - ivec2(0,1)) - raw(c - 1) - raw(c - ivec2(0,2)) - raw(c - ivec2(1,2))) / (8.0 * cs);
+	NORMAL = normalize(vec3(-g.x, 1.0, -g.y));
+	float mo = raw(c + ivec2(5,0)) + raw(c - ivec2(5,0)) + raw(c + ivec2(0,5)) + raw(c - ivec2(0,5)); // creux et cretes
+	v_ao = clamp(1.0 + (y * 4.0 - mo) / (20.0 * cs) * .55, .66, 1.10);
+	VERTEX = vec3(VERTEX.x * cs, y - VERTEX.y * cs * 5.0, VERTEX.z * cs); // VERTEX.y = 1 : bas de la jupe
 	wp = VERTEX + vec3(org.x, 0.0, org.y);
-	NORMAL = v_n; TANGENT = vec3(v_n.y, v_n.z, v_n.x); BINORMAL = cross(NORMAL, TANGENT);
-	ivec2 g = ivec2(floor(org / cs + .5)) + own;
-	vec2 gr = vec2(raw(own + ivec2(1,0)) - raw(own - ivec2(1,0)), raw(own + ivec2(0,1)) - raw(own - ivec2(0,1))) / (2.0 * cs);
-	// creux et cretes : adoucit les vallees, eclaire les aretes
-	float mo = raw(clamp(own + ivec2(5,0), ivec2(-2), ivec2(41))) + raw(clamp(own - ivec2(5,0), ivec2(-2), ivec2(41))) + raw(clamp(own + ivec2(0,5), ivec2(-2), ivec2(41))) + raw(clamp(own - ivec2(0,5), ivec2(-2), ivec2(41)));
-	v_ao *= clamp(1.0 + (raw(own) * 4.0 - mo) / (4.0 * 5.0 * cs) * .55, .62, 1.12);
-	// biome : tirage pondere d'un noeud du treillis, ce qui fond les bordures voxel par voxel
-	vec2 lp = ((vec2(own) + .5) * cs) / 8.0; ivec3 hs = ivec3(g, 7);
-	vec2 wl = (vec2(g) + .5) * cs; vec4 nl = textureLod(bruit, wl / 19.0, 0.0), nm = textureLod(bruit, wl / 47.0 + .5, 0.0);
-	lp += (nl.xy - .5) * 2.2 + (nm.yz - .5) * 1.6 + (vec2(h1(hs), h1(hs + ivec3(0,0,1))) - .5) * .34;
-	ivec2 ln = clamp(ivec2(floor(lp + .5)), ivec2(0), ivec2(int(bn) - 1));
-	vec4 bi = texelFetch(bio, ln, 0);
-	v_id = ivec4(g, int((clamp((nm.x - .5) * 2.4 + (nl.z - .5) * 1.2 + .5 + (h1(hs + ivec3(0,0,2)) - .5) * .16, .01, .99) < bi.z ? bi.y : bi.x) + .5), k);
-	v_p = vec4(haut_, length(gr), texelFetch(haut, own + 2, 0).g, b_);
 }
-vec3 P(int i){ return texelFetch(pal, ivec2(i, v_id.z), 0).rgb; }
+float creuse(vec2 p){ p = p / cs - .5; ivec2 i = ivec2(floor(p)); vec2 f = fract(p);
+	return mix(mix(texelFetch(haut, i + 2, 0).g, texelFetch(haut, i + ivec2(3,2), 0).g, f.x), mix(texelFetch(haut, i + ivec2(2,3), 0).g, texelFetch(haut, i + 3, 0).g, f.x), f.y); }
+vec3 P(int b, int i){ return texelFetch(pal, ivec2(i, b), 0).rgb; }
+float bd_(float s, float x, float l){ return smoothstep(s - l, s + l, x); } // bord net, adouci au loin
 void fragment(){
-	int k = v_id.w; bool top = k == 0;
-	vec3 n = v_n;
-	ivec3 vc = ivec3(floor((wp - n * cs * .5) / cs + .001)); // voxel
-	if (top) vc = ivec3(v_id.x, int(floor(v_p.x / cs + .01)) - 1, v_id.y);
-	vec3 vw = (vec3(vc) + .5) * cs;
-	float r = h1(vc), r2 = h1(vc + 31);
-	vec4 na = texture(bruit, vw.xz / 46.0), nb = texture(bruit, vw.xz / 13.0 + .37);
-	vec4 p10 = texelFetch(pal, ivec2(10, v_id.z), 0), p11 = texelFetch(pal, ivec2(11, v_id.z), 0);
-	float pente = v_p.y, prof = (top ? 0.0 : max(v_p.x - vw.y - cs * .5, 0.0)) + max(v_p.z, 0.0);
-	float rough = .95; vec3 em = vec3(0.0);
-	// couche vegetale : trois teintes en nappes + semis
-	float t1 = na.x * .65 + nb.y * .35 + (r - .5) * .22, t2 = na.z * .6 + nb.w * .4 + (r2 - .5) * .25;
-	vec3 c = mix(P(0), P(1), smoothstep(.42, .60, t1));
-	c = mix(c, P(2), smoothstep(.57, .66, t2) * .85);
-	// roche en strates horizontales
-	float st = vw.y + (na.y - .5) * 5.0 * (1.0 - p11.z * .75) + (nb.x - .5) * .6;
-	float bd = fract(st * mix(.23, .31, p11.z)), b2 = fract(st * .83 + .3);
-	vec3 roc = mix(P(4), P(5), smoothstep(.30, .36, bd) * (1.0 - smoothstep(.62, .68, bd)));
-	roc *= 1.04 + .24 * step(.5, b2) + (nb.z - .5) * .5;
-	roc *= .92 + .16 * step(.86, r2);
-	vec3 ter = P(3) * (.86 + .3 * nb.z) * (r2 > .93 ? 1.35 : 1.0);
-	float seuil = p11.y + (nb.w - .5) * .7 + (r - .5) * .25;
-	float couche = max(.14 + .14 * r, cs * 1.02);
-	float sol_ = .9 + na.w * 1.3;
-	bool herbe = false;
-	if (prof > couche || v_p.z > .012) c = prof > sol_ && v_p.z < 90.0 ? roc : ter; else herbe = true;
-	if (pente > seuil && v_p.z < .5) { c = roc; herbe = false; }
-	else if (pente > seuil * .72 && r > .45) { c = ter; herbe = false; }
+	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); float pente = sqrt(max(1.0 - nw.y * nw.y, 0.0)) / max(nw.y, .05);
+	float d = length(wp - w_centre.xyz), l = .012 + min(d * .0009, .10);
+	vec4 na = texture(bruit, wp.xz / 46.0), nb = texture(bruit, wp.xz / 13.0 + .37), nl = texture(bruit, wp.xz / 19.0), nm = texture(bruit, wp.xz / 47.0 + .5), nc = texture(bruit, wp.xz / 5.3 + .11);
+	// biome : le noeud le plus proche du treillis, sur un trace ondule
+	vec2 lp = (wp.xz - org) / 8.0 + (nl.xy - .5) * 2.2 + (nm.yz - .5) * 1.6;
+	vec4 bi = texelFetch(bio, clamp(ivec2(floor(lp + .5)), ivec2(0), ivec2(int(bn) - 1)), 0);
+	int b = int((clamp((nm.x - .5) * 2.4 + (nl.z - .5) * 1.2 + .5, .01, .99) < bi.z ? bi.y : bi.x) + .5);
+	vec4 p10 = texelFetch(pal, ivec2(10, b), 0), p11 = texelFetch(pal, ivec2(11, b), 0);
+	float cr = creuse(wp.xz - org), rough = 1.0; vec3 em = vec3(0.0);
+	// couche vegetale : trois teintes en grandes taches
+	vec3 c = mix(P(b, 0), P(b, 1), bd_(.51, na.x * .65 + nb.y * .35, l));
+	c = mix(c, P(b, 2), bd_(.61, na.z * .6 + nb.w * .4, l) * .85);
+	// roche en strates larges, terre a mi-pente
+	float st = wp.y + (na.y - .5) * 5.0 * (1.0 - p11.z * .75) + (nb.x - .5) * .9;
+	float bd = fract(st * mix(.23, .31, p11.z)), bl = l + .02;
+	vec3 roc = mix(P(b, 4), P(b, 5), bd_(.33, bd, bl) * (1.0 - bd_(.65, bd, bl))); roc *= 1.0 + .16 * bd_(.5, fract(st * .83 + .3), bl);
+	vec3 ter = P(b, 3) * (1.0 + .16 * bd_(.55, nc.z, l));
+	float seuil = p11.y + (nb.w - .5) * .7, herbe = 1.0, k;
+	k = bd_(seuil * .72, pente + (nc.x - .5) * .3, .03); c = mix(c, ter, k); herbe *= 1.0 - k;
+	k = bd_(seuil, pente, .04); c = mix(c, roc, k); herbe *= 1.0 - k;
+	if (cr > .012) { k = smoothstep(.012, .05, cr); c = mix(c, cr > .9 + na.w * 1.3 && cr < 90.0 ? roc : ter, k); herbe *= 1.0 - k; }
 	// accents : petales, fissures lumineuses, plaques
-	if (p10.y > .5 && top && herbe) {
-		vec3 ac = P(9); float on = 0.0;
-		if (p10.y < 1.5) on = step(1.0 - p10.z * smoothstep(.35, .62, nb.y) * .55, r2);
-		else if (p10.y < 2.5) { float f = abs(texture(bruit, vw.xz / 31.0).x - .5) + abs(nb.x - .5) * .35; on = 1.0 - smoothstep(.012, .02 + .055 * p10.z, f + r * .012); }
-		else on = smoothstep(.62 - p10.z * .28, .66 - p10.z * .28, nb.w * .6 + na.x * .4);
-		c = mix(c, ac, on); em += ac * on * p10.w * (.75 + .25 * sin(TIME * 1.3 + na.x * 40.0));
-	} else if (p10.y > 1.5 && p10.y < 2.5 && p10.w > 1.0 && !top) { float f = abs(texture(bruit, (vw.xz + vw.y * .7) / 31.0).x - .5); float on = (1.0 - smoothstep(.01, .03, f)) * .8; c = mix(c, P(9), on); em += P(9) * on * p10.w * .6; }
+	if (p10.y > .5) {
+		vec3 ac = P(b, 9); float on;
+		if (p10.y < 1.5) { vec2 q = wp.xz / .55, i = floor(q); vec4 a = fract(sin(vec4(dot(i, vec2(127.1, 311.7)), dot(i, vec2(269.5, 183.3)), dot(i, vec2(419.2, 371.9)), dot(i, vec2(73.7, 157.3)))) * 43758.5453);
+			on = step(1.0 - p10.z * smoothstep(.35, .62, nb.y) * .8, a.x) * (1.0 - bd_(.16 + .1 * a.w, length(fract(q) - .3 - .4 * a.yz), .02 + l)) * (1.0 - smoothstep(35.0, 70.0, d)); } // pastilles rondes
+		else if (p10.y < 2.5) { float f = abs(texture(bruit, wp.xz / 31.0).x - .5) + abs(nb.x - .5) * .35; on = 1.0 - smoothstep(.010 + .03 * p10.z, .016 + .04 * p10.z + l * .3, f); }
+		else on = bd_(.64 - p10.z * .28, nb.w * .6 + na.x * .4, l);
+		on *= herbe; c = mix(c, ac, on); em += ac * on * p10.w * (.75 + .25 * sin(TIME * 1.3 + na.x * 40.0));
+	}
 	// plage, fond, neige
-	float bord = .75 + na.y * 1.5 + (r - .5) * .3;
-	if (p11.x < .06) bord *= .5;
-	if (vw.y < bord && pente < seuil * 1.15) {
-		vec3 sb = mix(P(6), P(6) * .88, step(.55, fract(nb.x * 3.0)));
-		sb = mix(sb, P(7) * (.8 + .4 * nb.y), smoothstep(-.4, -3.2, vw.y + (r - .5) * .8));
-		c = prof > 1.6 ? mix(ter, roc, .5) : sb; em *= .0; herbe = false; if (r2 > .985) c *= .72;
+	float bord = (.75 + na.y * 1.5) * (p11.x < .06 ? .5 : 1.0);
+	k = (1.0 - bd_(bord, wp.y, .03 + l)) * (1.0 - bd_(seuil * 1.15, pente, .05));
+	vec3 sb = mix(P(b, 6), P(b, 6) * .92, bd_(.55, nb.x, l)); sb = mix(sb, P(b, 7) * (.85 + .3 * bd_(.5, nb.y, l)), smoothstep(-.4, -3.2, wp.y));
+	c = mix(c, cr > 1.6 ? mix(ter, roc, .5) : sb, k); em *= 1.0 - k;
+	float ng = p10.x + (na.x - .5) * 12.0;
+	k = max(bd_(ng, wp.y, .25), bd_(1.0 - w_meteo.y * 1.1, nb.y * .5 + nc.w * .6, .03)) * step(.4, wp.y) * (1.0 - bd_(1.5, pente, .08)) * (1.0 - step(.5, cr));
+	c = mix(c, mix(P(b, 8), P(b, 8) * vec3(.84, .91, 1.0), bd_(.55, nb.y, l)), k); em *= 1.0 - .8 * k;
+	c *= mix(.62, 1.0, v_ao);
+	float mou = smoothstep(.35, .0, wp.y) * mix(.30, .08, smoothstep(0.0, -1.2, wp.y)) + w_meteo.x * .28; c *= 1.0 - mou;
+	if (wp.y < 0.0 && nw.y > .5) { // caustiques
+		float n1 = texture(bruit, wp.xz / 9.0 + TIME * vec2(.021, .013)).x, n2 = texture(bruit, wp.xz / 7.3 - TIME * vec2(.017, .022)).y; float ca = 1.0 - smoothstep(.02, .035, abs(n1 - n2));
+		em += c * vec3(.7, 1.0, .95) * ca * .6 * w_soleil.w * exp(wp.y * .10) * smoothstep(0.0, -.5, wp.y);
 	}
-	float ng = p10.x + (na.x - .5) * 12.0 + (r - .5) * 2.0;
-	float nei = max(step(ng, vw.y), step(1.0 - w_meteo.y * 1.1, r * .6 + nb.y * .5));
-	if (nei > .5 && vw.y > .4 && pente < 1.5 + (r - .5) && prof < .5 && v_p.z < .5) { c = mix(P(8), P(8) * vec3(.80, .87, .97), smoothstep(.45, .65, nb.y)); em *= .2; rough = .8; }
-	// micro variation : voxel puis sous-voxels et aretes en vue proche
-	c *= .88 + .24 * r;
-	float d = length(wp - w_centre.xyz);
-	if (fin && d < 26.0) {
-		float f = 1.0 - smoothstep(12.0, 26.0, d);
-		vec3 u = fract((wp - n * cs * .5) / cs + .0005);
-		vec2 e = top ? u.xz : (abs(n.x) > .5 ? u.zy : u.xy); vec2 m = min(e, 1.0 - e);
-		c *= 1.0 - .20 * f * (1.0 - smoothstep(.0, .09, min(m.x, m.y)));
-		ivec3 sv = ivec3(floor((wp - n * cs * .25) / (cs * .5) + .001));
-		c *= 1.0 + (h1(sv) - .5) * .07 * f;
-	}
-	float ao = v_ao;
-	if (top) ao *= mix(1.0, .55, smoothstep(1.4, 3.5, pente)); // les corniches d'une falaise restent discretes
-	if (!top) ao *= mix(.80, 1.0, smoothstep(0.0, cs * 3.0, wp.y - v_p.w));
-	c *= mix(.62, 1.0, ao);
-	// humidite et caustiques
-	float mou = smoothstep(.35, .0, wp.y) * mix(.30, .08, smoothstep(0.0, -1.2, wp.y)) + w_meteo.x * .28 * (top ? 1.0 : .5);
-	c *= 1.0 - mou; rough -= mou * 1.1;
-	if (wp.y < 0.0 && n.y > .5) {
-		float n1 = texture(bruit, vw.xz / 9.0 + TIME * vec2(.021, .013)).x, n2 = texture(bruit, vw.xz / 7.3 - TIME * vec2(.017, .022)).y; float ca = 1.0 - smoothstep(.0, .055, abs(n1 - n2));
-		em += c * vec3(.7, 1.0, .95) * ca * .75 * w_soleil.w * exp(wp.y * .10) * smoothstep(0.0, -.5, wp.y);
-	}
-	ALBEDO = c; ROUGHNESS = clamp(rough, .3, 1.0); SPECULAR = .25; EMISSION = em; AO = ao; AO_LIGHT_AFFECT = .25;
+	float g = dot(c, vec3(.3, .59, .11)); ALBEDO = max(mix(vec3(g), c, 1.18), 0.0) * 1.06; ROUGHNESS = rough; EMISSION = em;
 }

@@ -1,5 +1,5 @@
 shader_type spatial;
-// Mer, lacs et rivieres : dalles de 25 cm, ecume au rivage, refraction, reflets en espace ecran.
+// Mer, lacs et rivieres : taches claires ondulantes, ecume au rivage en lisere net, refraction, reflets en espace ecran.
 render_mode unshaded, cull_disabled, depth_draw_always, shadows_disabled;
 uniform sampler2D ecran : hint_screen_texture, repeat_disable, filter_linear;
 uniform sampler2D prof : hint_depth_texture, repeat_disable, filter_nearest;
@@ -20,10 +20,9 @@ vec3 vue(vec2 uv, mat4 ip){ float z = texture(prof, uv).x;
 	return v.xyz / v.w; }
 vec3 ciel(vec3 d){ return mix(w_zen.rgb, w_hor.rgb, pow(1.0 - clamp(d.y, 0.0, 1.0), 4.0)); }
 void fragment(){
-	float t = floor(TIME * 7.0) / 7.0;
+	float t = TIME;
 	float dist = length(wp - w_centre.xyz);
-	float cs = .25 * exp2(max(0.0, floor(log2(max(dist, 1.0) / 26.0))));
-	vec2 c = (floor(wp.xz / cs) + .5) * cs;
+	float cs = .25 + dist * .01; vec2 c = wp.xz;
 	float w0 = vague(c, t), wx = vague(c + vec2(cs, 0.0), t), wz = vague(c + vec2(0.0, cs), t);
 	float am = (.10 + .22 * w_meteo.z) * smoothstep(420.0, 20.0, dist);
 	vec3 n = normalize(vec3((w0 - wx) * am / max(cs, .3) , 1.0, (w0 - wz) * am / max(cs, .3)));
@@ -44,8 +43,7 @@ void fragment(){
 		vec3 ab = exp(-ep * vec3(.34, .115, .085));
 		vec3 dif = couleur * lum * mix(1.0, .62, smoothstep(1.0, 14.0, bas));
 		vec3 col = vu * ab + dif * (1.0 - exp(-ep * .20));
-		col *= .97 + .06 * h2(floor(wp.xz / cs));
-		col += couleur * lum * (.13 * smoothstep(1.10, 1.16, w0) + .16 * smoothstep(1.24, 1.28, w0)) * (1.0 - smoothstep(80.0, 260.0, dist)); // dalles claires
+		col += couleur * lum * (.13 * smoothstep(1.10, 1.16, w0) + .16 * smoothstep(1.24, 1.28, w0)) * (1.0 - smoothstep(80.0, 260.0, dist)); // taches claires
 		float fr = .03 + .97 * pow(1.0 - max(dot(n, V), 0.0), 5.0); fr = min(fr, .82);
 		vec3 R = reflect(-V, n); R.y = abs(R.y); vec3 re = ciel(R);
 		if (reflets > 0 && dist < 260.0) {
@@ -58,14 +56,14 @@ void fragment(){
 			}
 		}
 		col = mix(col, re, fr);
-		// eclats de soleil en carres
-		float sp = pow(max(dot(reflect(-V, normalize(n + vec3(h2(c) - .5, 0.0, h2(c + 7.0) - .5) * .10)), w_soleil.xyz), 0.0), 420.0);
+		// eclats de soleil
+		float sp = pow(max(dot(reflect(-V, normalize(n + vec3(texture(bruit, c / 2.1 + t * .03).x - .5, 0.0, texture(bruit, c / 2.3 - t * .03).y - .5) * .22)), w_soleil.xyz), 0.0), 420.0);
 		col += w_lum.rgb * step(.4, sp) * .9 * step(-.02, w_soleil.y) * (1.0 - w_meteo.x);
 		// ecume : liseres qui avancent vers la rive
 		float fo = bas + (texture(bruit, c / 6.0 + t * .012).y - .5) * .55;
 		float l1 = step(fo, .16), l2 = step(abs(fo - .34 - .16 * sin(t * .9 + texture(bruit, c / 40.0).x * 20.0)), .055);
 		float cr = step(1.66 - w_meteo.z * .14, w0) * smoothstep(1.5, 5.0, bas);
-		float ec = clamp(l1 * .85 + l2 * .75 + cr * .8, 0.0, 1.0) * step(.18, h2(floor(wp.xz / cs * 2.0)) + l1 * .4) * step(sw.y, .3) * smoothstep(.9, 1.3, length(fond)); // pas d'ecume sur l'objet tenu en main
+		float ec = clamp(l1 * .85 + l2 * .75 + cr * .8, 0.0, 1.0) * step(sw.y, .3) * smoothstep(.9, 1.3, length(fond)); // pas d'ecume sur l'objet tenu en main
 		col = mix(col, vec3(.93, .97, 1.0) * lum * 1.02, ec * (1.0 - smoothstep(90.0, 300.0, dist)));
 		ALBEDO = col; ALPHA = 1.0;
 	}

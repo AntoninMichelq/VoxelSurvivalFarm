@@ -316,7 +316,7 @@ AO={} # force de l'ombre cuite par piece (0 : aucune, deux fois moins de faces s
 def make(n):
     b=Bd(n);B[n](b);out=[]
     for g in b.gs:
-        g.add((-4,-1,-4),(4,0,4),lambda P:P[...,1]<0,None);q=mesh(g.grid(),VS,AO.get(n,.42),flatleaf=False,cull=True);q=coupe(q) if n.startswith('toit') else q;out.append((n if g is b.g else g.name,(0,0,0) if g is b.g else g.pivot,None if g is b.g else n,q))
+        g.add((-4,-1,-4),(4,0,4),lambda P:P[...,1]<0,None);q=mesh(g.grid(),VS,AO.get(n,.42));out.append((n if g is b.g else g.name,(0,0,0) if g is b.g else g.pivot,None if g is b.g else n,q))
     return out
 import decor_build2 # pieces de la version 0.2, inscrites dans B
 if __name__=='__main__':

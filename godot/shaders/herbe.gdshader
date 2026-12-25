@@ -1,6 +1,7 @@
 shader_type spatial;
-// Touffes d'herbe voxel : meme teinte que le sol sous elles. INSTANCE_CUSTOM = biome, alea, hauteur, type (0 herbe, 1 sec)
-render_mode diffuse_burley, specular_disabled, cull_back;
+// Touffes d'herbe en brins arrondis : meme teinte que le sol sous elles. INSTANCE_CUSTOM = biome, alea, hauteur, type (0 herbe, 1 sec)
+render_mode specular_disabled, cull_disabled;
+stencil_mode write, 1; // pas de contour noir sur l'herbe
 uniform sampler2D pal : filter_nearest, repeat_disable; uniform sampler2D bruit : filter_linear, repeat_enable;
 uniform float portee = 40.0;
 global uniform vec4 w_centre; global uniform vec4 w_meteo;
@@ -17,13 +18,13 @@ void vertex(){
 	if (r < .95 && abs(p.y - w_centre.w) < 1.4) dep += normalize(e + 1e-4) * (.95 - r) * .75 * min(haut * 2.5, 1.0);
 	p.xz += dep; p.y -= dot(dep, dep) * .5;
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(p, 1.0)).xyz;
-	vec2 vx = (floor(w.xz / .2) + .5) * .2; vec4 na = texture(bruit, vx / 46.0), nb = texture(bruit, vx / 13.0 + .37);
-	vec3 c = mix(texelFetch(pal, id, 0).rgb, texelFetch(pal, id + ivec2(1, 0), 0).rgb, smoothstep(.42, .60, na.x * .65 + nb.y * .35));
-	c = mix(c, texelFetch(pal, id + ivec2(2, 0), 0).rgb, smoothstep(.57, .66, na.z * .6 + nb.w * .4) * .85);
+	vec2 vx = w.xz; vec4 na = texture(bruit, vx / 46.0), nb = texture(bruit, vx / 13.0 + .37);
+	vec3 c = mix(texelFetch(pal, id, 0).rgb, texelFetch(pal, id + ivec2(1, 0), 0).rgb, smoothstep(.49, .53, na.x * .65 + nb.y * .35));
+	c = mix(c, texelFetch(pal, id + ivec2(2, 0), 0).rgb, smoothstep(.59, .63, na.z * .6 + nb.w * .4) * .85);
 	vec4 p10 = texelFetch(pal, id + ivec2(10, 0), 0);
-	c *= mix(.62, 1.2, smoothstep(0.0, .42, haut)) * (.86 + .28 * COLOR.r) * (.92 + .16 * al);
+	c *= mix(.62, 1.2, smoothstep(0.0, .42, haut)) *  (.92 + .16 * al);
 	if (w_meteo.y > .1) c = mix(c, vec3(.86, .91, .97), w_meteo.y * step(.2, haut) * .8);
 	col = c; NORMAL = normalize(mix(NORMAL, (inverse(MODEL_MATRIX) * vec4(0.0, 1.0, 0.0, 0.0)).xyz, .72));
 }
-void fragment(){ ALBEDO = col; ROUGHNESS = 1.0; AO = 1.0; }
-void light(){ float l = clamp(dot(NORMAL, LIGHT) * .75 + .25, 0.0, 1.0); float tr = pow(max(dot(-VIEW, LIGHT), 0.0), 4.0) * .35; DIFFUSE_LIGHT += (l + tr) * ATTENUATION * LIGHT_COLOR / PI; }
+void fragment(){ if (!FRONT_FACING) NORMAL = -NORMAL; float g = dot(col, vec3(.3, .59, .11)); ALBEDO = max(mix(vec3(g), col, 1.18), 0.0) * 1.06; ROUGHNESS = 1.0; AO = 1.0; }
+#include "res://shaders/toon.gdshaderinc"

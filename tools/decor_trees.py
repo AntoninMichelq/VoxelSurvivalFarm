@@ -261,6 +261,6 @@ V=.125;TREES={n:(globals()[n],v) for n,v in dict(chene=.145,bouleau=V,erable=.14
 LODK=dict(bouleau=(7,1.12),bambou=(2,2.6),saule=(2,1.75),mort=(2,2.4),brule=(2,2.4),palmier=(2.5,1.6),fougere_arbo=(2,1.6),mangrove=(3.5,1.3),pin=(4,1.2),sapin=(3,1.2),sapin_neige=(2.2,1.2),sequoia=(2,1.2),jungle=(1.7,1.25),acacia=(3.5,1.25),corail=(1.6,1.5))
 GROS=1.5 # version 0.4 : voxels plus gros
 def make(n):
-    f,vs=TREES[n];vs*=GROS;g=f(vs).grid();g=(fill(g[0]),*g[1:]);g=macro(g,vs,codes=(0,1) if n in('erable','cerisier') else (1,));out=[(mesh(g,vs,bottom=False,flatleaf=True,cull=True),vs)]
-    for k in(2,3): out.append((mesh(reduce(g,k,vs,*LODK.get(n,(1.6,1.12))),vs*k,bottom=False,flatleaf=True,cull=True,ao=.36 if k==2 else .28),vs*k))
-    return out
+    """quatre niveaux tires de la meme forme : 0 de pres, 3 a l'horizon"""
+    f,vs=TREES[n];vs*=GROS;g=f(vs).grid();g=(fill(g[0]),*g[1:]);g=macro(g,vs,codes=(0,1) if n in('erable','cerisier') else (1,))
+    return [(mesh(g,vs,bottom=False,flou=1.2,err=.005,doux=3),vs)]+[(mesh(g,vs,bottom=False,flou=1.6,cible=k,tours=12,doux=5),vs) for k in(1500,520,170)]

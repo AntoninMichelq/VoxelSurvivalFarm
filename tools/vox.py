@@ -1,4 +1,4 @@
-"""Petite boite a outils voxel : formes -> grille -> maillage -> Blender/GLB."""
+"""Boite a outils des creatures : formes -> grille fine -> peau lisse (voir lisse.py)."""
 import numpy as np, colorsys, math
 def hexc(h): h=h.lstrip('#'); return tuple(int(h[i:i+2],16)/255 for i in (0,2,4))
 def noise3(p,s,seed=0):
@@ -104,84 +104,46 @@ class Part:
                 P=G[m]; cc=(c(P,H[m]) if getattr(c,'aux',0) else c(P)) if callable(c) else np.broadcast_to(np.array(hexc(c) if isinstance(c,str) else c),(len(P),3))
                 CO[m,:3]=cc; CO[m,3]=code; O|=m
         return occ,col,o*vs+of
-def mesh(occ,col,org,vs,ao=.42):
-    """faces visibles, occlusion ambiante cuite, fusion en bandes"""
-    occ=np.pad(occ,1);col=np.pad(col,((1,1),(1,1),(1,1),(0,0)));org=org-vs
-    c8=np.clip(col*255,0,255).astype(np.uint8)
-    V=[];C=[];U=[];N=[]
-    for ax in range(3):
-        u,v=(ax+1)%3,(ax+2)%3
-        for sg in(1,-1):
-            f=occ&~np.roll(occ,-sg,ax); I=np.argwhere(f)
-            if not len(I): continue
-            F=I.copy();F[:,ax]+=sg; A=[]
-            def oc(du,dv):
-                J=F.copy();J[:,u]+=du;J[:,v]+=dv;return occ[tuple(J.T)].astype(int)
-            for su,sv in((0,0),(1,0),(1,1),(0,1)):
-                du,dv=2*su-1,2*sv-1;a,b,c=oc(du,0),oc(0,dv),oc(du,dv);A.append(np.where((a&b)==1,3,a+b+c))
-            A=np.stack(A,1)
-            K=c8[tuple(I.T)]; key=np.concatenate([K,A],1).astype(np.int64)
-            # fusion le long de u
-            order=np.lexsort((I[:,u],I[:,v],I[:,ax]));I=I[order];key=key[order]
-            flat=(key[:,4:]==key[:,4:5]).all(1)
-            j=np.zeros(len(I),bool)
-            j[1:]=(I[1:,ax]==I[:-1,ax])&(I[1:,v]==I[:-1,v])&(I[1:,u]==I[:-1,u]+1)&(key[1:]==key[:-1]).all(1)&flat[1:]
-            st=np.flatnonzero(~j);ln=np.diff(np.append(st,len(I)));I=I[st];key=key[st]
-            fl2=(key[:,4:]==key[:,4:5]).all(1);kk=key[:,0]|key[:,1]<<8|key[:,2]<<16|key[:,3]<<24|key[:,4]<<32
-            order=np.lexsort((I[:,v],kk,ln,I[:,u],I[:,ax]));I=I[order];key=key[order];ln=ln[order];kk=kk[order];fl2=fl2[order]
-            j=np.zeros(len(I),bool)
-            j[1:]=(I[1:,ax]==I[:-1,ax])&(I[1:,u]==I[:-1,u])&(ln[1:]==ln[:-1])&(kk[1:]==kk[:-1])&(I[1:,v]==I[:-1,v]+1)&fl2[1:]&fl2[:-1]
-            st=np.flatnonzero(~j);hv=np.diff(np.append(st,len(I)));I=I[st];key=key[st];ln=ln[st]
-            q=np.zeros((len(I),4,3))
-            for k,(su,sv) in enumerate(((0,0),(1,0),(1,1),(0,1))):
-                q[:,k]=I;q[:,k,ax]+=(sg>0);q[:,k,u]+=su*ln;q[:,k,v]+=sv*hv
-            sh=1-ao*key[:,4:]/3.
-            cc=(key[:,None,:3]/255.)*sh[...,None]
-            uv=np.zeros((len(I),4,2));uv[...,0]=vs;uv[...,1]=(key[:,3]/255.)[:,None]
-            # diagonale selon l'ombre
-            fl=(sh[:,0]+sh[:,2])<(sh[:,1]+sh[:,3])
-            for arr in(q,cc,uv): arr[fl]=np.roll(arr[fl],-1,1)
-            if sg<0: q=q[:,::-1];cc=cc[:,::-1];uv=uv[:,::-1]
-            V.append(q*vs+org);C.append(cc);U.append(uv)
-    return np.concatenate(V),np.concatenate(C),np.concatenate(U)
+def boule(c,r,col,code,nu=14,nv=9):
+    """ellipsoide net (oeil, pupille) : triangles, couleurs, uv, normales"""
+    c=np.array(c,float);r=np.array(r,float);a=np.arange(nu)*2*math.pi/nu;b=np.linspace(0,math.pi,nv);p=lambda i,j:np.array([math.cos(b[j]),math.sin(b[j])*math.cos(a[i%nu]),math.sin(b[j])*math.sin(a[i%nu])])
+    T=[]
+    for i in range(nu):
+        for j in range(nv-1):
+            if j<nv-2: T.append((p(i,j),p(i,j+1),p(i+1,j+1)))
+            if j>0: T.append((p(i,j),p(i+1,j+1),p(i+1,j)))
+    T=np.array(T);V=T*r;n=np.cross(V[:,1]-V[:,0],V[:,2]-V[:,0]);k=(n*V.mean(1)).sum(1)<0;T[k]=T[k][:,::-1];N=T/r;N/=np.linalg.norm(N,axis=2)[...,None]
+    u=np.zeros((len(T),3,2));u[...,1]=code;return T*r+c,np.broadcast_to(np.array(hexc(col) if isinstance(col,str) else col,float),(len(T),3,3)).copy(),u,N
+NOIR='#0a0805'
+def yeux(p):
+    """reconnait les yeux (petite forme claire suivie d'une pupille noire), les rend des yeux ronds et nets et les formes restantes"""
+    sh=p.sh;ote=set();Q=[]
+    for i,q in enumerate(sh):
+        if q[0] not in 'be' or not isinstance(q[5],str) or q[5]!=NOIR: continue
+        c,r=q[1],q[2];L=[]
+        for j in range(max(0,i-4),i):
+            a=sh[j]
+            if a[0] in 'be' and j not in ote and not (isinstance(a[5],str) and a[5]==NOIR) and not callable(a[5]) and np.sign(a[1][0])==np.sign(c[0]) and (np.abs(a[1]-c)<=(a[2]+r)*1.15+1e-6).all() and a[2][1:].max()>=r[1:].min()*.95: L.append(j)
+        if not L: continue
+        a=sh[L[-1]];ote|={i,L[-1]};R=np.array([a[2][0],max(a[2][1],a[2][2]*.72),max(a[2][2],a[2][1])*.94])*(1.75 if q[0]=='b' else 1.25);sg=np.sign(a[1][0]) or 1
+        mince=r[2]<r[1]*.62;O=a[1].copy()                                   # pupille fendue ou ronde
+        Q.append(boule(O,R,a[5],0 if a[6]==0 else 1));d=(c-a[1])/np.maximum(R,1e-6);d[0]=max(abs(d[0]),.55)*sg;d/=np.linalg.norm(d)
+        P=O+d*R*np.array([.62,.55,.55]);rp=np.array([R[0]*.50,R[1]*(.80 if mince else .52),R[2]*(.30 if mince else .52)]);Q.append(boule(P,rp,NOIR,0,12,8))
+        Q.append(boule(O+np.array([sg*R[0]*.80,R[1]*.42,-R[2]*.30]),R*np.array([.24,.17,.17]),'#ffffff',1,7,5))     # reflet
+    return Q,[q for i,q in enumerate(sh) if i not in ote]
+def peau_lisse(p,vs,cible=None,tours=14,oeil=True,flou=1.8,doux=4,vif=1.3,err=.006,**k):
+    """piece de creature -> triangles lisses"""
+    from lisse import lisse
+    orig=p.sh;Q,p.sh=yeux(p) if oeil else ([],p.sh)
+    if not p.sh: p.sh=orig;return [np.concatenate(x) for x in zip(*Q)]
+    reste=p.sh
+    w=vs*getattr(p,'fin',1.)
+    for _ in range(5):
+        p.sh=reste;occ,col,org=p.grid(w,align=True)
+        if occ.any(): break
+        w*=.7
+    else: raise ValueError(p.name)
+    p.sh=orig
+    Q=[lisse(occ,col[...,:3],np.rint(col[...,3]*2).astype(np.uint8),org,w,tours,cible=cible,flou=flou,doux=doux,vif=vif,err=err,**k)]+Q
+    return [np.concatenate(x) for x in zip(*Q)]
 def lin(c): return np.where(c<=.04045,c/12.92,((np.maximum(c,0)+.055)/1.055)**2.4)
-def to_glb(name,parts,path,blend=None):
-    import bpy
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    mat=bpy.data.materials.new('vox');obs={}
-    for p,(V,C,U) in parts:
-        n=len(V);me=bpy.data.meshes.new(p.name);W=(V-p.pivot).reshape(-1,3);W=np.stack([W[:,0],-W[:,2],W[:,1]],1)
-        me.vertices.add(n*4);me.vertices.foreach_set('co',W.ravel().astype(np.float32))
-        me.loops.add(n*4);me.loops.foreach_set('vertex_index',np.arange(n*4,dtype=np.int32))
-        me.polygons.add(n);me.polygons.foreach_set('loop_start',np.arange(0,n*4,4,dtype=np.int32))
-        me.update(calc_edges=True)
-        ca=me.color_attributes.new('Col','FLOAT_COLOR','CORNER');rgba=np.ones((n*4,4),np.float32);rgba[:,:3]=lin(C.reshape(-1,3))  # glTF/Godot : couleurs lineaires
-        ca.data.foreach_set('color',rgba.ravel());me.color_attributes.active_color=ca
-        uv=me.uv_layers.new(name='UVMap');w=U.reshape(-1,2).copy();w[:,1]=1-w[:,1];uv.data.foreach_set('uv',w.ravel().astype(np.float32))
-        me.materials.append(mat)
-        ob=bpy.data.objects.new(p.name,me);bpy.context.collection.objects.link(ob);obs[p.name]=(ob,p)
-    for ob,p in obs.values():
-        o=p.pivot
-        if p.parent: ob.parent=obs[p.parent][0];o=o-obs[p.parent][1].pivot
-        ob.location=(o[0],-o[2],o[1])
-    if blend: bpy.ops.wm.save_as_mainfile(filepath=blend,compress=True)
-    bpy.ops.export_scene.gltf(filepath=path,export_format='GLB',export_vertex_color='ACTIVE',export_normals=True,export_materials='EXPORT',export_animations=False,export_yup=True)
-def icon(quads,path=None,size=96,yaw=-40,pitch=28,bg=None):
-    """rendu orthographique logiciel, sert aux icones et aux controles"""
-    from PIL import Image,ImageDraw
-    V=np.concatenate([q[0] for q in quads]);C=np.concatenate([q[1] for q in quads])
-    y,p=math.radians(yaw),math.radians(pitch)
-    n=np.cross(V[:,1]-V[:,0],V[:,2]-V[:,1]);n/=np.linalg.norm(n,axis=1)[:,None]+1e-9
-    R=np.array([[math.cos(y),0,math.sin(y)],[0,1,0],[-math.sin(y),0,math.cos(y)]])
-    X=np.array([[1,0,0],[0,math.cos(p),-math.sin(p)],[0,math.sin(p),math.cos(p)]])@R
-    W=V@X.T;nn=n@X.T;k=nn[:,2]>0.001;W=W[k];C=C[k];n=n[k]
-    L=np.clip(n@np.array([.35,.85,.4]),0,1)*.55+.55
-    S=size*2;lo=W[...,:2].reshape(-1,2).min(0);hi=W[...,:2].reshape(-1,2).max(0);s=(S*.92)/max(hi-lo);c=(lo+hi)/2
-    P=(W[...,:2]-c)*s*np.array([1,-1])+S/2
-    im=Image.new('RGBA',(S,S),bg or(0,0,0,0));d=ImageDraw.Draw(im)
-    c8=np.clip(C.mean(1)*L[:,None]*255,0,255).astype(int)
-    for i in np.argsort(W[...,2].mean(1)):
-        t=(*c8[i],255);d.polygon([tuple(a) for a in P[i]],fill=t,outline=t)
-    im=im.resize((size,size),Image.LANCZOS)
-    if path: im.save(path)
-    return im
