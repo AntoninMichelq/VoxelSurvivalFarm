@@ -2,9 +2,9 @@ extends CanvasLayer
 ## Interface en jeu : affichage permanent (hud_vue.gd), panneaux, touches, exploration de la carte.
 const Peau := preload("res://scripts/ui/skin.gd")
 const W := preload("res://scripts/ui/w.gd")
-const PANNEAUX := {"inventaire": preload("res://scripts/ui/inventaire.gd"), "competences": preload("res://scripts/ui/competences.gd"), "carte": preload("res://scripts/ui/carte.gd"), "journal": preload("res://scripts/ui/journal.gd"), "construire": preload("res://scripts/ui/construire.gd"), "coffre": preload("res://scripts/ui/coffre.gd"), "comptoir": preload("res://scripts/ui/comptoir.gd"), "pause": preload("res://scripts/ui/pause.gd"), "reglages": preload("res://scripts/ui/reglages.gd"), "aide": preload("res://scripts/ui/aide.gd"), "mort": preload("res://scripts/ui/mort.gd"), "ecriteau": preload("res://scripts/ui/sobre_ecriteau.gd"), "compagnons": preload("res://scripts/ui/compagnons.gd")}
+const PANNEAUX := {"inventaire": preload("res://scripts/ui/inventaire.gd"), "competences": preload("res://scripts/ui/competences.gd"), "carte": preload("res://scripts/ui/carte.gd"), "journal": preload("res://scripts/ui/journal.gd"), "construire": preload("res://scripts/ui/construire.gd"), "coffre": preload("res://scripts/ui/coffre.gd"), "comptoir": preload("res://scripts/ui/comptoir.gd"), "pause": preload("res://scripts/ui/pause.gd"), "reglages": preload("res://scripts/ui/reglages.gd"), "aide": preload("res://scripts/ui/aide.gd"), "mort": preload("res://scripts/ui/mort.gd"), "ecriteau": preload("res://scripts/ui/sobre_ecriteau.gd"), "compagnons": preload("res://scripts/ui/compagnons.gd"), "carnet": preload("res://scripts/ui/sobre_carnet.gd")}
 const ARCHIPEL := {"inventaire": preload("res://scripts/ui/inventaire_archipel.gd"), "competences": preload("res://scripts/ui/arbre_archipel.gd")} ## ecrans composes pour l'habillage par defaut
-const VUS := {"inventaire": "inventaire", "competences": "competences", "carte": "carte", "journal": "journal", "construire": "construire", "compagnons": "compagnons"}
+const VUS := {"inventaire": "inventaire", "competences": "competences", "carte": "carte", "journal": "journal", "construire": "construire", "compagnons": "compagnons", "carnet": "carnet"}
 var vies := {} ## ami -> vie de 0 a 1, envoyee par chacun quand elle change
 var _vie_dite := -1.0
 var _vie_t := 0.0

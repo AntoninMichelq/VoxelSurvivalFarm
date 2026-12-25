@@ -10,11 +10,13 @@ var stats := {"kills": 0, "distance": 0.0, "nage": 0.0, "morts": 0, "jours": 1, 
 var quests_done := 0
 var queue: Array = [] ## fabrication : {i, id, t, total}
 var _fx := {}
+var tuto: Node ## missions du tutoriel, scripts/tuto
 var _qwait := 0.0
 var _stations: Array = []; var _st_t := 0.0
 
 static func xp_need(l: int) -> int: return int(70 + 30 * (l - 1) + 4.5 * pow(l - 1, 2.0))
 func _ready() -> void:
+	tuto = preload("res://scripts/tuto/tuto.gd").new(); tuto.name = "Tuto"; tuto.p = p; tuto.g = self; add_child(tuto)
 	Game.event.connect(_on_event)
 	Game.day_passed.connect(func(_d): stats.jours += 1)
 	if Game.world and Game.world.has_signal("biome_entered"): Game.world.biome_entered.connect(enter_biome)

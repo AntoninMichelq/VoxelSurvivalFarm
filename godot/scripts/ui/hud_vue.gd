@@ -277,13 +277,16 @@ func _discretion(dt: float) -> void:
 		# la boussole ne sert que s'il y a un cap a suivre
 		_bous_a = move_toward(_bous_a, 1.0 if not d or hud.reperes or hud.sac_mort is Vector3 else 0.0, dt * 2)
 		_bous.modulate.a = _bous_a
-	var n: int = p.quest_progress() if not p.quest().is_empty() else -1
+	var n := _suivi(p)
 	if n != _but_n:
 		_but_n = n
 		_but_t = 12.0
 	var coin: bool = Peau.s.niv != [] and Peau.s.id != "patchwork"
 	_niv.modulate.a = move_toward(_niv.modulate.a, 1.0 if not d or coin or _niv_t > 0 or (_nom_t > 0 or p.points > 0) and not _arch or Peau.s.id == "patchwork" else 0.0, dt * 3)
 	_but.modulate.a = move_toward(_but.modulate.a, 1.0 if not d or _but_t > 0 or Peau.s.hot[4] == "arc" else 0.0, dt * 2)
+func _suivi(p: Node) -> int: ## change quand ce qui est suivi avance (objectif, ou mission du tutoriel) ; -1 : rien
+	var q: Dictionary = p.progress.tuto.affiche()
+	return hash([q.id, q.v]) if q else -1
 func _plus_proche() -> Dictionary: ## la bete en chasse la plus proche
 	var p := Game.player
 	if Game.creatures == null or p.dead:
@@ -529,11 +532,11 @@ func _d_but(c: Control) -> void:
 	var p := Game.player
 	if p == null:
 		return
-	var q: Dictionary = p.quest()
+	var q: Dictionary = p.progress.tuto.affiche()
 	if q.is_empty():
 		return
 	var ci := c.get_canvas_item()
-	var n: int = p.quest_progress()
+	var n: int = q.v
 	if _arch:
 		var la := W.couper(q.txt, 22, 252, A)
 		Peau.icone(ci, "drapeau", Rect2(28, 6, 22, 22), Peau.A().JAUNE, .8)

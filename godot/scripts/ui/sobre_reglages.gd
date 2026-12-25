@@ -58,6 +58,8 @@ func _page() -> void:
 			v.add_child(El.reglage("Inverser la souris de haut en bas", El.Bascule.new(s.inverser_y, func(x): Settings.put("inverser_y", x))))
 			if Net.is_host():
 				v.add_child(El.reglage("Difficulté", El.Choix.new(W.DIFFICULTES.map(func(e): return e[0]), int(s.difficulte), func(i): Settings.put("difficulte", i)), "De la partie en cours, sinon de la prochaine."))
+			v.add_child(El.reglage("Marque-page du tutoriel", El.Bascule.new(s.get("signet", true), func(x): Settings.put("signet", x)), "Sa touche reste active quand il est caché."))
+			v.add_child(El.reglage("Conseils en jeu", El.Bascule.new(s.get("conseils", true), func(x): Settings.put("conseils", x)), "Une seule fois chacun, au bon moment."))
 			v.add_child(El.reglage("Afficher le viseur", El.Bascule.new(s.get("viseur", true), func(x): Settings.put("viseur", x))))
 func _habiller(i: int) -> void:
 	for k in Peau.PEAUX.size():

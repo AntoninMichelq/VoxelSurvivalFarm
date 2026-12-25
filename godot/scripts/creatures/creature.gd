@@ -142,6 +142,7 @@ func cry(vol := 0.0, p := 1.0) -> void: ## cri de l'espece : def.cri = [son, hau
 ## Animation d'action, declenchee par l'hote chez tous.
 func play_act(type: String, to: Vector3, t: float) -> void:
 	if dead: return
+	mgr.acte.emit(self, type)
 	match type:
 		"cry": rig.roar(.8); cry()
 		"roar": rig.roar(1.5); cry(3.0)
