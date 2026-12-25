@@ -1,6 +1,6 @@
 """objets du dressage (voir docs/APPRIVOISEMENT.md) : sifflet, bola, somnifere, fleche soporifique, rations, selles ; mangeoire vide, garnie, comble.
 Importe par decor_items.py et decor_build2.py ; export : python3 dressage_items.py (modeles et icones de ces objets seulement)"""
-from formes import *
+from formes_objets import *
 CU,CF,CO,OR=['#7a4a2a','#8f5832','#a66c42'],['#4e2f1c','#5f3c24'],'#d6bd86','#e0ae3a';OS_=['#d9c69a','#f0e6c8','#fbf4e2'];FEUILLE=['#2f8a48','#48a85a','#74c46a']
 VI=['#7a4bd0','#a272f8','#d2b8ff'] # violet du somnifere
 def pose(item,fleche):

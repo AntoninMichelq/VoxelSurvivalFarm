@@ -1,7 +1,7 @@
 """objets tenus en main ou poses : origine = poignee, dresses selon +Y, tranchant vers -Z ; servent aussi aux icones. Formes de formes.py : limites de couleur nettes, 1200 triangles au plus"""
 import os,json
 RACINE=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-from formes import *
+from formes_objets import *
 I=json.load(open(RACINE+'/godot/data/items.json'));OUTILS=['marteau_chantier'];IDS=[i for i in I if I[i]['k']!='build']+OUTILS # OUTILS : tenus en main sans etre des objets
 ICO=[False] # vrai pendant le rendu des icones : manches raccourcis et epaissis pour grossir la tete
 WD='#a3713f';WF='#7a4f2b';WM='#6d5484';C='#e2c98e';C2='#c4a566';FE='#4a535d';OR='#e0ae3a';BLANC='#fbf4e2';VERT=['#4fa53c','#74c653','#9ddb6c']

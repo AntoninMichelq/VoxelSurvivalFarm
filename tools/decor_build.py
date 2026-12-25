@@ -2,7 +2,7 @@
 Chaque planche, pierre, brique ou tole est une forme a part (formes.py) posee sur une ame sombre pleine : les pieces voisines se touchent face contre face, sans jour ni surfaces confondues."""
 import os,json
 RACINE=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-from formes import *
+from formes_objets import *
 D=json.load(open(RACINE+'/godot/data/builds.json'))
 W1=['#8f6038','#9c6b40','#85582f'];W2=['#6d4527','#784d2c','#633e22'];W3=['#c4935a','#cf9f66','#b98850'];FE='#454d56';FE2='#6b7681';ROPE='#d8bd84'
 GS=['#8e9399','#9da2a6','#abaeaf','#96928b','#868c94'];SM='#585b60';ST=['#c3c4bf','#b7b9b5','#cdcdc7']
