@@ -1,382 +1,454 @@
-"""objets tenus en main : voxels 1,5 a 2,5 cm, origine = poignee, dresses selon +Y, tranchant vers -Z ; sert aussi aux icones"""
-import os
+"""objets tenus en main ou poses : origine = poignee, dresses selon +Y, tranchant vers -Z ; servent aussi aux icones. Formes de formes.py : limites de couleur nettes, 1200 triangles au plus"""
+import os,json
 RACINE=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-from decor import *
-import decor_crops as DC
-from decor_props import BO
-from decor_trees import sph
+from formes_objets import *
 I=json.load(open(RACINE+'/godot/data/items.json'));OUTILS=['marteau_chantier'];IDS=[i for i in I if I[i]['k']!='build']+OUTILS # OUTILS : tenus en main sans etre des objets
-ICO=[False] # vrai pendant le rendu des icones : manches raccourcis pour grossir la tete
-WD=['#7a5230','#8f6540','#a87c50'];C='#d6bd86'
-MT=dict(pierre=('#5f656b','#878d93','#b4babf'),cuivre=('#a8522a','#d97f45','#ffbd84'),fer=('#5f6b77','#9aa7b3','#e6eef4'),cristal=('#1f6fb0','#36b5dc','#a5f6ff'))
+ICO=[False] # vrai pendant le rendu des icones : manches raccourcis et epaissis pour grossir la tete
+WD='#a3713f';WF='#7a4f2b';WM='#6d5484';C='#e2c98e';C2='#c4a566';FE='#4a535d';OR='#e0ae3a';BLANC='#fbf4e2';VERT=['#4fa53c','#74c653','#9ddb6c']
+MT=dict(pierre=('#6b737b','#949ba2','#c6ccd1'),cuivre=('#a9552c','#e08a4f','#ffc99a'),fer=('#66727f','#a4b1bd','#eef4f8'),cristal=('#2f7fc4','#45c3ea','#c2f8ff'))
+MAN=dict(pierre=WD,cuivre=WD,fer=WF,cristal=WM)
 IT={}
-def item(*ns,vs=.015,off=(0,0,0),v='mat'):
+def item(*ns,v='mat'):
     def d(f):
-        for n in ns: IT[n]=(f,vs,off,v)
+        for n in ns: IT[n]=(f,v)
         return f
     return d
-def handle(g,y0,y1,r=.021,cols=WD):
-    if ICO[0]: y0=max(y0,y1-.44)
-    g.cap((0,y0,0),(0,y1,0),r,r,pal(cols,.09,2,(1,3,1)),flat=True)
-def lash(g,y,h=.05,r=.035): g.cyl((0,y,0),r,h,lambda P:np.array([rgb(C),rgb('#b0935c')])[(np.floor((P[:,1]+P[:,0]*.5)/.03).astype(int)%2)])
-O=(.5,.5,.5)
-# tetes de haches, tranchant a gauche (-Z) : a sombre, b corps, c fil clair
-AX=dict(pierre=["  .bbb","  cbbbbb"," cbbbbbbb","ccbbbabbb","cbbbbbbba","ccbbabbb"," cbbbbb ","  cbb"],
- cuivre=[" cb","ccbb   ","ccbbbbbbb","ccbbbbbbbb","ccbbbbbbbb","ccbbbbaaa","ccbb   "," cb"],
- fer=[" cc","ccbb","ccbbb  bb","ccbbbbbbbbb","ccbbbbbbbbb","ccbbbbbaaaa","ccbbb  aa","ccbb","ccb"," cc"],
- cristal=["  c","cccb     cc"," ccbbb  bbcc","  cbbbbbbbbcc"," ccbbbbbbbbbc","cccbbbbbbbbcc"," ccbbabbbbcc","  cbbb  bbcc"," ccb     cc","  c"])
-def head(g,rows,m,z,y,thb=5):
-    a,b,c=MT[m];k=dict(a=1,b=0,c=1) if m=='cristal' else {};g.pix(rows,dict(a=pal([a,shade(a,.9)],.05),b=pal([b,shade(b,.88)],.06),c=c),(0,y,z),'zy',codes=k,th=dict(a=thb,b=thb-2 if thb>3 else 3,c=1))
-@item('hache_pierre','hache_cuivre','hache_fer','hache_cristal',vs=.02,off=O,v='outil')
+def manche(g,y0,y1,col=WD,r=.021,pommeau=True):
+    if ICO[0]: y0=max(y0,y1-.42);r*=1.35
+    g.tuyau([(0,y0,0),(0,y1,0)],[r*1.12,r],col,8,0)
+    if pommeau: g.tour((0,y0+.012,0),[(r*1.1,0),(r*1.35,.008),(r*1.35,.03),(r*1.05,.04)],shade(col,.62),8,angle=80)
+def ligature(g,y,h=.06,r=.024,c=C):
+    if ICO[0]: r*=1.3
+    n=max(2,round(h/.022))
+    for i in range(n): k=y+h*i/n;g.tour((0,k,0),[(r*.9,0),(r*1.32,h/n*.25),(r*1.32,h/n*.75),(r*.9,h/n)],c if i%2==0 else shade(c,.82),8,angle=80)
+def lame(g,p,e,m,fil,l=.045,l0=.01,code=0):
+    """tole forgee dans le plan zy, demi-epaisseur e ; fil(z,y) : vrai sur le tranchant, biseau large et clair"""
+    a,b,c=MT[m];p=np.array(p,float);q=(p+np.roll(p,-1,0))/2;f=[bool(fil(*x)) for x in q]
+    return g.prisme(p,-e,e,b,e*.92,[l if k else l0 for k in f],ax=0,cb=[c if k else shade(b,.86) for k in f],dur=True,code=code)
+HA=dict(pierre=[(.075,.45),(.02,.475),(-.07,.485),(-.165,.465),(-.205,.40),(-.195,.33),(-.13,.29),(-.04,.295),(.05,.31),(.085,.37)],
+ cuivre=[(.07,.42),(-.045,.425),(-.12,.475),(-.19,.505),(-.225,.44),(-.228,.36),(-.20,.28),(-.12,.31),(-.045,.35),(.07,.35)],
+ fer=[(.085,.435),(-.05,.44),(-.13,.50),(-.21,.54),(-.262,.46),(-.272,.36),(-.25,.27),(-.195,.20),(-.125,.265),(-.06,.33),(.085,.345)],
+ cristal=[(-.05,.46),(-.13,.53),(-.21,.57),(-.27,.46),(-.28,.36),(-.23,.23),(-.12,.29),(-.05,.33),(.05,.33),(.13,.28),(.19,.25),(.21,.38),(.17,.50),(.12,.52),(.05,.46)])
+@item('hache_pierre','hache_cuivre','hache_fer','hache_cristal',v='outil')
 def f(g,n):
-    m=n.split('_')[1];v=g.vs;r=AX[m];L={'cristal':['#4a3a52','#5e4a68','#735c80'],'fer':['#5d4028','#70502f','#86623c']}.get(m,WD);W=max(map(len,r));handle(g,-.14,.48,cols=L);head(g,r,m,v*(3-W if m!='cristal' else -6),.48-v*(len(r)+1))
-    lash(g,.24 if m!='cristal' else .2,.05);ICO[0] or lash(g,-.1,.03,.028)
-PK=dict(pierre=["     bbbbb","   bbbbbbbbb"," cbbbbbbbbbbbc","cbbb   a   bbbc","cb           bc"],cuivre=["      bbbbb","   bbbbbbbbbbb"," cbbbbbabbbbbbc","cbbb   aaa   bbbc","cb             bc","c               c"],fer=["       bbb","    bbbbbbbbb","  bbbbbbbbbbbbb"," cbbbbbaaabbbbbc","cbbb   aaa   bbbc","cb             bbb","c              bbb","               ccc"],cristal=["       c  c"," c    bbbbb    c","cc bbbbbbbbbbb cc"," cbbbbbbabbbbbbc","ccbbb  aaa  bbbcc"," cb           bc","cc             cc","c               c"])
-@item('pioche_pierre','pioche_cuivre','pioche_fer','pioche_cristal',vs=.02,off=O,v='outil')
+    m=n.split('_')[1];manche(g,-.14,.50 if m!='cristal' else .52,MAN[m]);x=m=='cristal'
+    if m=='pierre': lame(g,HA[m],.034,m,lambda z,y:z<-.15,.04,.022);[g.tuyau([(a*.036,.44,-.03),(a*.036,.32,.035)],.011,C,5,0) or g.tuyau([(a*.036,.44,.035),(a*.036,.32,-.03)],.011,C2,5,0) for a in(-1,1)]
+    else: lame(g,HA[m],.024 if not x else .03,m,lambda z,y:z<-.17 or x and z>.15,.05 if not x else .06,.009,int(x));g.bloc((0,.385,0),(.066,.1,.075),MT[m][0] if not x else OR,.014)
+    ligature(g,.215,.07,c=C if m!='cristal' else OR);ICO[0] or ligature(g,-.09,.045)
+def pic(m):
+    """demi-contour de tete de pioche, pointe a -z"""
+    L,h,d,b=dict(pierre=(.19,.055,.085,.012),cuivre=(.225,.05,.12,.008),fer=(.245,.05,.13,.008),cristal=(.26,.055,.14,.004))[m];return L,h,d,b
+@item('pioche_pierre','pioche_cuivre','pioche_fer','pioche_cristal',v='outil')
 def f(g,n):
-    m=n.split('_')[1];v=g.vs;r=PK[m];W=max(map(len,r));L=['#4a3a52','#5e4a68','#735c80'] if m=='cristal' else WD;handle(g,-.14,.5,cols=L);head(g,r,m,-v*((W-1)//2),.52-v*len(r));lash(g,.36,.04);ICO[0] or lash(g,-.1,.03,.028)
-SP=dict(pierre=["  c","  c"," bbc"," bbb","cbbbc","cbbbb"," bab"," bab","  a"],cuivre=["  c","  c"," cbc"," cbc","cbbbc","cbbbc","cbbbc"," bbb","  a","  a"],fer=["  c"," cbc"," cbc","ccbcc","ccbcc","ccbcc"," cbc","  b","aabaa","a a a","  a"],cristal=["  c","  c"," ccc"," cbc","ccbcc","cbbbc","ccbcc"," cbc","ccbcc","c b c","  a","  a"])
-@item('lance_pierre','lance_cuivre','lance_fer','lance_cristal',vs=.02,off=O,v='lance')
+    m=n.split('_')[1];a,b,c=MT[m];x=int(m=='cristal');manche(g,-.14,.51,MAN[m]);L,h,d,p=pic(m);y=.455
+    for s in(-1,1):
+        P=[(0,y,s*.03),(0,y+.0,s*L*.45),(0,y-d*.36,s*L*.8),(0,y-d,s*L)]
+        if s>0 and m in('fer',): P[-1]=(0,y-d*.75,s*L*1.02) # panne large a l'arriere
+        g.tuyau(P,[h*.62,h*.6,h*.42,p+(.012 if s>0 else 0)],[b,b,b,c],6,3,plat=((1,0,0),.72 if not(m=='fer' and s>0) else .95),code=x,angle=40)
+    g.bloc((0,y,0),(.078,.1,.1),a if not x else OR,.018);g.bloc((0,y,0),(.085,.045,.106),b if not x else '#c48a24',.012)
+    ligature(g,.33,.06,c=C if not x else OR);ICO[0] or ligature(g,-.09,.045)
+LA=dict(pierre=[(0,1.17),(-.05,1.07),(-.056,1.0),(-.03,.93),(.03,.93),(.056,1.0),(.05,1.07)],cuivre=[(0,1.20),(-.045,1.09),(-.058,1.0),(-.02,.93),(.02,.93),(.058,1.0),(.045,1.09)],
+ fer=[(0,1.24),(-.045,1.12),(-.05,1.03),(-.085,.985),(-.03,.985),(-.02,.92),(.02,.92),(.03,.985),(.085,.985),(.05,1.03),(.045,1.12)],cristal=[(0,1.27),(-.05,1.13),(-.045,1.06),(-.095,1.09),(-.055,.98),(-.02,.92),(.02,.92),(.055,.98),(.095,1.09),(.045,1.06),(.05,1.13)])
+@item('lance_pierre','lance_cuivre','lance_fer','lance_cristal',v='lance')
 def f(g,n):
-    m=n.split('_')[1];v=g.vs;r=SP[m];handle(g,-.62,.94,.021 if m!='x' else 0,['#4a3a52','#5e4a68','#735c80'] if m=='cristal' else WD);a,b,c=MT[m];k=dict(a=1,c=1) if m=='cristal' else {};g.pix(r,dict(a=a,b=b,c=c),(0,.93,-2*v),'zy',codes=k,th=dict(a=3,b=3,c=1));lash(g,.84,.1,.034);ICO[0] or lash(g,-.05,.12,.03)
-    if m in('fer','cristal'): [g.cap((0,.83,s*.03),(0,.7,s*.07),.014,.012,['#c23a2e','#e8c45a'][s>0]) for s in(-1,1)]
-@item('houe_pierre','houe_cuivre','houe_fer',vs=.02,off=O,v='outil')
+    m=n.split('_')[1];a,b,c=MT[m];manche(g,-.62,.94,MAN[m])
+    with g.a((0,.93,0),e=1.35 if ICO[0] else 1): lame(g,np.array(LA[m])-(0,.93),.02,m,lambda z,y:y>.02,.018,.008,int(m=='cristal'))
+    ligature(g,.84,.1);ICO[0] or ligature(g,-.05,.12)
+    if m in('fer','cristal'): [g.feuille([(0,.84,s*.03),(0,.76,s*.075),(0,.66,s*.085)],.022,['#d8443a','#f2c84a'][s>0],n=5,haut=(1,0,0)) for s in(-1,1)]
+@item('houe_pierre','houe_cuivre','houe_fer',v='houe')
 def f(g,n):
-    m=n.split('_')[1];v=g.vs;a,b,c=MT[m];handle(g,-.14,.56);N=dict(pierre=5,cuivre=6,fer=8)[m]
-    g.box((0,.52,-.05),(.022,.022,.085),a)
-    for i in range(N): w=(2+min(3,i))*v+v*.5;g.box((0,.51-i*v,-.13-i*v*.35),(w,v*.5,v*(1 if i<N-2 else .5)),c if i>=N-2 else pal([b,shade(b,.88)],.06))
-    lash(g,.45,.05);ICO[0] or lash(g,-.1,.03,.028)
-SW=dict(cuivre=("bronze",18,3),fer=('fer',22,3),cristal=('cristal',24,5))
-@item('epee_cuivre','epee_fer','epee_cristal',off=O,v='outil')
+    m=n.split('_')[1];a,b,c=MT[m];manche(g,-.14,.55,MAN[m]);w,l=dict(pierre=(.062,.15),cuivre=(.072,.17),fer=(.09,.2))[m]
+    g.tuyau([(0,.5,.02),(0,.52,-.07),(0,.495,-.13)],[.026,.022],a,7,3);g.bloc((0,.5,0),(.066,.075,.066),a,.014)
+    with g.a((0,.505,-.13),rx=-24): g.prisme(rond([(-w*.55,.01),(w*.55,.01),(w,-l*.5),(w,-l),(-w,-l),(-w,-l*.5)],.012,1),-.014,.014,b,.012,.008,cb=shade(b,.86),dur=True);g.prisme([(-w,-l+.028),(w,-l+.028),(w*1.02,-l-.012),(-w*1.02,-l-.012)],-.016,.016,c,.007)
+    ligature(g,.41,.055);ICO[0] or ligature(g,-.09,.045)
+@item('epee_cuivre','epee_fer','epee_cristal',v='outil')
 def f(g,n):
-    m=n.split('_')[1];v=g.vs;a,b,c=MT[m];L=SW[m][1];H=int(L*1.55);grip={'cuivre':'#6b4022','fer':'#7a2a2a','cristal':'#3a2f55'}[m];gd={'cuivre':'#c98a3a','fer':'#d8a93a','cristal':'#8a6fd8'}[m]
-    g.ib(-1,-5,-1,2,3,2,lambda P:np.array([rgb(grip),rgb(shade(grip,.72))])[(np.floor(P[:,1]/v/1+.01).astype(int)%2)]);g.ib(-1,-7,-2,2,-5,3,gd)
-    if m=='fer': g.ib(-1,3,-6,2,5,7,gd);g.ib(-1,5,-6,2,6,-4,gd);g.ib(-1,5,5,2,6,7,gd);g.ib(-1,3,-1,2,5,2,'#c23a2e')
-    elif m=='cuivre': g.ib(-1,3,-4,2,5,5,gd)
-    else: g.ib(-1,3,-5,2,5,6,gd);g.ib(-1,2,-7,2,4,-4,gd);g.ib(-1,2,5,2,4,8,gd);g.ib(-2,3,-1,3,5,2,c,1)
-    for y in range(5,5+H):
-        t=(y-5)/H;w={'cuivre':2.6+1.2*math.sin(t*2.6),'fer':3,'cristal':3.2+1.1*(1 if (y//5)%2 else 0)}[m];w=min(w,(1-t)*H/1.6+.4);w=int(round(w))
-        if w<=0: g.ib(0,y,0,1,y+1,1,c,m=='cristal');continue
-        g.ib(0,y,-w,1,y+1,w+1,c,1 if m=='cristal' else 0);g.ib(0,y,-w+1,1,y+1,w,b) if w>0 else 0
-        if t<.8 and w>1: g.ib(-1,y,-w+2 if m=='cuivre' else -1,2,y+1,w-1 if m=='cuivre' else 2,b);g.ib(0,y,0,1,y+1,1,a);g.ib(-1,y,0,2,y+1,1,a if m!='cristal' else c,1 if m=='cristal' else 0)
-@item('pelle',vs=.02,off=O,v='pelle')
+    m=n.split('_')[1];a,b,c=MT[m];gr,gd={'cuivre':('#7a4a28','#c9853a'),'fer':('#a8322c',OR),'cristal':('#4a3a70','#a080f0')}[m];x=int(m=='cristal');L=dict(cuivre=.43,fer=.5,cristal=.54)[m];w=dict(cuivre=.05,fer=.046,cristal=.056)[m]
+    g.tuyau([(0,-.085,0),(0,.05,0)],.021,gr,8,0);[g.tour((0,y,0),[(.02,0),(.026,.005),(.02,.012)],shade(gr,.7),8,angle=80) for y in(-.06,-.03,0,.03)]
+    g.boule((0,-.105,0),(.032,.03,.036),gd,9,5);y0=.075
+    if m=='cristal': g.tuyau([(0,.1,-.15),(0,.055,-.07),(0,.06,0),(0,.055,.07),(0,.1,.15)],[.012,.024,.03,.024,.012],gd,7,3);g.boule((0,.062,0),(.036,.032,.034),c,8,5,code=1)
+    else: g.tuyau([(0,.062,-.1 if m=='cuivre' else -.125),(0,.062,0),(0,.062,.1 if m=='cuivre' else .125)],[.02,.024,.02],gd,7,0);[g.boule((0,.062,s*(.105 if m=='cuivre' else .13)),.026,gd,8,5) for s in(-1,1)];m=='fer' and g.boule((0,.062,0),(.034,.028,.028),'#e0453a',8,5)
+    P=dict(cuivre=[(-w*.8,y0),(-w*.72,y0+.12),(-w*1.15,y0+L*.62),(-w*.9,y0+L*.82),(0,y0+L)],fer=[(-w,y0),(-w,y0+L*.8),(-w*.6,y0+L*.92),(0,y0+L)],cristal=[(-w*.8,y0),(-w*1.25,y0+L*.16),(-w*.9,y0+L*.3),(-w*1.25,y0+L*.46),(-w*.85,y0+L*.62),(-w*.95,y0+L*.75),(0,y0+L)])[m]
+    P=P+[(-z,y) for z,y in P[-2::-1]];g.prisme(P,-.016,.016,b,.013,.02,ax=0,cb=c,dur=True,code=x);g.prisme([(-.007,y0),(-.007,y0+L*.62),(0,y0+L*.7),(.007,y0+L*.62),(.007,y0)],-.019,.019,a if not x else '#e6fdff',.003,ax=0,code=x)
+@item('pelle',v='pelle')
 def f(g,n):
-    v=g.vs;handle(g,-.24,.36);g.ib(-4,-14 if not ICO[0] else -5,-1,5,-12 if not ICO[0] else -3,2,WD[0]);g.pix(["  ccc  "," cbbbc ","cbbbbbc","cbbabbc","cbbabbc","cbbabbc","bbbabbb"," bbabb ","  aaa  "],dict(a='#5f656b',b='#878d93',c='#c4cacf'),(-v*3,.34,0),'xy',th=dict(a=3,b=1,c=1));lash(g,.33,.03,.03)
-@item('arrosoir','arrosoir_fer',off=(0,0,0),v='objet')
+    manche(g,-.24,.38,pommeau=False);y=-.24 if not ICO[0] else -.05;g.cap((-.075,y,0),(.075,y,0),.024,None,WF,8);a,b,c=MT['pierre'];g.tour((0,.33,0),[(.024,0),(.034,.01),(.03,.09),(0,.09)],a,8)
+    P=[(-.03,.38),(-.085,.42),(-.095,.52),(-.075,.62),(0,.68),(.075,.62),(.095,.52),(.085,.42),(.03,.38)];g.prisme(P,-.012,.012,b,.01,.014,cb=c,dur=True);g.prisme([(-.012,.4),(0,.6),(.012,.4)],-.02,.02,a,.006)
+@item('arrosoir','arrosoir_fer',v='objet')
 def f(g,n):
-    F=n!='arrosoir';A,B_,Cc=('#5f6b77','#8d9aa6','#d3dde5') if F else ('#9a4f2e','#bd6a40','#d98a5c');y=-.27;g.cyl((0,y,0),.12,.2,pal([B_,shade(B_,.9)],.1),r2=.105);g.cyl((0,y+.03,0),.12,.025,A);g.cyl((0,y+.16,0),.115,.03,A);g.cyl((0,y+.17,0),.085,.05,None);g.cyl((0,y+.15,0),.085,.03,'#4fb0dc')
-    g.path([(0,y+.05,-.1),(0,y+.12,-.2),(0,y+.23,-.28)],.024,.02,B_);g.cap((0,y+.22,-.27),(0,y+.27,-.32),.03,.055,Cc);g.path([(0,y+.2,-.07),(0,y+.29,-.03),(0,y+.29,.06),(0,y+.2,.11),(0,y+.09,.16),(0,y+.04,.12)],.016,.016,WD[1] if F else A)
-    if F: g.box((0,y+.1,0),(.125,.012,.05),'#d8a93a')
-@item('arc',off=O,v='cote')
+    F_=n!='arrosoir';b,a,c=('#8fa0ae','#5f6e7b','#dbe5ec') if F_ else ('#d8744a','#a34f2f','#f2a07a');y=-.27
+    g.tour((0,y,0),[(0,0),(.115,0),(.125,.02),(.118,.17),(.122,.19),(.122,.21),(.1,.21),(.095,.175),(0,.175,'#5cc2ec')],b,14);[g.tour((0,y+h,0),[(.117,0),(.131,.006),(.131,.024),(.117,.03)],a,14,angle=80) for h in(.02,.165)]
+    g.tuyau([(0,y+.05,-.1),(0,y+.09,-.2),(0,y+.23,-.29)],[.03,.018],b,8);g.tour((0,y+.22,-.28),[(.018,0),(.05,.05),(.052,.062),(0,.07,c)],a,10,(0,.75,-.7))
+    g.tuyau([(0,y+.2,-.085),(0,y+.31,-.04),(0,y+.32,.05),(0,y+.2,.09)],.016,a if not F_ else '#a3713f',7);g.tuyau([(0,y+.17,.11),(0,y+.16,.2),(0,y+.07,.19),(0,y+.04,.115)],.016,a if not F_ else '#a3713f',7)
+    if F_: g.tour((0,y+.085,0),[(.119,0),(.129,.006),(.128,.03),(.119,.036)],OR,14,angle=80)
+@item('arc',v='cote')
 def f(g,n):
-    P=[(0,-.52,.10),(0,-.47,.03),(0,-.34,-.045),(0,-.16,-.03),(0,0,0),(0,.16,-.03),(0,.34,-.045),(0,.47,.03),(0,.52,.10)];g.path(P[4::-1],.026,.014,pal(['#6b4022','#8a5a34'],.1));g.path(P[4:],.026,.014,pal(['#6b4022','#8a5a34'],.1));g.path([P[0],(0,0,.115),P[-1]],.004,.004,'#efe6cf');g.cyl((0,-.06,0),.032,.12,lambda P:np.array([rgb('#b0432f'),rgb('#8f3324')])[np.floor(P[:,1]/.03).astype(int)%2]);[g.cyl((0,s*.3-.015,-.04),.028,.03,C) for s in(-1,1)]
-@item('arbalete',off=O,v='arbalete')
+    k=1.5 if ICO[0] else 1;P=[(0,.0,-.012),(0,.18,-.045),(0,.36,-.035),(0,.48,.045),(0,.53,.105)]
+    for s in(-1,1): g.tuyau([(0,s*y,z) for _,y,z in P],[.026*k,.022*k,.012*k],['#9a5f33','#9a5f33','#7a4826'],7,3);g.boule((0,s*.53,.105),.017*k,BLANC,7,4);g.tour((0,s*.3-.02,-.044),[(.02*k,0),(.028*k,.006),(.028*k,.03),(.02*k,.036)],C,8,angle=80)
+    g.tuyau([(0,-.53,.105),(0,0,.11),(0,.53,.105)],.0045*k*k,BLANC,5,0);ligature(g,-.065,.13,.026,'#c8402f')
+@item('arbalete',v='arbalete')
 def f(g,n):
-    g.box((0,.05,-.12),(.026,.028,.34),pal(['#6b4022','#855632'],.1,1,(1,1,3)));g.box((0,-.01,.17),(.024,.055,.06),'#6b4022');g.box((0,-.04,0),(.02,.07,.025),'#5a3520');g.box((0,.02,-.05),(.008,.03,.05),'#9aa7b3');g.box((0,.085,-.14),(.01,.012,.32),'#3a2a1c')
-    P=[(0,.06,-.42),(.16,.06,-.41),(.29,.06,-.33),(.35,.06,-.24)]
-    for s in(-1,1): g.path([(s*x,y,z) for x,y,z in P],.028,.016,pal(['#5f6b77','#9aa7b3'],.1));g.cap((s*.35,.06,-.24),(0,.085,.0),.006,.006,'#efe6cf')
-    g.cap((0,.10,0),(0,.10,-.44),.008,.008,'#a97c4e');g.cap((0,.10,-.44),(0,.10,-.5),.018,.006,'#d3dde5');g.box((0,.06,-.45),(.045,.03,.016),'#d8a93a')
-@item('canne',off=O,v='outil')
+    g.prisme(rond([(-.46,.03),(.02,.02),(.1,-.02),(.24,-.075),(.25,.03),(.12,.07),(-.46,.075)],.02,1),-.028,.028,'#8a5630',.012,ax=0);g.prisme(rond([(-.03,.03),(.03,.03),(.05,-.12),(0,-.12)],.015,1),-.022,.022,'#6b4022',.01,ax=0);g.tuyau([(0,.02,-.03),(0,-.045,-.06),(0,-.04,-.1),(0,.02,-.11)],.008,MT['fer'][1],5);g.pave((-.009,.07,-.45),(.009,.082,.03),'#5a3520',.003)
+    for s in(-1,1): g.tuyau([(0,.06,-.42),(s*.17,.06,-.41),(s*.29,.06,-.34),(s*.36,.06,-.24)],[.03,.026,.014],MT['fer'][1],7);g.boule((s*.36,.06,-.24),.02,OR,7,4);g.cap((s*.35,.062,-.24),(0,.088,-.0),.006,None,BLANC,5)
+    g.bloc((0,.055,-.43),(.075,.07,.05),OR,.014);g.bloc((0,.085,.005),(.05,.035,.04),FE,.01);g.cap((0,.1,-.02),(0,.1,-.44),.009,None,'#c08d58',6,bouts='plat');g.tour((0,.1,-.43),[(.022,0),(.018,.02),(0,.075)],'#e4ecf1',6,(0,0,-1),angle=30)
+@item('canne',v='outil')
 def f(g,n):
-    g.path([(0,-.2,0),(0,.35,-.0),(0,.78,-.07),(0,1.02,-.17)],.022,.009,pal(['#a87c40','#c99a58'],.1));g.cyl((0,-.2,0),.03,.18,'#5a3520');g.cyl((-.05,.02,.045),.045,.1,'#9aa7b3',ax=0);g.cyl((-.03,.02,.045),.036,.06,'#f0ead8',ax=0);g.box((.07,.02,.075),(.012,.012,.03),'#3b4047')
-    g.cap((0,1.02,-.17),(0,.38,-.32),.003,.003,'#f4f4f4');g.ell((0,.36,-.32),(.034,.034,.034),'#e23a2e');g.ell((0,.33,-.32),(.03,.02,.03),'#ffffff');g.pix(["  a","  a","a a","aaa"],dict(a='#c4cacf'),(0,.22,-.335),'zy')
-@item('torche',off=O,v='objet_h')
+    k=1.7 if ICO[0] else 1;g.tuyau([(0,-.1,0),(0,.35,0),(0,.78,-.07),(0,1.02,-.19)],[.017*k,.013*k,.007*k],'#c99550',7);g.tour((0,-.2,0),[(0,0),(.028*k,0),(.03*k,.03),(.024*k,.17),(.018*k,.19)],'#5a3520',9)
+    for y,z in((.35,.0),(.68,-.045)): g.anneau((0,y,z-.022*k),.014*k,.005*k,FE,8,4,(0,1,0))
+    g.tour((-.035,.03,.045),[(0,0),(.04,0),(.04,.013),(.027,.016,BLANC),(.027,.054,BLANC),(.04,.057),(.04,.07),(0,.07)],'#8fa0ae',12,(1,0,0));g.cap((.04,.03,.045),(.058,.03,.045),.007,None,FE,6);g.cap((.058,.03,.045),(.058,.03,.078),.009,None,'#c8402f',6)
+    g.tuyau([(0,1.02,-.19),(0,.72,-.3),(0,.42,-.33)],.0035*k*k,BLANC,4,4);g.tour((0,.33,-.33),[(0,0),(.034,.02),(.045,.045),(.045,.05),(.034,.075,'#ea3f33'),(.012,.095,'#ea3f33'),(0,.11,'#ea3f33')],BLANC,10);g.tuyau([(0,.33,-.33),(0,.24,-.33),(0,.215,-.305),(0,.24,-.28)],.006*k,'#d5dde4',5)
+@item('torche',v='objet_h')
+def f(g,n): manche(g,-.2,.24,WF,.022,False);g.tour((0,.17,0),[(.024,0),(.042,.03),(.05,.1),(.042,.12),(0,.12,'#ff9a2a')],'#4a3428',9);ligature(g,.175,.045,.034);g.flamme((0,.27,0),.055,.25,1,9);g.flamme((.025,.27,-.02),.034,.15,2);g.flamme((-.025,.27,.015),.034,.16,4)
+@item('gourdin_croc',v='outil')
 def f(g,n):
-    handle(g,-.2,.24,.022);g.cyl((0,.2,0),.036,.1,'#3a2a20');lash(g,.2,.03,.04)
-    for i,(x,z,h) in enumerate(((0,0,.24),(.03,.02,.15),(-.03,-.02,.17),(.0,.035,.12))): g.cap((x,.28,z),(x*.5,.28+h,z*.5),.042,.008,['#e8450c','#ff8a1c'][i%2],1)
-    g.cap((0,.28,0),(0,.4,0),.036,.01,'#ffd24a',1);g.box((.03,.34,-.03),(.012,.03,.012),'#ffd24a',1)
-@item('gourdin_croc',off=O,v='outil')
-def f(g,n):
-    g.path([(0,-.16,0),(0,.12,0),(0,.32,0),(0,.52,0)],.022,.085,pal(['#4a3020','#64432c','#7d5839'],.09));g.cyl((0,-.14,0),.032,.14,lambda P:np.array([rgb('#8a5a34'),rgb('#6b4022')])[np.floor(P[:,1]/.03).astype(int)%2]);g.cyl((0,.22,0),.075,.03,C)
-    for i in range(11): a=i*2.4;y=.3+.023*i;r=.05+.003*i;d=np.array([math.cos(a),.25,math.sin(a)]);p=np.array([0,y,0])+d*r;g.cap(p,p+d*.075,.024,.006,'#f5ecd4')
-def arrow(g,m):
-    a,b,c=MT[m];g.ib(0,-14,0,1,26,1,'#b08552');g.pix(["  c","  c"," cbc"," cbc","cbbbc","cbbbc","c a c"] if m=='fer' else ["  c"," cb"," bbc","cbbb"," ba"],dict(a=a,b=b,c=c),(.0075,.38,-.0225),'zy',th=dict(b=3));lash(g,.36,.03,.022)
-    f=['#d8443a','#f2ede2'] if m=='pierre' else ['#3a6fc8','#f2ede2']
-    for k in(1,2,3): 
-        for s in(-1,1): g.ib(0,-14-k//2,s*k,1,-5-k*1,s*k+1,f[k%2]);g.ib(s*k,-14-k//2,0,s*k+1,-5-k,1,f[(k+1)%2])
-@item('fleche',off=(0,0,0),v='outil')
-def f(g,n): arrow(g,'pierre')
-@item('fleche_fer',off=(0,0,0),v='outil')
-def f(g,n): arrow(g,'fer')
+    g.tuyau([(0,-.16,0),(0,.1,0),(0,.3,0),(0,.45,0),(0,.52,0)],[.024,.026,.05,.085,.07],'#8a5a35',10,2);ligature(g,-.13,.13,.025,'#a8663a');ligature(g,.17,.04,.036)
+    for i in range(9): a=i*2.4;y=.3+.027*i;r=.05+.0035*i;d=np.array([math.cos(a),.22,math.sin(a)]);p=np.array([0,y,0])+d*r*.85;g.tuyau([p,p+d*.045,p+d*.085],[.024,.017,.003],BLANC,6,0,'plat')
+def fleche(g,m,emp=('#e04a3c',BLANC),tete=1):
+    k=1.7 if ICO[0] else 1;y0=-.21 if not ICO[0] else -.12;a,b,c=MT[m]
+    with g.a((0,0,0),e=(k,1,k)):
+        g.cap((0,y0,0),(0,.38,0),.0085,None,'#c08d58',6,bouts='plat');P=[(0,.49),(-.03,.41),(-.036,.375),(0,.39),(.036,.375),(.03,.41)] if m=='fer' else [(0,.475),(-.028,.40),(-.02,.36),(.02,.36),(.028,.40)]
+        with g.a((0,.37,0),e=(1,1.15,1)): lame(g,np.array(P)-(0,.37),.012,m,lambda z,y:y>.02,.012,.005)
+        g.tour((0,.33,0),[(.009,0),(.016,.006),(.016,.034),(.009,.04)],C,7,angle=80)
+        for i in range(3):
+            with g.a((0,y0,0),ry=120*i+30): g.prisme([(.006,.15),(.034,.115),(.034,.0),(.006,.035)],-.004,.004,emp[i==0],.003)
+        g.tour((0,y0+.155,0),[(.009,0),(.014,.004),(.014,.016),(.009,.02)],emp[0],7,angle=80)
+@item('fleche',v='outil')
+def f(g,n): fleche(g,'pierre')
+@item('fleche_fer',v='outil')
+def f(g,n): fleche(g,'fer',('#3f7fe0',BLANC))
 @item('gourde')
-def f(g,n): g.ell((0,-.02,0),(.115,.13,.085),pal(['#7a4a2a','#94603a','#a87248'],.08));g.cyl((0,.09,0),.04,.05,'#7a4a2a');g.cyl((0,.14,0),.03,.04,'#e0c090');g.cyl((0,.095,0),.045,.02,C);g.path([(-.05,.1,0),(-.14,.12,0),(-.17,0,0),(-.1,-.1,0)],.013,.013,C);g.ell((0,-.02,-.08),(.045,.055,.025),'#4fb0dc');g.box((.05,-.1,-.075),(.02,.012,.012),C)
+def f(g,n):
+    g.boule((0,-.03,0),(.115,.125,.08),'#a8683a',14,8);g.anneau((0,-.03,0),.113,.012,'#7a4826',16,5,(0,0,1),e=(1.02,1.1));g.tour((0,.08,0),[(.04,0),(.036,.045),(.048,.05),(.048,.066),(.03,.07,C),(.03,.115,C),(0,.12,C)],'#7a4826',10)
+    g.tour((0,-.03,-.076),[(.05,-.01),(.048,.008),(0,.012)],'#5cc2ec',12,(0,0,-1));g.tuyau([(-.045,.1,0),(-.15,.13,0),(-.19,.0,0),(-.1,-.12,0)],.011,C,6);g.tour((0,-.015,-.094),[(0,0),(.016,.0),(.016,.004),(0,.006)],'#eafaff',7,(0,0,-1))
+def croix_(g,c,s,R,col='#e23a3a',ep=.008):
+    with g.a(c,R=R): g.pave((-s,0,-s*.33),(s,ep,s*.33),col,.002);g.pave((-s*.33,0,-s),(s*.33,ep,s),col,.002)
 @item('bandage')
 def f(g,n):
-    g.cyl((-.08,0,0),.09,.16,lambda P:np.array([rgb('#f6efdf'),rgb('#dfd3bb')])[(np.hypot(P[:,1],P[:,2])/.022).astype(int)%2],ax=0);g.cyl((-.065,0,0),.091,.13,'#f3ecdc',ax=0);g.box((0,-.075,-.1),(.065,.015,.1),'#f3ecdc');g.box((.0,.09,0),(.045,.012,.015),'#d8303a');g.box((0,.09,0),(.015,.012,.045),'#d8303a');g.box((0,0,-.09),(.045,.015,.012),'#d8303a');g.box((0,0,-.09),(.015,.045,.012),'#d8303a')
+    g.tour((-.085,0,0),[(.035,.01,'#d9c9a8'),(.035,0,'#d9c9a8'),(.05,-.004,BLANC),(.062,0,'#d9c9a8'),(.078,-.004,BLANC),(.1,0),(.105,.012),(.105,.158),(.1,.17),(.078,.174),(.062,.17,'#d9c9a8'),(.05,.174),(.035,.17,'#d9c9a8'),(0,.16,'#b8a27c')],'#f6eedc',16,(1,0,0))
+    g.prisme(rond([(-.09,-.105),(0,-.108),(0,-.092),(-.09,-.088)],.004,1),-.08,.08,'#fffaf0',.005,ax=0);g.pave((-.08,-.108,-.18),(.08,-.094,0),'#fffaf0',.006)
+    croix_(g,(0,.0,-.102),.052,vers((0,0,-1)))
 @item('elixir')
-def f(g,n): g.ell((0,-.02,0),(.1,.1,.1),'#e8f4f4');g.ell((0,-.035,0),(.101,.075,.101),pal(['#f08a0e','#ffb52a','#ffd860'],.05),1);g.cyl((0,.06,0),.035,.09,'#e8f4f4');g.cyl((0,.09,0),.045,.02,'#d8a93a');g.cyl((0,.15,0),.028,.04,'#8a5a34');g.cyl((0,-.125,0),.06,.02,'#d8a93a');g.box((-.045,.02,-.085),(.012,.03,.01),'#ffffff')
-# --- materiaux
+def f(g,n):
+    g.tour((0,-.135,0),[(0,0),(.05,0),(.09,.035),(.11,.09),(.105,.13)],'#ffb52a',12,code=1,angle=70);g.tour((0,-.135,0),[(.105,.13),(.085,.17),(.045,.2),(.036,.21),(.036,.25)],'#e4f6f8',12,angle=70);g.tour((0,.095,0),[(.036,0),(.05,.004),(.05,.024),(.036,.028)],OR,10,angle=80);g.tour((0,.115,0),[(.03,0),(.034,.05),(.028,.06),(0,.06)],'#a3713f',9)
+    g.tour((0,-.142,0),[(0,0),(.066,0),(.066,.014),(.05,.02)],OR,12);[g.boule((x,y,z),.012,'#fff2b8',6,4,code=1) for x,y,z in((-.03,-.05,-.103),(.035,-.075,-.098),(.01,-.02,-.105))];g.tuyau([(-.075,-.015,-.066),(-.088,-.05,-.062),(-.08,-.085,-.06)],.008,'#ffffff',5)
+# ------------------------------------------------------------------ materiaux
 @item('bois')
 def f(g,n):
-    for x,y,s in((-.07,-.05,1),(.07,-.05,2),(0,.065,3)):
-        g.cap((x,y,-.2),(x,y,.2),.066,.066,pal(['#5a3d26','#754f32','#8a6242'],.08,s,(1,1,4)),flat=True)
-        def r(P,x=x,y=y): return np.where((((np.hypot(P[:,0]-x,P[:,1]-y)/.02).astype(int))%2==0)[:,None],rgb('#e3bf88'),rgb('#c79a62'))
-        for z in(-.205,.185): g.cyl((x,y,z),.052,.02,r,ax=2)
+    for x,y,c in((-.072,-.05,'#8a5c36'),(.072,-.05,'#7c5130'),(0,.07,'#966640')):
+        g.cap((x,y,-.2),(x,y,.2),.072,None,c,10,bouts='plat')
+        for s in(-1,1): g.tour((x,y,s*.2),[(.07,0),(.063,.008,'#e8c48c'),(.045,.009,'#e8c48c'),(.032,.0095,'#c99a5e'),(.018,.01,'#e8c48c'),(0,.011,'#c99a5e')],c,10,(0,0,s),angle=80)
 @item('pierre')
-def f(g,n):
-    for c,r,k in(((0,-.02,0),(.13,.1,.11),'#8d9194'),((.12,-.06,-.06),(.07,.055,.07),'#a5a8a9'),((-.1,-.07,-.09),(.055,.045,.055),'#75797d')): g.ell(c,r,pal([shade(k,.85),k,shade(k,1.2)],.06),rough=.25)
+def f(g,n): g.caillou((0,-.02,0),(.14,.105,.115),'#a2a8ad',3,12,8);g.caillou((.12,-.075,-.075),(.07,.052,.065),'#c0c4c6',5,9,6);g.caillou((-.115,-.08,-.07),(.055,.045,.052),'#878e95',8,9,6)
 @item('fibre')
 def f(g,n):
-    rs=np.random.default_rng(1)
-    for i in range(16): a=i*2.4;r=.012*math.sqrt(i);x,z=math.cos(a)*r,math.sin(a)*r;g.path([(x*2.6,-.17,z*2.6),(x,0,z),(x*4.5,.2+rs.random()*.05,z*4.5)],.011,.009,['#6f9a3e','#9cc25a','#c4dd80'][i%3])
-    g.cyl((0,-.02,0),.05,.045,C)
+    for i in range(9): a=i*2.4;r=.014*math.sqrt(i);x,z=math.cos(a)*r,math.sin(a)*r;g.tuyau([(x*2.6,-.17,z*2.6),(x*.9,-.01,z*.9),(x*3.,.12,z*3.),(x*5.4,.2+.02*(i%3),z*5.4)],[.013,.014,.012,.003],['#74b04a','#97cc62','#c0e287'][i%3],5,2)
+    [g.tour((0,y,0),[(.034,0),(.05,.006),(.05,.02),(.034,.026)],c,9,angle=80) for y,c in((-.045,C),(-.02,C2),(.005,C))]
 @item('silex')
 def f(g,n):
-    g.pix(["     c    ","    cbc   ","    cbbc  ","   cbbbc  ","   cabbbc ","  cbbabbc ","  cbabbbbc"," cbbbabbbc"," cbabbbabc"," cbbabbabc","  cbbbabc ","   cbbbc  ","    ccc   "],dict(a='#3b434d',b=pal(['#59646f','#6d7985'],.05),c='#a9b6c2'),(-.075,-.1,0),'xy',th=dict(a=3,b=4,c=1))
-    g.ell((.11,-.09,.02),(.04,.025,.03),'#4a535e');g.ell((-.11,-.09,-.01),(.03,.02,.025),'#6d7985')
+    P=[(0,.14),(-.045,.08),(-.075,-.01),(-.065,-.09),(-.01,-.115),(.05,-.095),(.078,-.02),(.05,.07)]
+    g.prisme(P,-.034,.034,'#7f8d9b',.026,.034,cb=['#c3d0db','#5c6875','#8d9ba9','#4d5864','#6d7a87','#a9b7c4','#5c6875','#dbe5ec'],dur=True);g.caillou((.12,-.095,.0),(.042,.03,.036),'#5c6875',2,8,5);g.caillou((-.12,-.1,-.02),(.034,.024,.03),'#7f8d9b',4,8,5)
 @item('cuir')
 def f(g,n):
-    g.pix([" bbb    bbb "," bbbb  bbbb ","  bbbbbbbb  ","  bbbccbbb  ","  bbccccbb  ","  bccccccb  ","  bccccccb  ","  bbccccbb  ","  bbbccbbb  "," bbbbbbbbbb ","bbbbbbbbbbbb","bbbb    bbbb"," bb      bb "],dict(b='#9a6238',c='#c48a58'),(-.09,-.1,0),'xy',thick=2);[g.box((x,y,-.018),(.008,.008,.008),'#5a3520') for x,y in((-.06,-.05),(.06,-.04),(-.05,.05),(.055,.045))]
+    H=[(-.05,.13),(-.13,.155),(-.16,.11),(-.105,.055),(-.095,-.03),(-.16,-.09),(-.135,-.145),(-.06,-.12),(-.02,-.15),(.02,-.15),(.06,-.12),(.135,-.145),(.16,-.09),(.095,-.03),(.105,.055),(.16,.11),(.13,.155),(.05,.13),(.03,.17),(-.03,.17)]
+    g.prisme(courbe(H,2,True),-.014,.014,'#a8683a',.01);g.prisme(courbe(np.array(H)*(.62,.66),2,True),-.02,.02,'#d89a62',.008)
 @item('os')
 def f(g,n):
-    b=pal(BO,.05);g.cap((-.11,-.11,0),(.11,.11,0),.028,.028,b)
-    for s in(-1,1): g.ell((s*.14,s*.095,0),(.04,.04,.035),b);g.ell((s*.095,s*.14,0),(.04,.04,.035),b)
-def tooth(g,c1,c2,root,cv=.05): 
-    for i in range(18): t=i/17;x=-.05+cv*2.2*t*t;y=.11-.25*t;r=.052*(1-t)**.75+.006;g.ell((x,y,0),(r,.016,r*.75),c1 if t>.3 else c2)
-    g.ell((-.05,.12,0),(.06,.03,.045),root)
+    g.tuyau([(-.11,-.11,0),(0,0,0),(.11,.11,0)],[.034,.026,.034],BLANC,9,3)
+    for s in(-1,1): g.boule((s*.145,s*.1,0),(.045,.045,.038),BLANC,10,6);g.boule((s*.1,s*.145,0),(.045,.045,.038),BLANC,10,6)
 @item('croc')
-def f(g,n): tooth(g,'#fdf7e6','#eadcb8','#c9a878')
+def f(g,n): g.tuyau([(-.05,.09,0),(-.04,0,0),(0,-.09,0),(.075,-.155,0)],[.058,.05,.034,.004],['#f7e9c4',BLANC,BLANC],10,4);g.boule((-.05,.105,0),(.068,.045,.056),'#c9986a',10,6)
 @item('griffe')
-def f(g,n):
-    for i in range(24): t=i/23;a=-.3+t*2.2;x=-.02+math.cos(a)*.12;y=-.05+math.sin(a)*.13;r=.05*(1-t)**.7+.007;g.ell((x,y,0),(r,r,r*.8),['#2a2226','#3f343a','#6b5a60'][min(2,int(t*2)+(i%5==0))])
-    g.ell((.1,-.1,0),(.06,.045,.05),'#a8623c')
+def f(g,n): g.tuyau([(.07,-.12,0),(.1,.0,0),(.05,.1,0),(-.05,.13,0),(-.13,.08,0)],[.06,.056,.044,.024,.003],['#5a4a56','#4a3c48','#3a2f3a'],10,3);g.tour((.062,-.165,0),[(0,0),(.05,.002),(.074,.025),(.074,.06),(.05,.078)],'#c47848',10,(.12,1,0))
 @item('plume')
-def f(g,n): g.pix(["         cc","       ccbb","      cbbab","    ccbbabb","   cbbbabbc","  ccbbabbbc","  cbbabbbc"," ccbabbbc "," cbabbbb ","  abbcc  "," abbc    ","a c      ","a        "],dict(a='#f7f2e4',b=pal(['#2f86c8','#3fa0dc'],.05),c='#7fd0f2'),(-.08,-.1,0),'xy',th=dict(a=2,b=1,c=1))
+def f(g,n):
+    g.tuyau([(-.12,-.16,0),(-.05,-.06,0),(.03,.05,0),(.1,.16,0)],[.011,.009,.004],BLANC,6,3)
+    L=[(-.075,-.09),(-.11,-.02),(-.075,.06),(-.01,.14),(.08,.185),(.135,.2),(.125,.13),(.09,.05),(.03,-.02),(-.03,-.075)];g.prisme(courbe(L[:6]+[(.03,.05),(-.03,-.03)],2,True),-.008,.002,'#3fa4e4',.004);g.prisme(courbe([(-.075,-.09),(-.03,-.03),(.03,.05),(.135,.2)]+L[6:],2,True),-.002,.008,'#2479c4',.004)
 @item('ecaille')
 def f(g,n):
-    for (x,y,z,c) in((-.06,-.04,.01,'#3f7a55'),(.065,-.03,0,'#4f9468'),(0,.05,-.02,'#66b07e')): g.add((x-.09,y-.1,z-.02),(x+.09,y+.1,z+.03),lambda P,x=x,y=y,z=z:(np.abs(P[...,2]-z)<.017)&(((P[...,0]-x)/.075)**2+((P[...,1]-y)/np.where(P[...,1]<y,.1,.07))**2<1),lambda P,x=x,y=y,c=c:np.array([rgb(shade(c,.65)),rgb(c),rgb(shade(c,1.35))])[np.clip((np.hypot((P[:,0]-x)/.075,(P[:,1]-y)/.085)<.82).astype(int)+((np.abs(P[:,0]-x)<.012)),0,2)])
-def lumps(g,cols,cs,code=0,rough=.3,seed=1):
-    for i,(c,r) in enumerate((((0,-.02,0),(.11,.09,.1)),((.1,-.06,-.05),(.065,.055,.065)),((-.09,-.065,-.05),(.055,.05,.055)))): g.ell(c,r,pal(cols,.05,seed+i),code,rough=rough,seed=seed*5+i)
+    for x,y,z,c in((-.07,-.045,.012,'#3f8a5c'),(.07,-.045,.0,'#4fa86e'),(0,.055,-.016,'#6cc888')):
+        p=rond([(x-.075,y+.07),(x-.08,y-.02),(x,y-.105),(x+.08,y-.02),(x+.075,y+.07)],.05,2);g.prisme(p,z-.02,z+.02,c,.014,.018,cb=shade(c,1.3));g.prisme([(x-.008,y+.055),(x+.008,y+.055),(x,y-.075)],z-.025,z-.01,shade(c,.7),.003)
+def tas(g,c,seed,L=(((0,-.015,0),(.125,.095,.11)),((.115,-.07,-.06),(.072,.056,.068)),((-.105,-.075,-.055),(.062,.05,.058)))):
+    for i,(p,r) in enumerate(L): g.caillou(p,r,c[i%len(c)],seed+i,10 if i==0 else 8,7 if i==0 else 5)
 @item('charbon')
-def f(g,n): lumps(g,['#17171b','#24242b','#3c3c48'],0,seed=3)
-def oreitem(g,vein,stone,code=0,seed=4):
-    lumps(g,stone,0,seed=seed);D=sph(np.random.default_rng(seed),10,(-.1,1))
-    for i,d in enumerate(D): g.ell(np.array([0,-.02,0])+d*np.array([.1,.085,.092]),(.032,.028,.032),pal(vein,.03,i),code)
+def f(g,n): tas(g,['#34343e','#45454f','#282830'],3);[g.boule(p,(.018,.012,.008),'#7d7d8c',5,3) for p in((-.03,.03,-.093),(.13,-.05,-.12))]
+def minerai(g,roche,veine,seed):
+    tas(g,roche,seed)
+    for i,(x,y,z,r) in enumerate(((-.06,.03,-.085,.036),(.03,-.02,-.105,.042),(.055,.055,-.06,.034),(-.02,.075,-.03,.036),(-.085,-.035,-.075,.03),(.13,-.055,-.115,.026),(-.115,-.065,-.1,.02),(.095,-.005,-.05,.028))): g.caillou((x,y,z),r,veine[i%2],i+seed*3,7,5)
 @item('minerai_cuivre')
-def f(g,n): oreitem(g,['#c0602e','#e88a4c','#ffb27a'],['#666c6e','#7d8483','#959c99'])
+def f(g,n): minerai(g,['#7d868a','#8f999c','#6d767a'],['#f0894a','#ffb27c'],4)
 @item('minerai_fer')
-def f(g,n): oreitem(g,['#a5573c','#d09a78','#f3e0d0'],['#50545b','#656a72','#7d828a'],seed=6)
-def crysts(g,cols,L,code=1):
-    for i,(a,t,l) in enumerate(L):
-        d=np.array([math.cos(a)*t,1,math.sin(a)*t*.6]);d/=np.linalg.norm(d);b=np.array([math.cos(a)*.03,-.1,math.sin(a)*.03]);g.cap(b,b+d*l*.72,.026,.038,cols[i%2],code);g.cap(b+d*l*.72,b+d*l,.036,.006,cols[2],code);g.cap(b+(-.012,0,-.02),b+d*l*.7+(-.014,0,-.026),.009,.009,cols[2],code)
+def f(g,n): minerai(g,['#575c66','#666c77','#4b5059'],['#c98a6c','#f0d6c2'],6)
+def cristaux(g,L,cols,claire,code=1):
+    for i,(a,t,l,r) in enumerate(L): d=np.array([math.cos(a)*t,1,math.sin(a)*t*.6]);b=np.array([math.cos(a)*.035,-.11,math.sin(a)*.03]);g.tour(b,[(r*.75,0),(r,l*.7),(0,l,claire)],cols[i%len(cols)],6,d,code=code,angle=20,a0=i)
 @item('cristal')
-def f(g,n): crysts(g,['#2f9fd8','#3a7fd0','#a8f4ff'],[(0,0,.3),(.3,.6,.2),(3.3,.65,.22),(4.6,.5,.15)]);g.ell((0,-.11,0),(.09,.03,.06),'#5e5e74')
-def ingot(g,m):
+def f(g,n): cristaux(g,[(0,0,.3,.045),(.3,.62,.21,.034),(3.3,.68,.22,.036),(4.6,.55,.15,.03),(1.6,.5,.17,.028)],['#45b7ec','#4a8fe0','#5cd0f2'],'#c8f8ff');g.caillou((0,-.12,0),(.1,.035,.07),'#6d6d88',2,10,5)
+def lingot(g,m):
     a,b,c=MT[m]
-    for x,y,z in((-.065,-.05,0),(.065,-.05,0),(0,.03,0)):
-        for k in range(5): w=.058-.005*k;g.box((x,y-.03+k*.015,z),(w,.0076,.14-.006*k),pal([b,shade(b,.92)],.1) if k<4 else c)
-        g.box((x,y+.032,z),(.025,.005,.07),b)
+    for x,y,q in((-.068,-.055,0),(.068,-.055,1),(0,.025,2)):
+        P=[(-.062,0),(.062,0),(.046,.07),(-.046,.07)]
+        with g.a((x,y-.035,0)): g.prisme(P,-.145,.145,shade(b,(.94,1,1.06)[q]),.01);g.prisme(rond(rect(-.028,-.09,.028,.09),.012,1),.068,.073,c,.004,ax=1,bouts=(0,1))
 @item('lingot_cuivre')
-def f(g,n): ingot(g,'cuivre')
+def f(g,n): lingot(g,'cuivre')
 @item('lingot_fer')
-def f(g,n): ingot(g,'fer')
+def f(g,n): lingot(g,'fer')
 @item('ambre')
-def f(g,n): g.ell((0,0,0),(.1,.13,.08),pal(['#e07a08','#ff9c1a','#ffbe3a'],.07),1,rough=.12);g.box((0,.0,-.078),(.012,.035,.012),'#3a1a08');g.box((0,.012,-.078),(.035,.006,.01),'#3a1a08');g.box((0,-.02,-.078),(.03,.006,.01),'#3a1a08');g.box((-.045,.07,-.055),(.015,.02,.01),'#fff0b0',1)
+def f(g,n):
+    g.boule((0,0,0),(.105,.135,.085),'#ffa62a',14,9,code=1);g.boule((-.005,.0,-.075),(.022,.034,.016),'#5a2a0e',8,5);g.boule((-.005,.042,-.072),(.014,.014,.012),'#5a2a0e',7,4)
+    for s in(-1,1): [g.tuyau([(-.005,y,-.084),(-.005+s*.035,y+.01+dy*.4,-.079),(-.005+s*.052,y+dy,-.07)],.0045,'#5a2a0e',4,0) for y,dy in((.018,.02),(0,0),(-.016,-.022))]
+    g.tuyau([(-.055,.085,-.046),(-.075,.055,-.05),(-.083,.02,-.05)],.01,'#fff3c4',5,code=1)
 @item('corde')
 def f(g,n):
-    st=lambda P:np.array([rgb('#e3cd98'),rgb('#c0a066'),rgb('#a5854e')])[(np.floor((np.arctan2(P[:,2],P[:,0])*4+P[:,1]*30)).astype(int))%3]
-    for y,r in((-.065,.11),(-.02,.115),(.025,.105)): g.add((-.16,y-.03,-.16),(.16,y+.03,.16),lambda P,y=y,r=r:(np.hypot(P[...,0],P[...,2])-r)**2+(P[...,1]-y)**2<.026**2,st)
-    g.path([(.1,.03,-.03),(.16,.0,-.09),(.17,-.08,-.12)],.018,.018,'#d6bd86');g.path([(-.1,.03,0),(0,.075,0),(.1,.03,0)],.02,.02,C)
+    for k,(y,r) in enumerate(((-.07,.115),(-.025,.12),(.02,.112))): g.anneau((0,y,0),r,.028,[C,C2,'#edd8a2'][k],18,6)
+    g.tuyau([(.1,.03,-.04),(.15,.03,-.1),(.17,-.05,-.13),(.17,-.1,-.12)],.024,C,7);g.tuyau([(0,-.08,-.14),(-.015,.0,-.16),(-.01,.055,-.13),(0,.05,-.07)],.022,'#c8402f',6,3)
 @item('planche')
 def f(g,n):
-    for i,(y,a) in enumerate(((-.05,0),(-.01,.0),(.03,.0))): x=(i-1)*.035;g.box((x,y,(i-1)*-.02),(.075,.015,.21),lambda P,i=i:np.where((noise3(P/np.array([.02,1,.16]),1,i)>.62)[:,None],rgb(['#9a7040','#a87c4a','#b98a55'][i]),rgb(['#b98a55','#c99a62','#dcae74'][i])))
-    [g.box((.035+x,.046,z),(.008,.006,.008),FE_) for x in(-.05,.05) for z in(-.19,.15)]
-FE_='#4a5058'
+    for i,(x,y,ry,c) in enumerate(((-.03,-.045,4,'#c08a52'),(.03,-.008,-7,'#d09a60'),(-.01,.03,3,'#dfae74'))):
+        with g.a((x,y,0),ry=ry): g.pave((-.085,-.018,-.215),(.085,.018,.215),c,.01,z=shade(c,1.15),z_=shade(c,1.15));[g.prisme(rond([(a-.007,b),(a,b-.07),(a+.007,b),(a,b+.07)],.004,1),.016,.0195,shade(c,.74),.001,ax=1,bouts=(0,1)) for a,b in((-.035,-.05),(.03,.07))]
 @item('brique')
 def f(g,n):
-    A=['#8a3b29','#a04c35','#96452f','#7a3224']
-    for i,(x,y,z,t) in enumerate(((-.062,-.075,0,0),(.062,-.075,0,0),(0,-.0,0,1),(.0,.075,.0,0))):
-        h=(.052,.032,.115) if not t else (.115,.032,.052)
-        if i==2: g.box((0,y,-.062),h,pal([A[2],shade(A[2],.88)],.05,5));g.box((0,y,.062),h,pal([A[3],shade(A[3],1.12)],.05,6));continue
-        g.box((x,y,z),h,pal([A[i%2],shade(A[i%2],.88),shade(A[i%2],1.1)],.05,i));g.box((x,y+.026,z),(.024,.008,.075),None)
-    for x,y,z in((0,-.0375,0),(0,.0375,0)): g.box((x,y,z),(.1,.007,.1),'#c2ad98') # lits de mortier
+    c=['#b8573b','#a94b33','#c96a48']
+    for i,(x,y,z,t) in enumerate(((-.064,-.075,0,0),(.064,-.075,0,0),(0,0,-.064,1),(0,0,.064,1),(0,.075,0,0))): h=(.058,.034,.12) if not t else (.12,.034,.058);g.bloc((x,y,z),np.array(h)*2,c[i%3],.012)
+    g.pave((-.022,.108,-.07),(.022,.1115,.07),'#8a3c28',.002)
 @item('tissu')
 def f(g,n):
-    L=['#e6dcc4','#d6c9ab'];R_='#a8362c';w=lambda P:np.where((np.abs(np.abs(P[:,0])-.09)<.012)[:,None],rgb(R_),np.where((np.floor(P[:,1]/.015+.01).astype(int)%2==0)[:,None],rgb(L[0]),rgb(L[1])))
-    for i,(y,h) in enumerate(((-.095,.022),(-.05,.022),(-.005,.022))): g.box((0,y,.0),(.135-.006*i,h,.105-.004*i),w);g.box((0,y,-.105+.004*i),(.135-.006*i,h-.008,.012),w) # plis
-    for y in(-.0725,-.0275): g.box((0,y,.01),(.13,.004,.1),'#a89a78')
-    t=lambda P:np.array([rgb('#2f5f7a'),rgb('#3f7a98')])[(np.floor(np.hypot(P[:,1]-.075,P[:,2]-.01)/.017)).astype(int)%2]
-    g.cyl((-.15,.075,.01),.058,.3,t,ax=0);g.cyl((-.151,.075,.01),.016,.305,'#c99a62',ax=0);g.cyl((-.135,.075,.01),.0595,.27,'#2f5f7a',ax=0);g.cyl((-.105,.075,.01),.062,.03,'#e8c45a',ax=0);g.cyl((.075,.075,.01),.062,.03,'#e8c45a',ax=0) # rouleau teint
-@item('marteau_chantier',vs=.02,off=O,v='outil')
+    for i,y in enumerate((-.1,-.052,-.004)): g.pave((-.135+.005*i,y-.022,-.11),(.135-.005*i,y+.024,.105),['#e8dcc0','#f4ead0','#e8dcc0'][i],.012);[g.pave((s*.105-.012,y-.0245,-.114),(s*.105+.012,y+.0265,.109),'#cf4a38',.012) for s in(-1,1)]
+    g.cap((-.15,.077,0),(.15,.077,0),.058,None,'#3f86b0',12,bouts='plat')
+    for s in(-1,1): g.tour((s*.15,.077,0),[(.058,0),(.05,.004,'#2c6388'),(.03,.005,'#6cb0d4'),(.014,.006,'#2c6388'),(0,.006,C)],'#3f86b0',12,(s,0,0),angle=80);g.tour((s*.09-.014,.077,0),[(.057,0),(.063,.004),(.063,.024),(.057,.028)],'#f0c84a',12,(1,0,0),angle=80)
+@item('marteau_chantier',v='outil')
 def f(g,n):
     """marteau de construction tenu en main : panne fendue a l'arriere, frappe vers -Z"""
-    v=g.vs;handle(g,-.16,.42,.024,['#8f6540','#a87c50','#b98a5c']);g.cyl((0,-.17 if not ICO[0] else -.05,0),.034,.05,'#3a2a20')
-    g.cyl((0,-.12 if not ICO[0] else .0,0),.031,.14,lambda P:np.array([rgb('#a8362c'),rgb('#7a2620')])[np.floor(P[:,1]/.04).astype(int)%2])
-    a,b_,c=MT['fer'];y=.42
-    g.box((0,y,0),(.045,.06,.055),b_);g.box((0,y+.055,0),(.03,.015,.03),'#a87c50');g.box((0,y-.055,0),(.05,.012,.06),a) # oeil et coin
-    g.box((0,y,-.085),(.036,.042,.04),pal([b_,shade(b_,.9)],.06));g.box((0,y,-.15),(.056,.06,.035),pal([b_,shade(b_,1.12)],.06));g.box((0,y,-.19),(.048,.052,.01),c)
-    for s in(-1,1): g.path([(s*.018,y+.015,.05),(s*.026,y+.01,.12),(s*.034,y-.02,.18),(s*.04,y-.07,.215)],.024,.012,b_)
-    g.cap((0,y+.01,.05),(0,y+.01,.1),.034,.03,b_);g.box((0,y+.0,.045),(.05,.065,.012),'#d8a93a')
+    a,b,c=MT['fer'];y=.42;manche(g,-.16,.46,'#b98a5c',.024,False);y0=-.16 if not ICO[0] else .04;g.tour((0,y0,0),[(0,-.02),(.03,-.015),(.034,.0),(.03,.14),(.026,.16)],'#c8402f',9);g.bloc((0,y,0),(.09,.11,.11),a,.02)
+    g.cap((0,y,-.04),(0,y,-.13),.04,None,b,9,bouts='plat');g.tour((0,y,-.12),[(.045,0),(.062,.012),(.062,.05),(.05,.062),(0,.062,c)],b,10,(0,0,-1))
+    for s in(-1,1): g.tuyau([(s*.016,y+.01,.04),(s*.024,y+.012,.12),(s*.032,y-.025,.185),(s*.036,y-.08,.215)],[.028,.024,.018,.008],b,7,3)
 @item('verre')
 def f(g,n):
-    g.pix(["aaaaaaaaaaaa","abbbbbbbbbba","abbbcbbbbbba","abbcbbbbcbba","abcbbbbcbbba","abbbbbcbbbba","abbbbcbbbbba","abbbbbbbbcba","abbbbbbbcbba","abbbbbbcbbba","abbbbbbbbbba","aaaaaaaaaaaa"],dict(a='#7fc4d8',b='#bfe6f0',c='#ffffff'),(-.0825,-.08,0),'xy',th=dict(a=2,b=1,c=1))
-def pile(g,cols,seed=1,gr=True): g.add((-.17,-.1,-.17),(.17,.14,.17),lambda P:(np.hypot(P[...,0],P[...,2])<.158)&(P[...,1]<-.1+.19*np.clip(1-(np.hypot(P[...,0],P[...,2])/(.16+.02*noise3(P,.05,seed)))**1.5,0,1)),grain(cols,seed) if gr else pal(cols,.05,seed))
+    g.pave((-.1,-.1,-.008),(.1,.1,.008),'#c9ecf6',.004)
+    for a,b in(((-.11,-.11),(.11,-.09)),((-.11,.09),(.11,.11)),((-.11,-.11),(-.09,.11)),((.09,-.11),(.11,.11))): g.pave((*a,-.014),(*b,.014),'#7cc6de',.007)
+    for o,w in((-.06,.035),(0,.016)): g.prisme([(o,-.07),(o+w,-.07),(o+w+.05,.07),(o+.05,.07)],-.0115,.0115,'#ffffff',.002)
+def monceau(g,c,seed=1,h=.2,r=.16):
+    def fn(V): a=np.arctan2(V[:,2],V[:,0]);V=V.copy();V[:,[0,2]]*=(1+.06*np.sin(a*3+seed)+.04*np.sin(a*5+seed*2))[:,None];return V
+    g.tour((0,-.1,0),[(0,0),(r*.96,0),(r,.018),(r*.8,h*.42),(r*.45,h*.8),(r*.16,h*.98),(0,h)],c,12,angle=60,fn=fn)
 @item('sable')
-def f(g,n): pile(g,['#d9bd82','#e8d09a','#e8d09a','#f4e2b4'])
+def f(g,n): monceau(g,'#f0d592');[g.boule(p,(.014,.009,.014),'#d2ae66',5,3) for p in((-.07,.0,-.09),(.05,.03,-.075),(-.02,-.05,-.135),(.1,-.05,-.09))]
 @item('terre')
-def f(g,n): pile(g,['#5b3f2a','#6f4f36','#6f4f36','#84614a'],2);g.box((.05,.02,-.08),(.012,.03,.008),'#76b84a')
+def f(g,n): monceau(g,'#80593c',2);[g.caillou(p,.02,'#a67c58',i,6,4) for i,p in enumerate(((-.08,-.01,-.085),(.04,.02,-.085),(.09,-.06,-.1)))];g.tuyau([(0,.09,0),(.005,.15,0)],.008,VERT[0],5,0);[g.feuille([(.005,.145,0),(s*.04,.175,0),(s*.075,.17,0)],.024,VERT[1],n=6) for s in(-1,1)]
 @item('compost')
 def f(g,n):
-    pile(g,['#2c2018','#3b2c20','#4a3828'],3)
-    for i,c in enumerate(('#76b84a','#ff9434','#549a37','#e4572e','#d9b25a','#a4d468','#f0e6d0')): a=i*2.4;r=.03+.013*i;g.box((math.cos(a)*r,-.1+.19*(1-(r/.165)**1.5)+.005,math.sin(a)*r),(.022,.01,.012),c)
+    monceau(g,'#523a2a',3)
+    for i,(x,y,z,c) in enumerate(((-.05,.045,-.065,VERT[1]),(.06,.02,-.08,'#ff9f3a'),(-.1,-.03,-.085,'#ea4f3e'),(0,-.045,-.13,VERT[2]),(.11,-.06,-.085,'#f2d25a'),(.03,.075,-.03,BLANC),(.1,.0,.02,VERT[0]))): g.boule((x,y,z),(.03,.017,.024),c,7,4)
 @item('argile')
-def f(g,n): g.ell((0,-.02,0),(.13,.085,.11),pal(['#a9674a','#bd7a5a','#cf906e'],.08),rough=.12);g.box((0,.055,0),(.075,.02,.06),'#cf906e');[g.box((x,.07,0),(.008,.012,.05),'#9a5a40') for x in(-.04,0,.04)]
+def f(g,n): g.caillou((0,-.03,0),(.145,.085,.12),'#c9805e',1,12,7,force=.08);g.caillou((.01,.05,0),(.1,.05,.085),'#dd9874',6,11,6,force=.08);[g.tuyau([(x,.095,-.04),(x+.005,.1,0),(x,.093,.04)],.009,'#a3603f',5) for x in(-.035,.005,.045)]
+def coeur(k=1.,n=2): return courbe(np.array([(0,-.14),(-.075,-.075),(-.13,.0),(-.13,.07),(-.075,.105),(-.02,.085),(0,.055),(.02,.085),(.075,.105),(.13,.07),(.13,.0),(.075,-.075)])*k,n,True)
 @item('coeur_alpha',v='face')
 def f(g,n):
-    g.pix([" aaa   aaa "," abbbaaabbba"," bbcbbbbbbba"," bccbbbbbbba"," bcbbbbbbbba","  bbbbbbbba ","   bbbbbba  ","    bbbba   ","     bba    ","      a     "],dict(a='#8a0f22',b=pal(['#d81e38','#f03a4a'],.05),c='#ffb0a8'),(-.09,-.08,0),'xy',codes=dict(b=1,c=1),th=dict(a=4,b=5,c=6));g.cap((-.02,.05,.0),(-.03,.1,0),.022,.02,'#8a0f22');g.cap((.02,.05,.01),(.05,.09,.01),.016,.014,'#f03a4a')
+    g.prisme(coeur(),-.055,.055,'#e8283f',.045,.05,code=1,lisse=70);g.boule((-.062,.045,-.052),(.03,.022,.012),'#ffb4b0',8,5,code=1)
+    g.tuyau([(-.02,.06,0),(-.035,.12,0),(-.02,.165,0)],[.024,.02],'#a8182e',7);g.tuyau([(.03,.07,.01),(.06,.125,.01),(.1,.135,.01)],[.02,.015],'#f0566a',7)
+def sac(g,c,d): g.tour((0,-.145,0),[(0,0),(.09,0),(.11,.03),(.115,.09),(.095,.165),(.07,.195),(.085,.225),(.07,.225),(.06,.2),(0,.2)],c,12,e=(1,.82),angle=70);g.tour((0,.035,0),[(.066,0),(.08,.006),(.08,.02),(.066,.026)],d,12,e=(1,.82),angle=80)
 @item('farine')
-def f(g,n): sack(g,'#e8dcc0','#d2c2a0');g.ell((0,.075,0),(.075,.035,.065),'#ffffff');g.pix(["  a  "," aaa ","  a  "," aaa ","  a  ","  a  "],dict(a='#d99a26'),(-.03,-.07,-.1),'xy',thick=3)
-def sack(g,c,d,h=0): g.ell((0,-.03,0),(.105,.12,.09),pal([d,c,c],.08));g.box((0,-.13,0),(.075,.02,.065),d);g.cyl((0,.05,0),.08,.035,c,r2=.09)
+def f(g,n):
+    sac(g,'#f2e8d0','#c8402f');g.boule((0,.065,0),(.066,.035,.054),'#ffffff',10,5)
+    with g.a((0,-.06,-.093)):
+        g.tuyau([(0,-.055,0),(0,.05,0)],.006,'#d99a26',5,0)
+        for y in(-.01,.015,.04): [g.boule((s*.018,y,0),(.017,.012,.008),'#f0b83a',6,4) for s in(-1,1)]
+        g.boule((0,.062,0),(.011,.018,.008),'#f0b83a',6,4)
+def oeuf_(g,c,r,h,col,n=14): g.tour((0,c,0),[(0,-h*.44),(r*.55,-h*.40),(r*.88,-h*.24),(r,-h*.02),(r*.9,h*.2),(r*.68,h*.38),(r*.36,h*.51),(0,h*.56)],col,n,angle=80)
 @item('oeuf_dino')
-def f(g,n): g.add((-.13,-.15,-.13),(.13,.18,.13),lambda P:(P[...,0]**2+P[...,2]**2)/(.105-.02*np.clip(P[...,1]/.15,0,1))**2+(P[...,1]/np.where(P[...,1]>0,.165,.125))**2<1,lambda P:np.where((noise3(P,.045,6)>.62)[:,None],rgb('#4f8a5a'),np.where((noise3(P,.045,6)>.56)[:,None],rgb('#8fb886'),rgb('#e3dcbc'))))
-# --- nourriture
+def f(g,n):
+    oeuf_(g,0,.112,.3,'#f2ecd0')
+    for a,y,r in((-90,.03,.034),(-50,-.05,.026),(-125,-.055,.028),(-100,.105,.022),(-20,.04,.032),(200,.03,.03),(-70,-.095,.02),(40,.0,.03),(120,.02,.034),(90,-.06,.025)):
+        a=math.radians(a);R=.112*math.sqrt(max(.05,1-((y-.0)/(.168 if y>0 else .132))**2));d=np.array([math.cos(a),y*4,math.sin(a)]);g.boule((math.cos(a)*R*.97,y,math.sin(a)*R*.97),(r,.01,r*1.15),'#4fa86e',8,4,d=d)
+# ------------------------------------------------------------------ nourriture
+def petite_feuille(g,p,a,l=.07,w=.026,c=VERT[1],h=.02): p=np.array(p,float);d=np.array([math.cos(a),0,math.sin(a)]);g.feuille([p,p+d*l*.55+(0,h,0),p+d*l+(0,h*.4,0)],w,c,n=6)
 @item('baies')
 def f(g,n):
-    for i in range(9): a=i*2.4;r=.032*math.sqrt(i);p=np.array([math.cos(a)*r,-.03-.02*(i%3)+.04*(i<3),math.sin(a)*r]);g.ell(p,(.04,.04,.04),['#c91f45','#a3143c','#e23a5a'][i%3]);g.box(p+(-.015,.025,-.028),(.008,)*3,'#ffc0cc')
-    g.ell((.05,.05,0),(.05,.015,.03),'#549a37');g.ell((-.045,.055,.01),(.045,.015,.03),'#76b84a');g.cap((0,.02,0),(0,.1,0),.01,.01,'#6b4f36')
+    for i,(x,y,z) in enumerate(((0,-.07,0),(-.055,-.05,-.03),(.055,-.05,-.03),(0,-.045,-.065),(-.035,.0,.01),(.035,.0,.01),(0,.005,-.04),(0,-.045,.055))): g.boule((x,y,z),.045,['#d8264e','#ea3f62','#c01c44'][i%3],9,6)
+    [g.boule(p,(.011,.011,.006),'#ffd0d8',5,3) for p in((-.07,-.03,-.066),(.042,-.03,-.068),(-.014,.022,-.078))];g.tuyau([(0,.03,0),(.005,.1,0)],.009,WF,6,0);petite_feuille(g,(0,.05,0),-.4,.1,.036);petite_feuille(g,(0,.05,0),3.5,.1,.036,VERT[0])
 @item('champignon')
 def f(g,n):
-    g.cap((0,-.13,0),(0,0,0),.04,.034,'#efe6d0');g.add((-.12,-.02,-.12),(.12,.12,.12),lambda P:(P[...,0]**2+P[...,2]**2)/.115**2+(P[...,1]+.01)**2/.1**2<1,'#c8402f');g.cyl((0,-.025,0),.095,.018,'#e0cfae')
-    for a,h,r in((.4,.05,.09),(2.2,.045,.09),(3.9,.05,.09),(5.3,.03,.1),(1,.085,.03)): g.ell((math.cos(a)*r,h,math.sin(a)*r),(.022,.014,.022),'#fff6e4')
+    g.tour((0,-.14,0),[(0,0),(.04,0),(.052,.02),(.042,.08),(.036,.14)],'#f7ecd4',10,angle=70);g.tour((0,-.01,0),[(.03,-.012,'#e6cfa8'),(.105,-.02,'#e6cfa8'),(.12,-.005),(.118,.03),(.09,.08),(.045,.11),(0,.118)],'#e0402f',14,angle=80)
+    for a,h,s in((-90,.04,.026),(-32,.052,.022),(-140,.05,.024),(50,.045,.026),(110,.06,.022),(170,.035,.026),(-75,.094,.022),(120,.098,.02)): a=math.radians(a);r=np.interp(h,(.03,.08,.11,.118),(.118,.09,.045,0));y=.5*(h-.02)/.03+.35;g.boule((math.cos(a)*r,h-.01,math.sin(a)*r),(s,.008,s),BLANC,8,2,bas=-.3,d=(math.cos(a),y,math.sin(a)))
 @item('noix_coco')
 def f(g,n):
-    b=pal(['#5a3a20','#74502e','#8c663e'],.03,1,(1,3,1));g.ell((.06,.03,.08),(.1,.1,.1),b);h=np.array([-.04,-.03,-.06]);g.add(h-.12,h+.12,lambda P:np.linalg.norm(P-h,axis=-1)<.115,None);g.ell(h,(.11,.1,.11),b)
-    g.add(h-(.12,0,.12),h+(.12,.12,.12),lambda P:(np.linalg.norm(P-h,axis=-1)<.13)&(P[...,1]>h[1]),None);g.cyl(h-(0,.02,0),.095,.02,'#fffaf0');g.cyl(h-(0,.02,0),.06,.02,'#cfeaf2')
-def meat(g,A,B_,Cc,grill=False):
-    g.ell((.01,.02,0),(.12,.095,.06),pal([A,B_],.06),rough=.08);g.ell((.02,.02,-.03),(.085,.065,.045),pal([B_,Cc],.05));g.cap((-.07,-.05,0),(-.16,-.13,0),.022,.02,'#f3ead2');g.ell((-.17,-.12,0),(.026,.026,.024),'#f3ead2');g.ell((-.15,-.15,0),(.026,.026,.024),'#f3ead2')
-    if grill: [g.add((-.12,-.1,-.09),(.14,.13,.09),lambda P,k=k:(np.abs(P[...,0]*.7+P[...,1]*.7-k)<.008)&(((P-np.array([.01,.02,0]))/np.array([.12,.095,.075])/1.0)**2).sum(-1).__lt__(1.05),'#43200e') for k in(-.05,0,.05,.1)]
+    g.boule((.055,.0,.06),(.1,.1,.1),'#8a5e38',12,8)
+    with g.a((-.045,-.035,-.075),rx=-28): g.tour((0,0,0),[(0,-.1),(.05,-.09),(.09,-.05),(.105,.0),(.09,.004),(.085,.0,'#fffdf6'),(.062,-.03,'#fffdf6'),(0,-.032,'#dff2f5')],'#74492a',14,angle=60)
+def gigot(g,c,cl,os_=BLANC):
+    g.tour((0,.0,0),[(0,-.12),(.04,-.1),(.085,-.03),(.1,.04),(.085,.1),(.045,.135),(0,.142)],c,12,(.75,.7,0),e=(1,.75),angle=80);d=np.array([.73,.68,0]);g.cap(-d*.09,-d*.185,.022,.019,os_,8);[g.boule(-d*.195+np.array(o),.026,os_,8,5) for o in((-.018,.012,0),(.012,-.018,0))]
 @item('viande_crue')
-def f(g,n): meat(g,'#b52e3a','#d94a52','#f29a96');g.path([(-.03,.07,-.055),(.04,.05,-.075),(.08,0,-.07)],.01,.01,'#ffe3dc')
+def f(g,n):
+    gigot(g,'#e2495a','#f59aa0')
+    for s in(-1,1): g.boule((.035,.03,s*.058),(.062,.05,.022),'#f58a92',12,5);g.boule((.045,.04,s*.072),(.02,.02,.012),BLANC,8,4)
 @item('viande_cuite')
-def f(g,n): meat(g,'#7a3e1c','#9c5526','#c47a3a',True)
-def fish(g,A,B_,Cc,grill=False):
-    g.ell((-.02,0,0),(.14,.07,.045),lambda P:np.where((P[:,1]>.02)[:,None],rgb(A),np.where((P[:,1]>-.025)[:,None],rgb(B_),rgb(Cc))));g.pix(["  aa"," aaa","aaa ","aa  ","aaa "," aaa","  aa"],dict(a=A),(.105,-.045,0),'xy',thick=1);g.path([(-.05,.06,0),(.0,.095,0),(.05,.06,0)],.012,.012,A);g.path([(-.02,-.06,0),(.02,-.085,0)],.012,.01,A)
-    for s in(-1,1): g.box((-.11,.015,s*.03),(.01,.01,.012),'#16181c');g.path([(-.075,.04,s*.036),(-.065,0,s*.043),(-.075,-.035,s*.036)],.006,.006,shade(A,.7))
-    if grill: [g.add((-.15,-.07,-.05),(.12,.07,.05),lambda P,k=k:(np.abs(P[...,0]+P[...,1]*.5-k)<.008)&((((P-np.array([-.02,0,0]))/np.array([.14,.07,.05]))**2).sum(-1)<1.02),'#4a240e') for k in(-.03,.02,.07)]
+def f(g,n):
+    gigot(g,'#b5672f','#d98a48')
+    for s in(-1,1):
+        for k in(-.045,0,.045): p=np.array([.025,.025,0])+np.array([.7,.7,0])*k;g.tuyau([p+(-.038,.038,s*.054),p+(0,0,s*(.075-abs(k)*.15)),p+(.038,-.038,s*.054)],.0085,'#6b3416',5,2)
+def poisson(g,a,b,c,grill=False):
+    g.tour((-.17,0,0),[(0,0),(.03,.02),(.06,.07),(.075,.14),(.06,.21),(.03,.27),(.02,.29)],b,12,(1,0,0),e=(1,.62),angle=80);g.teinte(-1,lambda P:P[:,1]>.022,a);g.teinte(-1,lambda P:P[:,1]<-.03,c)
+    g.prisme(courbe([(.1,0),(.15,.045),(.19,.085),(.175,.0),(.19,-.085),(.15,-.045)],2,True),-.008,.008,a,.006);g.prisme(courbe([(-.06,.062),(-.02,.115),(.06,.1),(.05,.055)],2,True),-.006,.006,a,.005);g.prisme(courbe([(-.03,-.066),(.01,-.1),(.04,-.09),(.03,-.06)],2,True),-.006,.006,a,.005)
+    for s in(-1,1):
+        g.boule((-.12,.022,s*.03),(.016,.016,.008),'#ffffff',8,4);g.boule((-.123,.022,s*.036),(.009,.01,.005),'#20242a',7,4);g.feuille([(-.065,-.008,s*.045),(-.035,-.02,s*.056),(-.005,-.03,s*.058)],.02,shade(a,.85),n=5,haut=(0,0,1));g.tuyau([(-.085,.04,s*.036),(-.078,.0,s*.045),(-.088,-.035,s*.034)],.0045,shade(a,.75),4,1)
+        if grill: [g.tuyau([(x-.015,.05,s*.032),(x,.0,s*z),(x+.012,-.045,s*.03)],.0065,'#5a2c12',4,1) for x,z in((-.03,.048),(.015,.047),(.055,.038))]
 @item('poisson_cru')
-def f(g,n): fish(g,'#3f7fae','#8fc0d8','#eef4f4')
+def f(g,n): poisson(g,'#3f8fd4','#8fcdf0','#f2f8fa')
 @item('poisson_cuit')
-def f(g,n): fish(g,'#8a4d1e','#c07c34','#e3aa5c',True)
+def f(g,n): poisson(g,'#a05a26','#d88e40','#f0bc70',True)
 @item('oeuf')
-def f(g,n): g.add((-.1,-.12,-.1),(.1,.14,.1),lambda P:(P[...,0]**2+P[...,2]**2)/(.085-.015*np.clip(P[...,1]/.12,0,1))**2+(P[...,1]/np.where(P[...,1]>0,.125,.095))**2<1,grain(['#f5ecd6','#f5ecd6','#f5ecd6','#f5ecd6','#fdf8ea','#cfae82']))
-def plate(g,c='#e6e2d8',d='#c4beb0'): g.cyl((0,-.08,0),.09,.02,d);g.cyl((0,-.065,0),.14,.02,c,r2=.17);g.cyl((0,-.05,0),.125,.02,d)
+def f(g,n): oeuf_(g,-.01,.09,.24,'#f9efd8');[g.boule(p,(.009,.004,.009),'#d9b48c',6,3,d=np.array(p)+(0,.01,0)) for p in((-.05,.03,-.07),(.03,-.05,-.08),(.06,.045,-.048),(-.02,.075,-.05),(-.07,-.04,-.04))]
+def assiette(g): g.tour((0,-.085,0),[(0,0),(.09,0),(.165,.028),(.172,.036),(.16,.038),(.11,.018,'#dcd8cc'),(0,.016,'#e8e4d8')],'#f6f3ea',18,angle=50)
 @item('omelette')
-def f(g,n): plate(g);g.add((-.13,-.045,-.1),(.13,.03,.1),lambda P:(P[...,0]/.125)**2+((P[...,2]+.02)/.085)**2+((P[...,1]+.04)/.06)**2<1,pal(['#f2b52a','#ffd04a','#ffe07a'],.05));[g.box((x,.012,z),(.012,.008,.008),'#549a37') for x,z in((-.05,-.04),(.02,-.02),(.06,-.05),(-.01,.02))];g.path([(-.09,-.02,-.085),(0,-.015,-.1),(.09,-.02,-.085)],.012,.012,'#d98e1e')
+def f(g,n):
+    assiette(g);g.boule((0,-.045,.005),(.125,.055,.075),'#ffd04a',14,7);g.tuyau([(-.12,-.055,-.02),(-.07,-.04,-.07),(0,-.035,-.083),(.07,-.04,-.07),(.12,-.055,-.02)],.013,'#eda92e',6)
+    [g.boule(p,(.013,.006,.009),VERT[0],6,3) for p in((-.05,.0,-.02),(.02,.008,-.005),(.06,-.004,-.02),(-.01,.004,.03))]
 @item('ble')
 def f(g,n):
-    for i in range(7): a=i*2.4;r=.012*i**.5;x,z=math.cos(a)*r,math.sin(a)*r;e=np.array([x*5.5,.09+.02*(i%3),z*5.5]);g.path([(x*2,-.18,z*2),(x,-.04,z),e],.009,.008,'#d9a93c');g.cap(e,e+(x*1.6,.09,z*1.6),.021,.012,grain(['#f2c84b','#ffdf7a','#d99a26'],i))
-    g.cyl((0,-.06,0),.035,.03,'#b5432f')
+    for i in range(5):
+        a=i*2*math.pi/5+.3;r=.0 if i==0 else 1;x,z=math.cos(a)*r,math.sin(a)*r*.7;p=np.array([x*.085,.06-.02*(i%2)*r,z*.085]);g.tuyau([(x*.05,-.19,z*.05),(x*.012,-.05,z*.012),p],.0075,'#e0b24a',4,1,'plat');d=np.array([x*.55,1,z*.55]);d/=np.linalg.norm(d)
+        for k in range(3): [g.boule(p+d*(.03*k)+np.array([s*.017,.012,0]),(.016,.026,.015),['#f7cf52','#ffe07c'][(k+(s>0))%2],5,3) for s in(-1,1)]
+        g.boule(p+d*.108,(.013,.026,.013),'#ffe07c',6,4)
+    [g.tour((0,y,0),[(.02,0),(.033,.005),(.033,.02),(.02,.025)],c,8,angle=80) for y,c in((-.07,'#d8443a'),(-.045,'#b5322a'))]
 @item('carotte')
 def f(g,n):
-    g.cap((0,-.16,0),(0,.05,0),.012,.052,pal(['#e8741c','#ff9434'],.06));[g.box((math.cos(a)*.035,y,math.sin(a)*.035),(.018,.006,.018),'#c95a12') for a,y in((3.6,-.02),(4.6,-.06),(5.4,.02),(4,-.1))]
-    for i in range(6): a=i*1.05;g.path([(0,.05,0),(math.cos(a)*.03,.11,math.sin(a)*.03),(math.cos(a)*.065,.16+.02*(i%2),math.sin(a)*.065)],.012,.016,[G('x') if 0 else '#549a37','#76b84a'][i%2])
+    g.tour((0,-.17,0),[(0,0),(.012,.015),(.03,.08),(.048,.16),(.056,.2),(.045,.225),(0,.23)],'#ff8a2a',10,angle=80)
+    for a,y,r in((-1.9,-.02,.047),(-1.1,-.07,.037),(-2.1,-.105,.026)): g.tuyau([(math.cos(a+t)*r,y,math.sin(a+t)*r) for t in(-.45,0,.45)],.0055,'#d9661a',4,0)
+    for i in range(5): a=i*1.257;g.feuille([(0,.045,0),(math.cos(a)*.025,.11,math.sin(a)*.025),(math.cos(a)*.075,.17-.01*(i%2),math.sin(a)*.075)],.026,VERT[i%3],n=5,haut=(math.cos(a),.4,math.sin(a)),ep=.4)
 @item('mais')
 def f(g,n):
-    g.ell((0,.02,0),(.052,.16,.052),lambda P:np.array([rgb('#ffd23a'),rgb('#f0ae1e'),rgb('#ffe677')])[((np.round(P[:,1]/.015)+np.round(np.arctan2(P[:,2],P[:,0])*4)*2).astype(int))%3])
-    for a in(0.6,2.7,4.4): g.cap((math.cos(a)*.03,-.15,math.sin(a)*.03),(math.cos(a)*.075,.0,math.sin(a)*.075),.03,.012,['#549a37','#76b84a'][a>2]);
-    g.cap((0,-.2,0),(0,-.14,0),.018,.03,'#76b84a')
+    g.tour((0,-.13,0),[(0,0),(.05,.02),(.058,.1),(.05,.2),(.03,.27),(0,.29)],'#f0b428',10,angle=80)
+    for j in range(8):
+        for i in range(5): a=-math.pi/2+(i-2)*.56+(j%2)*.0;y=-.045+j*.026;r=.056*math.sqrt(max(.1,1-max(0,(y-.02)/.16)**2))-.004;g.boule((math.cos(a)*r,y,math.sin(a)*r),(.0155,.0125,.013),['#ffd84a','#ffe678'][(i+j)%2],4,3)
+    for a in(-2.75,-.4,1.57): d=np.array([math.cos(a),0,math.sin(a)]);g.feuille([d*.02+(0,-.17,0),d*.065+(0,-.08,0),d*.075+(0,.0,0),d*.12+(0,.06,0)],.05,VERT[0] if a<0 else VERT[1],n=6,haut=tuple(d),ep=.25)
+    g.cap((0,-.2,0),(0,-.13,0),.016,.026,VERT[1],7)
+def etoile(g,y,r,n=5,c=VERT[0],l=.02,h=-.012):
+    for i in range(n): a=i*2*math.pi/n+.3;g.feuille([(0,y,0),(math.cos(a)*r*.6,y+.004,math.sin(a)*r*.6),(math.cos(a)*r,y+h,math.sin(a)*r)],l,c,n=5)
 @item('tomate')
-def f(g,n): g.ell((0,-.02,0),(.105,.09,.105),pal(['#c9201a','#e5331f','#f04a32'],.09));[g.cap((0,.065,0),(math.cos(a)*.06,.06,math.sin(a)*.06),.014,.01,'#3f8a34') for a in np.arange(5)*1.257];g.cap((0,.06,0),(.01,.11,0),.012,.012,'#549a37');g.box((-.05,.03,-.08),(.018,.012,.012),'#ffb0a0')
-def pump(g,r,c1,c2,c3):
-    k=lambda P:1-.12*np.abs(np.cos(np.arctan2(P[...,2],P[...,0])*4))**4
-    g.add((-r,-r,-r),(r,r,r),lambda P:(np.hypot(P[...,0],P[...,2])/(r*k(P)))**2+(P[...,1]/(r*.78))**2<1,lambda P:np.where((np.abs(np.cos(np.arctan2(P[:,2],P[:,0])*4))>.88)[:,None],rgb(c1),np.where((P[:,1]>r*.3)[:,None],rgb(c3),rgb(c2))))
+def f(g,n):
+    g.tour((0,-.115,0),[(0,.01),(.05,0),(.095,.04),(.11,.095),(.095,.15),(.055,.178),(.02,.17),(0,.165)],'#ee3b28',14,angle=80);etoile(g,.062,.078,l=.024);g.tuyau([(0,.05,0),(.004,.085,0),(.02,.11,0)],.011,VERT[0],6);g.tuyau([(-.072,.022,-.066),(-.085,-.01,-.062),(-.082,-.04,-.063)],.01,'#ffb6a4',5)
+def quartiers(P,n): return np.floor((np.arctan2(P[:,2],P[:,0])/(2*math.pi)+1)*n+1e-6).astype(int)%2==0 # un secteur sur deux autour de Y
+def cotes(g,r,h,c1,c2,n=8):
+    for i in range(n):
+        with g.a((0,0,0),ry=360*i/n): g.boule((r*.5,0,0),(r*.52,h,r*.36),c1 if i%2 else c2,9,6)
 @item('citrouille')
-def f(g,n): pump(g,.145,'#c9560f','#f07d18','#ff9a2e');g.path([(0,.09,0),(.01,.14,0),(.05,.165,0)],.022,.018,'#5d7a35');g.ell((.07,.1,-.02),(.04,.012,.03),'#76b84a')
+def f(g,n): cotes(g,.145,.112,'#ff9430','#f58220');g.tuyau([(0,.08,0),(.005,.13,0),(.045,.16,0)],[.026,.018],'#6f9440',7);petite_feuille(g,(0,.105,0),-.6,.11,.042,VERT[1]);g.tuyau([(0,.1,0),(-.05,.13,-.03),(-.075,.105,-.05),(-.06,.095,-.075)],.006,VERT[0],4)
 @item('fraise')
-def f(g,n): g.add((-.1,-.14,-.1),(.1,.08,.1),lambda P:np.hypot(P[...,0],P[...,2])<.088*np.sqrt(np.clip(1-((P[...,1]-.02)/np.where(P[...,1]>.02,.055,.15))**2,0,1)),lambda P:np.where((((np.round(P[:,1]/.015).astype(int)%3==0)&((np.round(np.arctan2(P[:,2],P[:,0])*3.2)+np.round(P[:,1]/.045)).astype(int)%2==0)))[:,None],rgb('#ffd970'),rgb('#e3202f')));[g.cap((0,.075,0),(math.cos(a)*.075,.062,math.sin(a)*.075),.018,.01,'#549a37') for a in np.arange(6)*1.047];g.cap((0,.07,0),(0,.115,0),.012,.012,'#76b84a')
+def f(g,n):
+    pr=[(0,-.15),(.03,-.135),(.07,-.06),(.092,.01),(.08,.05),(.045,.07),(0,.075)];g.tour((0,0,0),pr,'#ee2f3c',12,angle=80);etoile(g,.077,.085,6,l=.024,h=-.014);g.tuyau([(0,.07,0),(.004,.12,0)],.01,VERT[1],6,0)
+    for y,r,m,o in((.03,.088,7,0),(-.015,.086,7,.45),(-.06,.071,6,0),(-.1,.05,5,.5)):
+        for i in range(m): a=(i+o)*2*math.pi/m;g.boule((math.cos(a)*r*.98,y,math.sin(a)*r*.98),(.0065,.0095,.0065),'#ffe27a',4,3)
 @item('pomme_terre')
-def f(g,n): g.ell((0,0,0),(.13,.09,.09),pal(['#b98a4c','#cf9f5e','#e0b878'],.08),rough=.12);[g.box(p,(.012,.008,.012),'#8a6234') for p in((-.05,.04,-.075),(.04,-.01,-.09),(.07,.05,-.05),(-.02,.085,-.02),(-.09,0,-.055))]
+def f(g,n): g.caillou((0,0,0),(.135,.095,.095),'#d9a868',5,13,8,force=.1,angle=80);[g.boule(p,(.011,.007,.011),'#a87840',6,3,d=p) for p in((-.05,.045,-.075),(.045,-.01,-.092),(.075,.05,-.05),(-.02,.092,-.02),(-.09,-.005,-.06),(.01,.055,-.075))]
 @item('piment')
-def f(g,n): g.path([(-.07,.09,0),(-.03,.05,0),(.02,-.03,0),(.07,-.09,0),(.12,-.11,0)],.042,.008,'#e01b1b');g.path([(-.075,.095,-.03),(-.03,.045,-.036),(.01,-.03,-.03)],.008,.007,'#ff8a70');g.ell((-.075,.105,0),(.045,.02,.042),'#549a37');g.path([(-.08,.11,0),(-.1,.16,0),(-.08,.18,0)],.012,.012,'#3f7a2c')
+def f(g,n): g.tuyau([(-.075,.085,0),(-.05,.03,0),(0,-.05,0),(.07,-.1,0),(.13,-.1,0)],[.042,.044,.034,.02,.003],'#ea2a24',9,3);g.tour((-.08,.105,0),[(.048,-.03),(.053,-.012),(.036,.018),(0,.024)],VERT[0],9,(-.25,1,0));g.tuyau([(-.082,.11,0),(-.095,.15,0),(-.075,.175,0)],.011,VERT[0],6);g.tuyau([(-.082,.05,-.036),(-.062,.005,-.036),(-.03,-.035,-.03)],.007,'#ffa294',5)
 @item('melon')
 def f(g,n):
-    g.ell((0,0,.03),(.15,.12,.12),lambda P:np.where((np.sin(np.arctan2(P[:,1],P[:,2]-.03)*5+np.sin(P[:,0]*45)*.5)>.1)[:,None],rgb('#23632b'),rgb('#86cc5c')))
-    g.add((-.16,-.13,-.12),(.16,.13,.0),lambda P:(P[...,2]<-.045),None);g.add((-.16,-.13,-.05),(.16,.13,-.03),lambda P:(P[...,2]<-.03)&(P[...,2]>-.05)&((P[...,0]/.15)**2+(P[...,1]/.12)**2+(.07/.12)**2<1),lambda P:(lambda q:np.where((q>.92)[:,None],rgb('#86cc5c'),np.where((q>.78)[:,None],rgb('#f4f4d8'),rgb('#ee3f4c'))))(np.sqrt((P[:,0]/.15)**2+(P[:,1]/.12)**2)/math.sqrt(1-(.07/.12)**2)));[g.box((x,y,-.044),(.007,.012,.007),'#2a1712') for x,y in((-.05,.02),(0,-.03),(.05,.02),(0,.045),(-.045,-.035),(.05,-.04))]
+    g.boule((0,0,.02),(.15,.125,.125),'#2f8a3c',16,9);g.teinte(-1,lambda P:quartiers(P-(0,0,.02),16),'#7fd05a')
+    with g.a((-.035,-.075,-.12),rx=-10): # tranche posee devant
+        A=np.linspace(math.pi,2*math.pi,10);S=lambda r:[(math.cos(t)*r,math.sin(t)*r+.06) for t in A]
+        g.prisme(S(.105),-.018,.018,'#2f8a3c',.005);g.prisme(np.array(S(.093))+(0,.002),-.0195,.0195,'#f2f6d2',.002);g.prisme(np.array(S(.08))+(0,.004),-.021,.021,'#f4505a',.003);[g.boule((x,y,s*.021),(.006,.01,.004),'#3a1a16',5,3) for s in(-1,1) for x,y in((-.04,.035),(0,.02),(.04,.035),(-.02,.0),(.02,.0))]
+    g.tuyau([(0,.115,.02),(.01,.145,.02),(.035,.155,.02)],.01,'#6f9440',5)
 @item('fruit_ambre')
-def f(g,n): g.ell((0,-.02,0),(.09,.1,.09),pal(['#f08008','#ffa41a','#ffc83a'],.07),1);g.box((-.04,.02,-.075),(.012,.022,.01),'#fff4c0',1);g.path([(0,.07,0),(.01,.12,0),(.03,.14,0)],.012,.01,'#7a4a30');g.ell((.055,.11,0),(.045,.012,.026),'#3f9c8a');g.ell((-.04,.1,.01),(.04,.012,.025),'#6cc2a4')
+def f(g,n): g.boule((0,-.025,0),(.1,.105,.1),'#ffae26',14,9,code=1);g.tuyau([(-.055,.035,-.066),(-.078,-.0,-.06),(-.08,-.04,-.055)],.011,'#fff4c0',5,code=1);g.tuyau([(0,.07,0),(.008,.12,0),(.028,.145,0)],.011,WF,6);petite_feuille(g,(.01,.1,0),-.25,.11,.034,'#38b89a');petite_feuille(g,(.005,.095,0),3.4,.09,.03,'#7fe0c0')
 @item('pain')
-def f(g,n): g.ell((0,-.01,0),(.17,.075,.085),pal(['#b0702c','#c98a3e','#dca252'],.08));[g.cap((x-.02,.055,-.05),(x+.02,.06,.04),.012,.012,'#f5dca6') for x in(-.09,-.03,.03,.09)]
-def bowl(g,c1,c2,broth): g.cyl((0,-.1,0),.055,.02,c2);g.cyl((0,-.085,0),.075,.085,c1,r2=.145);g.cyl((0,-.02,0),.15,.03,c2);g.cyl((0,-.01,0),.125,.03,None);g.cyl((0,-.02,0),.125,.015,broth)
-def bits(g,L):
-    for i,(c,s) in enumerate(L): a=i*2.4;r=.03*math.sqrt(i);g.box((math.cos(a)*r,.0,math.sin(a)*r),(s,.013,s*.8),c)
+def f(g,n):
+    g.boule((0,-.03,0),(.175,.085,.09),'#d9964a',16,9);g.boule((0,-.065,0),(.165,.045,.083),'#b87430',14,5)
+    for x in(-.095,-.03,.035,.1): h=.085*math.sqrt(1-(x/.175)**2)-.03;g.tuyau([(x-.018,h-.022,-.055),(x,h+.002,0),(x+.018,h-.018,.05)],[.006,.014,.006],'#ffe2ac',6,3)
+def jatte(g,c,bord,soupe): g.tour((0,-.105,0),[(0,0),(.055,0),(.062,.012),(.105,.04),(.142,.085),(.155,.088,bord),(.158,.1,bord),(.148,.106,bord),(.132,.1,bord),(.126,.088,soupe),(0,.088,soupe)],c,16)
+def morceaux(g,L,y=-.014):
+    for i,(c,r) in enumerate(L): a=i*2.4;q=.032*math.sqrt(i+.3);g.boule((math.cos(a)*q,y,math.sin(a)*q),(r,r*.55,r*.85),c,7,4)
 @item('soupe')
-def f(g,n): bowl(g,'#8a5a34','#a87248',pal(['#d98a2a','#e8a23a'],.05));bits(g,[('#ff9434',.018),('#f5e6b0',.018),('#76b84a',.012),('#ff9434',.015),('#e8d8b8',.015),('#76b84a',.012),('#ff9434',.015),('#f5e6b0',.015),('#549a37',.012),('#ff9434',.012)])
+def f(g,n): jatte(g,'#b0703c','#cf9258','#f2a83c');morceaux(g,[('#ff8a2a',.026),('#fbe9b8',.024),(VERT[1],.017),('#ff8a2a',.023),('#fbe9b8',.022),(VERT[1],.016),('#ff8a2a',.024),(VERT[0],.016),('#fbe9b8',.02)])
 @item('ragout')
-def f(g,n): bowl(g,'#3b4047','#565e67',pal(['#6b3214','#83431c'],.05));bits(g,[('#a5582a',.028),('#e2bb7c',.022),('#ff9434',.018),('#93481f',.026),('#e2bb7c',.02),('#76b84a',.012),('#a5582a',.024),('#ff9434',.015),('#93481f',.02)])
+def f(g,n): jatte(g,'#525c66','#7a8793','#8f4a22');morceaux(g,[('#c26a34',.036),('#f0cc88',.028),('#ff8a2a',.024),('#b05a2a',.034),('#f0cc88',.026),(VERT[1],.018),('#c26a34',.03),('#ff8a2a',.022)])
 @item('chili')
-def f(g,n): bowl(g,'#2f5f7a','#47809e',pal(['#a81c12','#c92e18'],.05));bits(g,[('#7a2a14',.024),('#ff5a2a',.018),('#5a1c10',.02),('#ffd24a',.012),('#7a2a14',.02),('#e01b1b',.018),('#ffd24a',.012),('#5a1c10',.018),('#549a37',.012)]);g.path([(.03,.02,-.02),(.07,.05,-.02),(.12,.1,-.03)],.016,.008,'#e01b1b');g.box((.025,.02,-.02),(.018,.012,.018),'#549a37')
+def f(g,n): jatte(g,'#3f86b0','#6cb0d4','#d83a22');morceaux(g,[('#8a3018',.028),('#ff7a3a',.024),('#7a2616',.026),('#ffdc5a',.016),('#8a3018',.026),('#ffdc5a',.016),('#7a2616',.024),(VERT[1],.016)]);g.tuyau([(.02,.0,-.03),(.07,.045,-.035),(.125,.1,-.03),(.15,.145,-.02)],[.022,.018,.01,.003],'#ea2a24',7,2);g.boule((.015,-.004,-.03),(.024,.016,.02),VERT[0],7,4)
 @item('salade')
 def f(g,n):
-    bowl(g,'#a87248','#c69062','#4f8f34')
-    for i in range(9): a=i*2.4;r=.036*math.sqrt(i);g.ell((math.cos(a)*r,.02+.012*(i%3),math.sin(a)*r),(.045,.016,.036),['#5fae3c','#86c94e','#b4e07a'][i%3])
-    for i in range(6): a=i*1.05+.3;g.box((math.cos(a)*.075,.045,math.sin(a)*.075),(.02,.012,.02),['#e5301f','#ff9434','#ffd23a'][i%3])
+    jatte(g,'#c08a52','#dba970','#5fae3c')
+    for i in range(8): a=i*.785;g.feuille([(math.cos(a)*.02,-.01,math.sin(a)*.02),(math.cos(a)*.075,.035+.012*(i%2),math.sin(a)*.075),(math.cos(a)*.125,.03,math.sin(a)*.125)],.05,VERT[i%3],n=5,ep=.22,bouts='plat')
+    for i,(a,r,c) in enumerate(((.4,.05,'#ee3b28'),(2.2,.055,'#ee3b28'),(4.4,.055,'#ee3b28'),(1.3,.05,'#ffd84a'),(3.4,.05,'#ff8a2a'),(5.4,.05,'#ffd84a'))): g.boule((math.cos(a)*r,.05,math.sin(a)*r),(.027,.02,.027),c,8,5)
 @item('tarte')
 def f(g,n):
-    cut=lambda P:(np.arctan2(P[...,2],P[...,0])>-2.1)&(np.arctan2(P[...,2],P[...,0])<-1.25)
-    g.cyl((0,-.07,0),.15,.015,'#c4beb0');g.cyl((0,-.055,0),.13,.055,'#c98a3e',r2=.15);g.cyl((0,-.005,0),.125,.02,pal(['#e8741c','#f28c2a'],.06));
-    for i in range(16): a=i*math.pi/8;g.ell((math.cos(a)*.14,.005,math.sin(a)*.14),(.026,.022,.026),['#dca252','#c98a3e'][i%2])
-    g.add((-.17,-.054,-.17),(.17,.05,.17),cut,None);g.ell((.0,.02,.02),(.04,.02,.04),'#fffaf0');g.box((0,.045,.02),(.018,.012,.018),'#fffaf0')
+    m=11;t0,t1=math.radians(-60),math.radians(240);A=np.linspace(t0,t1,m+1);q=lambda a,r:(math.cos(a)*r,math.sin(a)*r)
+    g.tour((0,-.085,0),[(0,0),(.12,0),(.165,.014),(.165,.022),(0,.02)],'#e8e4d8',16)
+    P=[(0,0)]+[q(a,.135) for a in A];g.prisme(P,-.065,-.012,'#dca050',.006,ax=1,lisse=30);g.prisme([(0,0)]+[q(a,.122) for a in A],-.02,-.004,'#ff9a36',.004,ax=1,lisse=30)
+    for a in np.linspace(t0+.12,t1-.12,12): x,z=q(a,.134);g.boule((x,-.008,z),(.024,.02,.024),['#e8b468','#d69a4a'][int(a*9)%2],7,4)
+    g.tour((0,-.008,.035),[(.045,0),(.04,.016),(.02,.026),(.012,.04),(0,.05)],'#fffaf0',9,angle=80)
 @item('confiture')
-def f(g,n): g.cyl((0,-.12,0),.085,.17,pal(['#b5142e','#d8243e'],.08));g.cyl((0,.05,0),.085,.02,'#e8f4f4');g.cyl((0,.07,0),.095,.035,lambda P:np.where(((np.floor(P[:,0]/.03).astype(int)+np.floor(P[:,2]/.03).astype(int))%2==0)[:,None],rgb('#f3ead6'),rgb('#c8402f')));g.cyl((0,.06,0),.09,.015,C);g.box((0,-.035,-.085),(.05,.04,.012),'#f7f1e2');g.ell((0,-.035,-.1),(.022,.026,.01),'#e3202f');g.box((0,-.008,-.1),(.014,.008,.01),'#549a37');g.box((-.065,.0,-.055),(.008,.04,.008),'#ffc0c8')
-# --- graines : sachet avec dessin
-SG=dict(ble=["  y  "," yyy ","  y  "," yyy ","  o  ","  o  "],carotte=[" g g ","  g  "," ooo "," ooo ","  o  ","  o  "],pomme_terre=["     "," pp  ","pppp ","pdppp"," pppp","  pp "],fraise=["  g  "," ggg ","rrrrr","rwrwr"," rrr ","  r  "],tomate=["  g  "," ggg ","rrrrr","rrrrr","rrrrr"," rrr "],mais=["  y  "," yoy ","gyyyg","gyoyg"," ggg ","  g  "],piment=["   g "," rgg "," rr  ","  rr ","  rrr","   rr"],citrouille=["  g  ","  g  "," ooo ","oOoOo","oOoOo"," ooo "],melon=["     "," gGg ","gGgGg","GgGgG","gGgGg"," gGg "],fruit_ambre=["  g  ","  b  "," aaa ","aaaaa","aaaaa"," aaa "])
-SC=dict(y='#f2c02e',o='#f07d18',O='#c9560f',g='#4f9a37',G='#1f5a2a',r='#e3202f',w='#ffe08a',p='#c99a5c',d='#8a6234',a='#ffa41a',b='#7a4a30')
-def seed(g,n):
-    k=n[7:];v=g.vs;c1,c2=('#e9dcc0','#cdbb94') if k!='fruit_ambre' else ('#4a3a5c','#362a46')
-    g.box((0,-.015,0),(.085,.115,.035),c1);g.box((0,.09,0),(.075,.02,.03),c2);g.box((0,.115,0),(.09,.015,.02),c1);g.box((0,-.12,0),(.075,.012,.03),c2);g.cyl((0,.085,0),.001,.001,c1)
-    [g.box((x,.09,-.03),(.008,.008,.012),'#b5432f') for x in np.arange(-.06,.07,.03)];r=SG[k];W=5
-    g.box((0,-.03,-.034),(.063,.068,.008),'#fffaf0' if k!='fruit_ambre' else '#1f1730')
-    R=[''.join(ch*2 for ch in l) for l in r]
-    g.pix(sum([[l] for l in r],[]),SC,(-2*.0225,-.03-2.5*.02,-.05),'xy',thick=1) if 0 else None
-    for j,l in enumerate(r):
-        for i,ch in enumerate(l):
-            if ch!=' ': g.ib(int(-4+i*2-1),int(3-j*2-1)-1,-4,int(-4+i*2+1),int(3-j*2+1)-1,-3,SC[ch],1 if ch=='a' else 0)
-for c in DC.CROPS: IT['graine_'+c]=(seed,.0125,(0,0,0),'face')
-# --- armures
-AM=dict(cuir=('#7a4a2a','#94603a','#d6bd86'),os=('#b5a47e','#e0d5b8','#7a4a2a'),ecaille=('#2f6447','#4f9468','#d8a93a'),cristal=('#5f6b77','#36b5dc','#a5f6ff'))
-def tex(m):
-    a,b,c=AM[m];A=[rgb(a),rgb(b),rgb(shade(b,1.3))]
-    if m=='ecaille': return lambda P:np.array(A)[np.where(np.floor(P[:,1]/.03+.01).astype(int)%2==0,(np.floor((P[:,0]+P[:,2])/.02).astype(int)%3),(np.floor((P[:,0]+P[:,2])/.02+1.5).astype(int)%3))]
-    if m=='cristal': return pal([shade(b,.7),b,shade(b,1.35)],.07,3)
-    if m=='os': return pal([a,b,b,'#f0e8d2'],.05,1,(1,.6,1))
-    return pal([a,b,b],.08,2)
-@item(*['casque_'+m for m in AM],vs=.02,v='face')
 def f(g,n):
-    m=n[7:];a,b,c=AM[m];k=1 if m=='cristal' else 0;g.ell((0,0,0),(.17,.19,.185),tex(m));g.ell((0,-.02,0),(.135,.165,.15),None);g.add((-.3,-.3,-.3),(.3,.3,.3),lambda P:P[...,1]<-.12,None);g.box((0,-.06,-.15),(.095,.065,.09),None);g.add((-.2,-.02,-.2),(.2,.02,.2),lambda P:(np.abs(P[...,1]-.02)<.02)&(np.hypot(P[...,0]/.18,P[...,2]/.195)<1)&(np.hypot(P[...,0]/.145,P[...,2]/.16)>1),c if m!='cristal' else a)
-    if m=='cuir': g.ell((0,.19,0),(.03,.02,.03),c);[g.box((s*.16,-.12,0),(.015,.06,.03),a) for s in(-1,1)]
-    if m=='os': [g.path([(s*.14,.08,-.03),(s*.23,.13,-.03),(s*.25,.24,-.05)],.034,.01,'#f7f0dc') for s in(-1,1)];[g.cap((x,-.0,-.18),(x,-.06,-.19),.016,.008,'#fffaf0') for x in(-.06,-.02,.02,.06)]
-    if m=='ecaille': [g.box((0,.17+.02*math.sin(i),-.13+i*.045),(.012,.035+.01*(i%2),.02),c) for i in range(7)]
-    if m=='cristal': [g.cap((s*.03*i,.15,-.03),(s*.055*i,.28-.04*i,.02),.026,.008,c,1) for i in(0,1,2) for s in(-1,1)];g.box((0,.06,-.18),(.03,.03,.02),c,1)
-@item(*['plastron_'+m for m in AM],vs=.02,v='face')
+    g.tour((0,-.125,0),[(0,0),(.075,0),(.09,.015),(.09,.14),(.078,.165),(.078,.18)],'#d81e40',14);g.tour((0,.05,0),[(.078,0),(.1,.0),(.108,.012),(.1,.02),(.094,.045),(.08,.055),(0,.055)],'#fff4de',14);g.teinte(-1,lambda P:quartiers(P,14),'#e04a38')
+    g.tour((0,.052,0),[(.088,0),(.099,.005),(.099,.013),(.088,.018)],C,14,angle=80);g.prisme(rond(rect(-.055,-.09,.055,.01),.02,2),-.094,-.07,'#fffaf0',.004);g.boule((0,-.045,-.094),(.026,.03,.009),'#ee2f3c',9,5);[g.feuille([(0,-.016,-.098),(s*.02,-.012,-.1),(s*.032,-.018,-.098)],.012,VERT[0],n=5,haut=(0,0,1)) for s in(-1,1)];g.tuyau([(-.07,.0,-.056),(-.072,-.05,-.055)],.007,'#ffc4cc',5,0)
+@item(*[i for i in I if i.startswith('graine_')],v='sachet')
 def f(g,n):
-    m=n[9:];a,b,c=AM[m];t=tex(m);g.box((0,0,0),(.17,.2,.09),t);g.box((0,.19,0),(.07,.04,.1),None);g.box((0,-.17,0),(.18,.03,.1),a);g.box((0,-.17,-.1),(.03,.025,.02),'#d8a93a')
-    for s in(-1,1): g.ell((s*.2,.16,0),(.075,.07,.095),t);g.box((s*.17,-.02,0),(.02,.1,.06),shade(a,.8)) 
-    if m=='cuir': g.path([(-.13,.17,-.095),(.0,.0,-.1),(.13,-.13,-.095)],.02,.02,c);[g.box((s*.05,y,-.095),(.01,.01,.01),c) for s in(-1,1) for y in(.08,.02)]
-    if m=='os': [g.path([(0,y,-.1),(s*.08,y+.015,-.105),(s*.15,y-.02,-.08)],.018,.014,'#f7f0dc') for s in(-1,1) for y in(-.09,-.03,.03,.09)];g.box((0,0,-.1),(.02,.13,.015),'#fffaf0')
-    if m=='ecaille': g.box((0,.1,-.1),(.05,.02,.012),c);g.box((0,.06,-.1),(.02,.03,.012),c)
-    if m=='cristal': g.pix(["  c  "," ccc ","ccccc"," ccc ","  c  "],dict(c=c),(-.04,.0,-.1),'xy',thick=2,codes=dict(c=1));[g.cap((s*.21,.2,0),(s*.27,.3,0),.03,.008,c,1) for s in(-1,1)];g.box((0,.17,-.09),(.12,.012,.015),a)
-@item(*['jambieres_'+m for m in AM],vs=.02,v='face')
+    """sachet de graines : la recolte en relief sur l'etiquette"""
+    k=n[7:];x=k=='fruit_ambre';c1,c2,c3=('#efe0b8','#dcc48c','#e0563f') if not x else ('#7a62a0','#5a467c','#ffb52a')
+    with g.a((0,0,0),ry=180): # l'etiquette regarde le joueur qui tient le sachet
+        g.prisme(rond(rect(-.09,-.135,.09,.1),.012,1),-.036,.036,c1,.02,.012);g.pave((-.096,.085,-.026),(.096,.128,.026),c2,.01);g.pave((-.09,.098,-.029),(.09,.112,.029),c3,.004);g.pave((-.09,-.138,-.03),(.09,-.118,.03),c2,.008)
+        g.prisme(disque(.074,18,(0,-.018),.078),-.041,-.03,BLANC if not x else '#2c2148',.004)
+        s=dict(ble=.36,carotte=.36,mais=.36,pomme_terre=.46,melon=.4,citrouille=.42,piment=.46,fraise=.52,tomate=.54,fruit_ambre=.5)[k];o=dict(ble=.03,mais=.05,carotte=.0,fraise=.03,tomate=.01,citrouille=-.02,fruit_ambre=-.01,piment=-.03).get(k,0)
+        with g.a((0 if k!='piment' else -.012,-.018+o*s,-.05),e=(s,s,s*.3)): m=len(g.L);IT[k][0](g,k)
+        g.filtre(m,lambda P,n:n[:,2]<-.25) # dos cache par le sachet
+AM=dict(cuir=('#7a4826','#a8683a',C),os=('#c2ab7e','#f0e6c8','#8a5630'),ecaille=('#2f7a50','#52b078',OR),cristal=('#5a6a7c','#45c3ea','#c2f8ff'))
+def ecailles(g,L,c):
+    """rangs d'ecailles rondes : L = [(place, normale, taille)]"""
+    for i,(p,d,r) in enumerate(L): g.boule(p,(r,.014,r*1.15),shade(c,(1,1.22,.88)[i%3]),7,2,d=d,bas=-.2)
+@item(*['casque_'+m for m in AM],v='face')
 def f(g,n):
-    m=n[10:];a,b,c=AM[m];t=tex(m);g.box((0,.17,0),(.15,.05,.085),t);g.box((0,.21,0),(.155,.02,.09),a);g.box((0,.21,-.09),(.03,.02,.015),'#d8a93a')
-    for s in(-1,1): g.box((s*.08,-.05,0),(.065,.18,.075),t);g.box((s*.08,-.05,-.08),(.045,.04,.015),c if m!='cristal' else c,1 if m=='cristal' else 0);g.box((s*.08,-.22,0),(.07,.02,.08),a)
-    if m=='os': [g.cap((s*.08,-.03,-.09),(s*.08,.02,-.13),.022,.008,'#fffaf0') for s in(-1,1)]
-@item('manteau',vs=.02,v='face')
+    m=n[7:];a,b,c=AM[m];x=int(m=='cristal');R=(.17,.19,.185);D='#33261e'
+    g.boule((0,0,0),R,b,16,4,bas=0)
+    g.tour((0,-.02,0),[(.155,0,D),(.172,-.0),(.18,.012),(.18,.034),(.168,.045)],c if not x else a,16,e=(1,1.08),angle=60);g.tour((0,-.015,0),[(.158,0),(0,.02)],D,16,e=(1,1.08))
+    for s in(-1,1): g.prisme(courbe([(-.075,-.01),(.07,-.01),(.06,-.09),(0,-.155),(-.055,-.1)],2,True),*sorted((s*.172,s*.14)),a if m!='os' else b,.012,ax=0) # joues
+    g.prisme(courbe([(-.12,-.01),(.12,-.01),(.105,-.09),(-.105,-.09)],2,True),.125,.165,a,.012) # couvre-nuque
+    if m=='cuir': g.boule((0,.185,0),(.03,.022,.03),c,8,5);[g.tuyau([(0,.192,0),(math.cos(t)*.125,.14,math.sin(t)*.135),(math.cos(t)*.174,.03,math.sin(t)*.19)],.008,a,5,3) for t in(-1.57,.4,2.75)]
+    if m=='os':
+        for s in(-1,1): g.tour((s*.15,.07,-.01),[(.045,0),(.05,.02),(.04,.03)],c,9,(s,.35,0));g.tuyau([(s*.16,.075,-.01),(s*.235,.11,-.01),(s*.265,.18,-.02),(s*.25,.255,-.03)],[.036,.03,.02,.003],BLANC,9,3)
+        [g.tour((q,-.005,-.19),[(.017,0),(.013,-.03),(0,-.065)][::-1],BLANC,5) for q in(-.09,-.03,.03,.09)]
+    if m=='ecaille':
+        L=[]
+        for h,k,o in((.06,9,0),(.115,7,.5),(.16,4,.2)): r=math.sqrt(1-(h/.19)**2);L+=[((math.cos(t)*.17*r,h,math.sin(t)*.185*r),(math.cos(t),h*5,math.sin(t)),.036) for t in(np.arange(k)+o)*2*math.pi/k]
+        ecailles(g,L,b);[g.tour((0,.168+.02*math.sin((i+1)*.8),-.11+i*.055),[(.02,0),(.016,.03),(0,.065+.012*(2-abs(i-2)))],c,6,e=(.6,1),d=(0,1,-.45+i*.22)) for i in range(5)]
+    if x: [g.tour((s*.05*i,.15-.02*i,-.05),[(.026,0),(.028,.06),(0,.15-.03*i)],c,6,(s*.3*i,1,-.1),code=1,angle=20) for i in(0,1,2) for s in((-1,1) if i else (1,))];g.tour((0,.03,-.19),[(.03,0),(.026,.014),(0,.024)],'#7fe6fa',6,(0,.15,-1),code=1,angle=20)
+@item(*['plastron_'+m for m in AM],v='face')
 def f(g,n):
-    F=pal(['#6b5040','#856650','#a08268'],.06,1,(1,2,1));W=pal(['#e6dccb','#fbf6ec'],.05)
-    g.add((-.24,-.28,-.12),(.24,.22,.12),lambda P:(np.abs(P[...,0])<.15+.16*np.clip((.2-P[...,1])/.5,0,1)**1.2+.012*np.sin(P[...,1]*60))&(np.abs(P[...,2])<.08)&(P[...,1]>-.27),F);g.ell((0,.2,0),(.17,.06,.12),W,rough=.2);g.box((0,-.02,-.08),(.025,.24,.014),W);g.box((0,-.26,0),(.27,.025,.09),W);g.ell((0,.15,-.12),(.03,.03,.02),'#d8a93a')
-@item('cape_plumes',vs=.02,v='face')
+    m=n[9:];a,b,c=AM[m];P=[(-.06,.2),(-.1,.21),(-.165,.17),(-.175,.09),(-.15,.0),(-.145,-.12),(-.15,-.19),(0,-.215),(.15,-.19),(.145,-.12),(.15,.0),(.175,.09),(.165,.17),(.1,.21),(.06,.2),(0,.145)]
+    g.prisme(P,-.085,.085,b,.05,.035,lisse=70);g.prisme(rect(-.157,-.16,.157,-.11),-.094,.094,a,.02,.006);g.prisme(rond(rect(-.032,-.165,.032,-.105),.012,1),-.112,-.09,OR,.006)
+    for s in(-1,1): g.boule((s*.19,.145,0),(.075,.06,.088),a if m!='os' else b,10,5);g.anneau((s*.19,.125,0),.068,.012,c,12,4,(s*.35,1,0),e=(1,1.15))
+    F=-.088
+    if m=='cuir': g.tuyau([(-.13,.17,F+.012),(-.03,.05,F-.006),(.12,-.12,F)],.02,c,6,3,plat=((0,0,1),.5));[g.boule((-.06+.05*i,.09-.055*i,F-.014),.011,OR,6,4) for i in range(3)]
+    if m=='os': g.tuyau([(0,.12,F),(0,-.1,F)],.016,BLANC,7,0);[g.tuyau([(0,y,F-.002),(s*.07,y+.022,F-.006),(s*.135,y-.012,F+.022)],[.015,.014,.009],BLANC,5,1,'plat') for s in(-1,1) for y in(-.07,-.01,.05,.11)]
+    if m=='ecaille': ecailles(g,[((x+(j%2)*.03,.12-.052*j,F+.002+abs(x)*.12),(x*1.2,-.25,-1),.034) for j in range(5) for x in((-.12,-.06,0,.06) if j%2 else (-.09,-.03,.03,.09))],b);g.prisme(rond([(-.06,.135),(.06,.135),(0,.055)],.012,1),F-.028,F,c,.008)
+    if m=='cristal': g.prisme([(0,.11),(-.055,.03),(0,-.07),(.055,.03)],F-.03,F+.01,c,.028,.03,cb=['#7fe6fa','#45c3ea','#2f9fd8','#e6fdff'],dur=True,code=1);[g.tour((s*(.17+.035*i),.18,0),[(.022,0),(.022,.03),(0,.12-.02*i)],c,6,(s*(.3+.35*i),1,0),code=1,angle=20) for s in(-1,1) for i in(0,1)]
+@item(*['jambieres_'+m for m in AM],v='face')
 def f(g,n):
-    A=['#1f6f9c','#2f9fc8','#37b89a','#e8a02e','#d8443a']
-    for r in range(6):
-        y=.17-r*.075;w=.11+r*.03
-        for i in range(-3,4): x=i*w/3;g.ell((x+(r%2)*.015,y-.03,-.02-.008*(5-r)),(.03,.06,.022),A[min(4,(r+abs(i)%2))])
-    g.box((0,.2,-.02),(.12,.025,.05),'#d8a93a');g.ell((0,.2,-.08),(.03,.03,.02),'#ffa41a',1);[g.cap((s*.1,.2,-.02),(s*.2,.27,-.0),.03,.012,'#2f9fc8') for s in(-1,1)]
-@item('masque_plongee',vs=.02,v='face')
+    m=n[10:];a,b,c=AM[m];g.prisme(rond([(-.15,.22),(.15,.22),(.165,.07),(-.165,.07)],.02,1),-.085,.085,b,.035,.02);g.tour((0,.185,0),[(.15,0),(.166,.006),(.166,.046),(.15,.052),(.135,.045,'#33261e'),(0,.045,'#33261e')],a,16,e=(1,.6),angle=80);g.prisme(rond(rect(-.032,.18,.032,.24),.012,1),-.115,-.09,OR,.006)
+    for s in(-1,1):
+        g.tuyau([(s*.082,.12,0),(s*.085,-.05,0),(s*.085,-.22,0)],[.078,.07,.062],b,10,0,'plat');g.tour((s*.085,-.235,0),[(.06,0),(.075,.006),(.075,.036),(.06,.042)],a,10,angle=80)
+        if m in('cuir','ecaille'): g.boule((s*.085,-.05,-.062),(.046,.05,.026),c,10,6)
+        if m=='ecaille': ecailles(g,[((s*.085+x,y,-.07),(x*4,-.25,-1),.03) for y,xs in((.07,(-.03,.03)),(.025,(0,)),(-.12,(-.03,.03)),(-.165,(0,))) for x in xs],b)
+        if m=='os': g.boule((s*.085,-.05,-.06),(.044,.044,.026),c,10,5);g.tour((s*.085,-.05,-.075),[(.026,0),(.018,.03),(0,.065)],BLANC,7,(0,.2,-1))
+        if m=='cristal': g.tour((s*.085,-.05,-.062),[(.045,0),(.036,.018),(0,.034)],c,6,(0,0,-1),code=1,angle=20);g.prisme([(s*.085,.09),(s*.085-.018,.04),(s*.085,.0),(s*.085+.018,.04)],-.082,-.06,c,.006,code=1)
+        if m=='cuir': g.tour((s*.085,.04,0),[(.074,0),(.082,.005),(.082,.02),(.074,.025)],a,10,angle=80)
+@item('manteau',v='face')
 def f(g,n):
-    g.add((-.18,-.12,-.12),(.18,.12,.05),lambda P:(np.abs(P[...,0]/.17)**3+np.abs(P[...,1]/.105)**3<1)&(np.abs(P[...,2]+.03)<.06),'#22282e');g.add((-.18,-.12,-.12),(.18,.12,.0),lambda P:(np.abs(P[...,0]/.135)**3+np.abs((P[...,1]-.01)/.07)**3<1)&(P[...,2]<-.07)&(P[...,2]>-.1),pal(['#4fb8dc','#7fd6ee'],.1));g.add((-.05,-.12,-.12),(.05,-.02,-.05),lambda P:np.abs(P[...,0])<.035+(-.02-P[...,1])*.1,'#22282e')
-    [g.box((x,.02+x*.6+.06,-.092),(.012,.02,.012),'#ffffff') for x in(-.08,-.06)];g.path([(.17,-.1,-.02),(.2,.0,.0),(.2,.24,.0)],.026,.026,'#e8a02e');g.cyl((.2,.22,0),.03,.05,'#d8443a');g.path([(.17,-.1,-.02),(.1,-.13,-.07),(.04,-.12,-.08)],.022,.02,'#22282e');g.path([(-.16,.0,0),(-.1,.02,.14),(.1,.02,.14),(.16,0,0)],.02,.02,'#3f4850')
-V=dict(pelle=(155,12,-42),mat=(150,24,0),outil=(72,12,-42),lance=(72,10,-45),cote=(80,8,-35),objet=(55,22,0),objet_h=(150,12,-28),arbalete=(140,38,0),face=(158,14,0))
-import dressage_items;dressage_items.pose(item,arrow,MT);V.update(dressage_items.VUES) # objets du dressage
-def VIEW(n): return V[IT[n][3]]
-def make(n): f,vs,off,_=IT[n];g=G(vs,off);f(g,n);return mesh(g.grid(),vs,keepcav=True),vs
-if __name__=='__main__': print('manquants',set(IDS)-set(IT),'en trop',set(IT)-set(IDS))
+    P=[(-.12,.2),(-.17,.05),(-.215,-.15),(-.24,-.26),(0,-.285),(.24,-.26),(.215,-.15),(.17,.05),(.12,.2)];g.prisme(P,-.07,.07,'#9a7552',.045,.03,lisse=70)
+    for i in range(9): x=-.225+i*.05625;g.boule((x,-.268-.012*(1-abs(x)/.24),0),(.036,.026,.085),BLANC,7,4)
+    for i in range(7): y=.13-i*.06;g.boule((0,y,-.07),(.026,.036,.022),BLANC,6,3)
+    for i in range(9): a=i*2*math.pi/9;g.boule((math.cos(a)*.12,.19+.012*(i%2),math.sin(a)*.075),(.055,.045,.045),BLANC,7,4)
+    g.boule((0,.14,-.105),(.03,.03,.014),OR,10,5)
+@item('cape_plumes',v='face')
+def f(g,n):
+    A=['#2479c4','#3fb4e4','#3fc8a4','#f2b03a','#ea4f3e'];g.prisme([(-.1,.19),(-.23,-.2),(.23,-.2),(.1,.19)],-.0,.02,'#1f5f94',.008)
+    for r in range(5):
+        y=.15-r*.085;w=.075+r*.032;m=3+r//2+(r==1)
+        for i in range(m): x=(-1+2*(i+.5)/m)*(w+.02);g.feuille([(x*.9,y+.03,-.006-.006*(4-r)),(x,y-.03,-.02-.006*(4-r)),(x*1.08,y-.1,-.008)],.04,shade(A[r],1 if i%2 else 1.18),n=5,haut=(0,0,1),ep=.25,bouts='plat')
+    g.tuyau([(-.11,.19,0),(0,.205,-.03),(.11,.19,0)],.028,OR,8,3);g.boule((0,.205,-.06),(.034,.034,.018),'#ffb52a',10,5,code=1);[g.feuille([(s*.1,.2,0),(s*.16,.26,0),(s*.21,.3,0)],.026,A[k],n=5,haut=(0,0,1)) for s in(-1,1) for k in(1,)]
+@item('masque_plongee',v='face')
+def f(g,n):
+    N='#2f3842';L=lambda k:courbe(np.array([(-.17,.05),(-.12,.09),(0,.092),(.12,.09),(.17,.05),(.165,-.03),(.11,-.075),(.045,-.06),(0,-.02),(-.045,-.06),(-.11,-.075),(-.165,-.03)])*k,2,True)
+    g.prisme(L(1.),-.08,.02,N,.022,.018);g.prisme(L(.8)+(0,.006),-.09,-.06,'#6fd4f4',.008);g.prisme(rond([(-.034,-.02),(.034,-.02),(.045,-.115),(-.045,-.115)],.015,2),-.09,.0,N,.018);[g.prisme([(x,-.02),(x+w,-.02),(x+w+.04,.06),(x+.04,.06)],-.0925,-.088,'#ffffff',0) for x,w in((-.12,.026),(-.075,.012))]
+    g.tuyau([(-.165,.01,.0),(-.13,.02,.11),(0,.025,.155),(.13,.02,.11),(.165,.01,0)],.018,'#56636f',6,3,plat=((0,1,0),1.));g.tuyau([(.05,-.125,-.08),(.13,-.13,-.06),(.205,-.07,-.01),(.21,.08,.0),(.21,.23,0)],[.02,.02,.022],'#f2b03a',9,3);g.tour((.21,.21,0),[(.026,0),(.03,.006),(.03,.05),(.022,.056),(0,.03,N)],'#ea4f3e',9);g.boule((.045,-.125,-.085),(.03,.018,.018),N,8,5)
+V=dict(pelle=(155,12,-42),mat=(150,24,0),outil=(72,12,-42),houe=(122,14,-42),lance=(72,10,-45),cote=(80,8,-35),objet=(55,22,0),objet_h=(150,12,-28),arbalete=(140,38,0),face=(158,14,0),sachet=(-22,14,0))
+import dressage_items;dressage_items.pose(item,fleche);V.update(dressage_items.VUES) # objets du dressage
+def VIEW(n): return V[IT[n][1]]
+def make(n): g=F(n);IT[n][0](g,n);return [g.q()]
+if __name__=='__main__':
+    print('manquants',set(IDS)-set(IT),'en trop',set(IT)-set(IDS))
+    for n in IDS: q=make(n)[0];W=q[0].reshape(-1,3);print(f'{n:18}',len(q[0]),W.min(0).round(2),W.max(0).round(2),'<<<' if len(q[0])>1200 else '')
