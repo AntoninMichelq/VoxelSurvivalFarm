@@ -1,4 +1,4 @@
 node_modules
 .godot
-build
+/build
 *.pyc
