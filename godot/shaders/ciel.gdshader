@@ -20,8 +20,8 @@ void sky(){
 		if (a.x == m) { g.x = r.x > 0.0 ? 900.0 : -900.0; fr.x = 0.0; } else if (a.y == m) { g.y = r.y > 0.0 ? 700.0 : -700.0; fr.y = 0.0; } else { g.z = r.z > 0.0 ? 500.0 : -500.0; fr.z = 0.0; }
 		float s = h(g), dens = .9935 - .012 * texture(bruit, r.xz * .6 + r.y * .3).x * 1.0;
 		if (s > dens) { float b = h(g + 9.0); float tw = .7 + .3 * sin(TIME * (1.0 + b * 3.0) + b * 60.0); float sz = mix(.16, .46, b * b); if (length(fr) < sz) c += mix(vec3(.65, .78, 1.0), vec3(1.0, .86, .66), h(g + 3.0)) * (.35 + 1.5 * b * b) * tw * etoiles * smoothstep(-.02, .22, d.y); }
-		vec2 vl = d.xz / (d.y + .55); float bl = 1.0 - smoothstep(.0, .34, abs(vl.x * .8 + vl.y * .6 + (texture(bruit, vl * .4).x - .5) * .35)); // voie lactee
-		c += mix(vec3(.16, .20, .42), vec3(.36, .22, .40), texture(bruit, vl * .8).z) * bl * smoothstep(.35, .75, texture(bruit, vl * 1.3).y * .6 + texture(bruit, vl * 3.0).w * .4) * etoiles * smoothstep(.0, .3, d.y) * .8;
+		vec2 vl = d.xz / (d.y + .55); float bl = 1.0 - smoothstep(.20, .34, abs(vl.x * .8 + vl.y * .6 + (texture(bruit, vl * .4).x - .5) * .35)); // voie lactee
+		c += mix(vec3(.16, .20, .42), vec3(.36, .22, .40), texture(bruit, vl * .3).z) * bl * (.55 * smoothstep(.46, .49, texture(bruit, vl * .22).y) + .45 * smoothstep(.58, .61, texture(bruit, vl * .22).y)) * etoiles * smoothstep(.0, .3, d.y) * .5;
 	}
 	// aurores : rideaux empiles
 	if (aurore > .01 && d.y > .03) {
@@ -51,7 +51,7 @@ void sky(){
 	// voile haut en rubans nets
 	if (d.y > .02 && voile > .02) {
 		vec2 p = d.xz / (d.y + .08); vec2 m = vec2(TIME * .0011, 0.0);
-		float n = texture(bruit, p * .055 + m).x * .62 + texture(bruit, p * .19 + m * 2.0).y * .38;
+		float n = texture(bruit, p * .055 + m).x * .84 + texture(bruit, p * .11 + m * 2.0).y * .16;
 		float k = (.55 * smoothstep(.62 - voile * .3, .645 - voile * .3, n) + .45 * smoothstep(.70 - voile * .24, .725 - voile * .24, n)) * smoothstep(.02, .28, d.y) * .75;
 		vec3 cc = mix(horizon * 1.12 + .03, vec3(dot(horizon, vec3(.34))) * 1.25, .4) + lueur * .45 * (.3 + .7 * az);
 		c = mix(c, cc, k);

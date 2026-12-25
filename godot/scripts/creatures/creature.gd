@@ -186,7 +186,7 @@ func play_hit(ratio: float, from: Vector3, crit: bool, mine := false) -> void:
 		_bar = CreatureBar.new(); add_child(_bar); _bar.setup(self); _bar.position = Vector3(0, height + .35 + height * .08, 0)
 	_bar.ping(ratio)
 	var c := position + Vector3(0, height * .55, 0); var o := (c - from).normalized() if from != Vector3.ZERO else Vector3.ZERO
-	mgr.fx.burst(head_pos() if crit else c - o * radius * .5, mgr.fx.colors_of(self), 22 if crit else 12, clampf(height * .035, .03, .11), 3.0, -o * .5)
+	mgr.fx.burst(head_pos() if crit else c - o * radius * .5, mgr.fx.colors_of(self), 22 if crit else 12, clampf(height * .035, .03, .11), 3.0, -o * .5, CreatureFx.GOUTTE); mgr.fx.choc(head_pos() if crit else c - o * radius * .7, clampf(height * .16, .16, .55) * (1.4 if crit else 1.0))
 	if not mine: Sfx.at("coup_chair", position, 1.0, .85 if crit else 1.0) # l'attaquant l'entend par Actions.strike
 func die() -> void:
 	if dead: return

@@ -3,7 +3,7 @@ extends Node
 ##  interact(id) ; place(joueur)->Transform3D ; sortie(vers)->Vector3 ; occupe(id) ; note(pos)->points de confort ; confort : bonus de repos du joueur local
 const RAYON := 8.0; const POINTS_MAX := 5; const PART := 0.1 ## confort : +10 % de repos par point
 const LUMINAIRE := 1 << 18 ## couche d'affichage des luminaires : leur propre lampe ne projette pas leur ombre
-## Taille des flammes par type ; elles naissent sur les voxels lumineux du modele.
+## Taille des flammes par type ; elles naissent sur les parties lumineuses du modele.
 const FLAMME := {"feu_camp": 1.0, "torche_pied": 0.55, "torche_murale": 0.5, "brasero": 1.0, "cheminee": 0.7, "lustre": 0.24}
 ## Place de l'ampoule, dans le repere du modele, quand « juste au-dessus » ne convient pas.
 const AMPOULE := {"feu_camp": Vector3(0, 0.9, 0), "fourneau": Vector3(0, 0.95, -0.95), "torche_murale": Vector3(0, 0.6, -0.25), "lanterne": Vector3(0, 0.2, -0.3), "lustre": Vector3(0, -0.1, 0), "cheminee": Vector3(0, 0.6, -0.8), "brasero": Vector3(0, 1.35, 0), "lampe_cristal": Vector3(0, 1.95, 0)}
@@ -102,7 +102,7 @@ func _process(dt: float) -> void:
 	if confort > _dit: _dit = confort; _dit_t = 300.0; Game.toast.emit("Un vrai chez-toi : repos +%d %%" % roundi(confort * 100), "bien")
 
 # ------------------------------------------------------------------ feux
-## Points d'ou partent les flammes : sommet des colonnes de voxels lumineux du modele.
+## Points d'ou partent les flammes : sommet des parties lumineuses du modele.
 func naissances(b: String) -> PackedVector3Array:
 	if _naissances.has(b): return _naissances[b]
 	var haut := {}; var r := PackedVector3Array(); var sc := Models.scene(s.fab.modele(b)) if Models.has(s.fab.modele(b)) else null

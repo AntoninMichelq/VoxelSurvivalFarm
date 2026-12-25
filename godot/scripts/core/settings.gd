@@ -2,7 +2,7 @@ extends Node
 ## Reglages persistants + actions clavier. Touches PHYSIQUES : ZQSD sur AZERTY = WASD sur QWERTY.
 signal changed
 const PATH := "user://reglages.cfg"
-const SOBRE := 10 ## habillage par defaut (skin.gd)
+const SOBRE := 9 ## habillage par defaut (skin.gd)
 var v := {"qualite": 2, "distance": 1.0, "ombres": true, "volume": 0.8, "musique": 0.5, "sensibilite": 0.25, "fov": 68, "fov_v": 0, "plein_ecran": false, "inverser_y": false, "nom": "Survivant", "difficulte": 1, "vsync": true, "interface": 1.0,
 	"habillage": SOBRE, "habillage_v": 0, "effets": 1.0, "ambiance": 1.0, "viseur": true, "discret": true, "auto": true, "echelle": 1.0, "signet": true, "conseils": true}
 ## action -> [libelle, touche physique ou -bouton souris]
@@ -23,10 +23,9 @@ func _init() -> void:
 	else: v.qualite = {RenderingDevice.DEVICE_TYPE_DISCRETE_GPU: 2, RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU: 0}.get(RenderingServer.get_video_adapter_type(), 1) # premier lancement
 	for a in KEYS: _bind(a, c.get_value("touches", a, origine(a)))
 	for a in KEYS: if c.has_section("touches") and not c.has_section_key("touches", a): _loge(a) # action ajoutee depuis
-	if int(v.habillage_v) < 2: # 0.2 : la nouvelle interface remplace l'ancienne, la carte suit la lettre M
-		v.habillage = SOBRE; v.habillage_v = 2
-		if code_of("carte") == KEY_M: _bind("carte", origine("carte"))
-	if int(v.fov_v) < 1: # 0.4 : champ resserre, les cubes paraissent plus gros ; un choix personnel est garde
+	if int(v.habillage_v) < 2 and code_of("carte") == KEY_M: _bind("carte", origine("carte")) # 0.2 : la carte suit la lettre M
+	if int(v.habillage_v) < 3: v.habillage = SOBRE; v.habillage_v = 3 # 0.5 : l'habillage Archipel n'existe plus, chacun retrouve l'interface sobre
+	if int(v.fov_v) < 1: # 0.4 : champ resserre ; un choix personnel est garde
 		v.fov_v = 1
 		if int(v.fov) == 78: v.fov = 68
 	for i in 9: _bind("case_%d" % (i + 1), KEY_1 + i)

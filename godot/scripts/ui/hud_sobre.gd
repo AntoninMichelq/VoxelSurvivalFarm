@@ -16,6 +16,7 @@ const HAUTEURS := {"touches": 42.0, "touches2": 42.0, "titre": 38.0, "etat": 28.
 const RANGS := {"titre": 0, "etat": 1, "touches": 2, "touches2": 3, "peche": 4}
 const AIDES_T := 15.0 ## les aides de construction restent entieres ce temps apres un changement d'outil
 
+var _noms_t := 0.0 ## noms des amis montres quelques secondes a leur arrivee
 var _loc := {} ## nom -> [controle, Rect2 dans son repere]
 var _z := {} ## nom -> Rect2 a l'ecran, refait a chaque image
 var _oeils: Array[Rect2] = []

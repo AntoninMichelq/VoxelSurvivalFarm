@@ -2,7 +2,6 @@ extends Control
 ## Roue des ordres : la souris ou les touches 1 a 5 choisissent, l'ordre part quand on relache « siffler ». Le jeu continue dessous.
 const Peau := preload("res://scripts/ui/skin.gd")
 const So := preload("res://scripts/ui/sobre.gd")
-const A := preload("res://scripts/ui/archipel.gd")
 const B := preload("res://scripts/ui/betes.gd")
 const ORDRES := ["suivre", "rester", "garder", "attaquer", "libre"]
 const R := 212.0
@@ -78,7 +77,6 @@ func fermer(ok := true) -> void: ## ok : donne l'ordre choisi
 # ------------------------------------------------------------------ dessin
 func _txt(ci: RID, p: Vector2, t: String, z: float, c: Color, al := 1, gras := false) -> void:
 	if Peau.s.id == "sobre": So.ecrit(ci, p, t, z, c, al, 600 if gras else 500)
-	elif Peau.s.id == "archipel": A.ecrit(ci, p, t, z, c, al, gras)
 	else: Peau.texte(ci, p + Vector2(0, z), t, z, c, al, gras)
 func _arc(a0: float, a1: float, r0: float, r1: float) -> PackedVector2Array:
 	var p := PackedVector2Array()
@@ -87,10 +85,9 @@ func _arc(a0: float, a1: float, r0: float, r1: float) -> PackedVector2Array:
 	return p
 func _draw() -> void:
 	var ci := get_canvas_item()
-	var ar: bool = Peau.s.id == "archipel"
-	var fond := Color(.059, .067, .063, .74) if not ar else Color(A.BRUN, .82)
-	var clair := So.ENCRE if not ar else Color.WHITE
-	var doux := So.DOUX if not ar else A.CREME
+	var fond := Color(.059, .067, .063, .74)
+	var clair := So.ENCRE
+	var doux := So.DOUX
 	var c := size * .5
 	var k := minf(1.0, size.y / 560.0)
 	draw_set_transform(c, 0, Vector2(k, k))
@@ -102,7 +99,7 @@ func _draw() -> void:
 		var p := _arc(a - PI / n + g, a + PI / n - g, TROU, R)
 		draw_colored_polygon(p, Color(clair, .92) if i == _i and ok else fond.lightened(.12) if i == _i else fond)
 		var o := Vector2.from_angle(a) * (R + TROU) * .5
-		var e: Color = (So.SOMBRE if not ar else A.BRUN) if i == _i and ok else clair if ok else Color(doux, .55)
+		var e: Color = So.SOMBRE if i == _i and ok else clair if ok else Color(doux, .55)
 		Peau.icone(ci, B.PICTOS[ORDRES[i]], Rect2(o + Vector2(-15, -30), Vector2(30, 30)), e)
 		_txt(ci, o + Vector2(0, 3), B.D().ORDRES[ORDRES[i]], 18, e, 1, true)
 		_txt(ci, Vector2.from_angle(a) * (R - 15) - Vector2(0, 10), str(i + 1), 17, Color(e, .75))
@@ -111,14 +108,14 @@ func _draw() -> void:
 	if _qui.is_empty():
 		l = ["Personne", "autour de toi"]
 	var z := 24.0
-	while z > 17 and (So.larg(l[0], z, 600) if not ar else A.larg(l[0], z)) > 142: z -= 1
-	_txt(ci, Vector2(0, -26), l[0] if (So.larg(l[0], z, 600) if not ar else A.larg(l[0], z)) <= 146 else So.court(l[0], z, 142, 600), z, clair, 1, true)
+	while z > 17 and So.larg(l[0], z, 600) > 142: z -= 1
+	_txt(ci, Vector2(0, -26), l[0] if So.larg(l[0], z, 600) <= 146 else So.court(l[0], z, 142, 600), z, clair, 1, true)
 	_txt(ci, Vector2(0, 4), l[1], 17, doux)
 	# la phrase dessous dit ce qui va se passer
 	var s: String = "Relâche %s pour annuler" % Settings.key_name("siffler").to_lower() if _i < 0 else ""
 	if _i >= 0:
 		s = {"suivre": "Te suivre partout", "rester": "Rester là où ils sont", "garder": "Garder cet endroit", "libre": "Se promener autour", "attaquer": "Attaquer : %s" % _nom_c if _cible else "Vise une bête sauvage pour l'attaquer"}[ORDRES[_i]]
 		if _qui.size() == 1 and ORDRES[_i] == "rester": s = "Rester là où elle est"
-	var w: float = (So.larg(s, 19, 600) if not ar else A.larg(s, 19, false)) + 32
+	var w: float = So.larg(s, 19, 600) + 32
 	So.pave(ci, Rect2(-w * .5, R + 16, w, 38), fond)
-	_txt(ci, Vector2(0, R + 24), s, 19, clair, 1, not ar)
+	_txt(ci, Vector2(0, R + 24), s, 19, clair, 1, true)

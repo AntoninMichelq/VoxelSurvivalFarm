@@ -106,17 +106,6 @@ static func boite_lignes(ci: RID, r: Rect2, g: String, e: int) -> void:
 static func jauge(ci: RID, r: Rect2, v: float, c: Color) -> void:
 	var f := Rect2(r.position, Vector2(r.size.x * v, r.size.y))
 	match s.id:
-		"archipel":
-			var n := maxi(5, int(r.size.x / 13))
-			rect(ci, r.grow(2.5), Color("#35190a"))
-			for j in n:
-				var x := r.position.x + r.size.x * j / n
-				var w := r.size.x / n - 1.5
-				var on := (j + .5) / n <= v
-				var k := c if on else Color("#6d3f20")
-				rect(ci, Rect2(x, r.position.y, w, r.size.y), k)
-				rect(ci, Rect2(x, r.position.y, w, r.size.y * .3), k.lightened(.32 if on else .12))
-				rect(ci, Rect2(x, r.end.y - r.size.y * .2, w, r.size.y * .2), k.darkened(.25))
 		"fossile":
 			_os_plein(ci, r, v, c)
 		"cyanotype": # rameau : chaque feuille est un palier
@@ -746,17 +735,6 @@ static func heure(ci: RID, z: Vector2, d: Dictionary) -> void:
 			rect(ci, Rect2(118, 102, 150, 22), Color.WHITE)
 			tracer(ci, _forme2(Rect2(118, 102, 150, 22)), h, 1.8)
 			texte(ci, Vector2(128, 118), "%d pièces" % d.or, 14, h)
-static func cube(ci: RID, o: Vector2, q: float, c: Color) -> void: ## petit voxel isometrique
-	var a := o + Vector2(0, -q)
-	var b := o + Vector2(q, -q * .5)
-	var d := o + Vector2(q, q * .5)
-	var e := o + Vector2(0, q)
-	var f := o + Vector2(-q, q * .5)
-	var g := o + Vector2(-q, -q * .5)
-	tracer(ci, PackedVector2Array([a, b, d, e, f, g]), Color("#35190a"), 5.0)
-	remplir(ci, _q(a, b, o, g), c.lightened(.35))
-	remplir(ci, _q(g, o, e, f), c)
-	remplir(ci, _q(b, d, e, o), c.darkened(.22))
 static func _points(ci: RID, p: PackedVector2Array, c: Color, w := 2.0, l := 7.0, v := 5.0) -> void: ## couture : tirets le long d'une ligne brisee
 	for j in p.size() - 1:
 		var a := p[j]
@@ -770,7 +748,7 @@ static func _points(ci: RID, p: PackedVector2Array, c: Color, w := 2.0, l := 7.0
 
 # ------------------------------------------------------------------ niveau, au-dessus de la barre rapide ou dans son coin. d : niv, xp, or, points, reste
 static func niveau_taille() -> Vector2:
-	return {"archipel": Vector2(508, 34), "fossile": Vector2(500, 56), "rupestre": Vector2(292, 92), "patchwork": Vector2(588, 30), "lignes": Vector2(330, 84), "vitrail": Vector2(330, 170)}.get(s.id, Vector2(588, 30))
+	return {"fossile": Vector2(500, 56), "rupestre": Vector2(292, 92), "patchwork": Vector2(588, 30), "lignes": Vector2(330, 84), "vitrail": Vector2(330, 170)}.get(s.id, Vector2(588, 30))
 static func niveau(ci: RID, z: Vector2, d: Dictionary) -> void:
 	match s.id:
 		"fossile": # gouttes d'ambre sur un fil
@@ -864,8 +842,6 @@ static func place(j: int) -> Rect2: ## position de la case j dans son cadre
 			return Rect2(c + Vector2.from_angle(a) * 210 - Vector2(26, 26), Vector2(52, 52))
 	return Rect2(j * 66, 0, 60, 60)
 static func barre_taille() -> Vector2:
-	if s.id == "archipel":
-		return Vector2(508, 70)
 	return {"arc": Vector2(400, 372), "v": Vector2(66, 588)}.get(s.hot[4], Vector2(588, 60))
 static func barre_fond(ci: RID, z: Vector2, sel: int) -> void:
 	match s.id:
@@ -927,8 +903,6 @@ static func cadran(ci: RID, c: Vector2, q: float) -> void:
 			ligne(ci, c - Vector2(0, q - 20), c + Vector2(0, q - 20), Color("#1c2a12", .35), 1.2)
 static func bande(ci: RID, z: Vector2) -> void: ## fond de la boussole en bande
 	match s.id:
-		"archipel":
-			pass
 		"lignes":
 			rect(ci, Rect2(10, 4, z.x - 20, 34), Color("#0b0d10", .92))
 		_:
@@ -1274,9 +1248,6 @@ static func noeud(ci: RID, r: Rect2, e: int, b: int, peut: bool, choisi: bool) -
 
 # ------------------------------------------------------------------ grand fond (chargement, menu sans decor)
 static func fond_ecran(ci: RID, z: Vector2, t: float) -> void:
-	if s.id == "archipel":
-		A().ciel(ci, z, t)
-		return
 	var r := Rect2(Vector2.ZERO, z)
 	match s.id:
 		"lignes":
@@ -1298,4 +1269,4 @@ static func fond_ecran(ci: RID, z: Vector2, t: float) -> void:
 			rect(ci, r, col("voile"))
 			image(ci, tex(s.tex), r, Color.WHITE if s.id != "paroi" else Color(.9, .9, .9), true)
 static func ecran_texte() -> Array: ## couleur du texte sur fond_ecran, et son contour
-	return {"archipel": [Color.WHITE, Color("#35190a")], "lignes": [Color("#0b0d10"), Color(1, 1, 1)], "sachets": [Color("#d92b22"), Color.WHITE], "balise": [Color("#1c2a12"), Color(0, 0, 0, 0)], "rupestre": [Color("#7c2611"), Color("#f6ecd8")], "cernes": [Color("#fbf8ee"), Color("#241409")]}.get(s.id, [Color("#f4ecd6"), Color(0, 0, 0, .7)])
+	return {"lignes": [Color("#0b0d10"), Color(1, 1, 1)], "sachets": [Color("#d92b22"), Color.WHITE], "balise": [Color("#1c2a12"), Color(0, 0, 0, 0)], "rupestre": [Color("#7c2611"), Color("#f6ecd8")], "cernes": [Color("#fbf8ee"), Color("#241409")]}.get(s.id, [Color("#f4ecd6"), Color(0, 0, 0, .7)])

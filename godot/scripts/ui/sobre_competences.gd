@@ -1,9 +1,13 @@
 extends "res://scripts/ui/fenetre.gd"
 ## Arbre de l'habillage Sobre : une branche a la fois, la fiche de la competence choisie a droite. Mesures : maquette arbre.jpg (1600 x 900).
 const So := preload("res://scripts/ui/sobre.gd")
-const A := preload("res://scripts/ui/archipel.gd")
 const Competences := preload("res://scripts/ui/competences.gd")
-const OBJET: Dictionary = preload("res://scripts/ui/arbre_archipel.gd").OBJET ## objet montre pour chaque competence
+## objet montre pour chaque competence
+const OBJET := {"s_robuste": "coeur", "s_endurant": "corde", "s_estomac": "viande_cuite", "s_peche": "canne", "s_froid": "manteau", "s_leger": "plume", "s_radeau": "radeau", "s_plongee": "masque_plongee", "s_course": "jambieres_cuir", "s_regen": "bandage", "s_plane": "cape_plumes", "s_alchimie": "elixir",
+	"c_force": "gourdin_croc", "c_cuir": "plastron_cuir", "c_arc": "arc", "c_os": "plastron_os", "c_crit": "croc", "c_viseur": "fleche", "c_butin": "griffe", "c_brute": "epee_fer", "c_arba": "arbalete", "c_ecaille": "plastron_ecaille", "c_vampire": "viande_crue", "c_alpha": "coeur_alpha",
+	"f_base": "houe_pierre", "f_cuisine": "cuisine", "f_epouv": "epouvantail", "f_compost": "composteur", "f_dodo": "nichoir", "f_eau": "puits", "f_vite": "graine_ble", "f_chef": "tarte", "f_arroseur": "arroseur", "f_marchand": "comptoir", "f_serre": "serre",
+	"b_bois": "mur_bois", "b_recolte": "hache_pierre", "b_piege": "pieux", "b_metal": "fourneau", "b_pierre": "mur_pierre", "b_solide": "pioche_cuivre", "b_fer": "enclume", "b_renfort": "lingot_fer", "b_rapide": "etabli", "b_baliste": "baliste", "b_cristal": "cristal",
+	"d_confiance": "baies", "d_dompteur": "bola", "d_sommeil": "fleche_sommeil", "d_meute": "sifflet", "d_selle": "selle", "d_crocs": "croc", "d_mer": "selle_mer", "d_grande": "selle_grande", "d_cuir": "cuir", "d_soin": "bandage", "d_vol": "selle_vol", "d_galop": "ration_verte"}
 const BRANCHES := ["ferme", "survie", "chasse", "artisanat", "dressage"]
 ## Dans la survie et le dressage, chaque suite garde sa colonne : aucun trait n'en croise un autre.
 const PLACES := {"s_estomac": [0, 0], "s_peche": [0, 1], "s_plongee": [0, 2], "s_alchimie": [0, 3], "s_robuste": [1, 0], "s_froid": [1, 1], "s_radeau": [1, 2], "s_regen": [1, 3], "s_endurant": [2, 0], "s_leger": [2, 1], "s_course": [2, 2], "s_plane": [2, 3], "d_soin": [0, 2], "d_mer": [0, 3]}
@@ -268,7 +272,7 @@ func _dessine_icone(t: Control, id: String) -> void:
 static func _objet(ci: RID, id: String, r: Rect2) -> void:
 	var o: String = OBJET.get(id, "")
 	if o == "coeur":
-		Peau.image(ci, A.fine("res://ui_assets/archipel/jauge_vie.png"), r)
+		Peau.icone(ci, "vie", r.grow(-r.size.x * .08), Color("#f0503f"))
 	else:
 		So.image(ci, o, r)
 func _trajet(de: String, vers: String) -> PackedVector2Array:

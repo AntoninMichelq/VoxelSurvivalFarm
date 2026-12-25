@@ -27,7 +27,7 @@ var _sol: ArrayMesh; var _sol_loin: ArrayMesh; var _hautes := {}; var _marques: 
 func inscrire() -> void:
 	for o in ["till", "plant", "water", "fertilize", "harvest_crop", "weed", "farm_tick", "crows", "eat"]: Net.register_op(o, Callable(self, "_chk_" + o), Callable(self, "_app_" + o))
 	for i in GROUPES: _grp.append({})
-	_sol = _maille_sol(12); _sol_loin = _maille_loin()
+	_sol = _maille_sol(6, 28); _sol_loin = _maille_loin()
 	Save.register("farm", func(): return {"v": 1, "p": plots.duplicate(true)}, _charge)
 	Game.hour_passed.connect(_heure)
 
@@ -423,38 +423,36 @@ func _dessine(b: Vector2i) -> void:
 			bl.n.add_child(mi); bl.m[id] = mi
 		mi.multimesh.instance_count = l.size()
 		for i in l.size(): mi.multimesh.set_instance_transform(i, l[i][0]); mi.multimesh.set_instance_color(i, l[i][1]); if mi.multimesh.use_custom_data: mi.multimesh.set_instance_custom_data(i, Color(.22, .36, .07, 1.0))
-## Petits reperes flottants au-dessus des cultures mures proches (losanges dores) et geantes.
+## Petites gouttes dorees au-dessus des cultures mures proches et geantes, pointe vers le plant.
 func _surligne() -> void:
 	if _marques == null:
 		_marques = MultiMeshInstance3D.new(); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D
-		var bm := BoxMesh.new(); bm.size = Vector3.ONE * 0.05; var mt := StandardMaterial3D.new(); mt.albedo_color = Color(1, .8, .25); mt.emission_enabled = true; mt.emission = Color(1, .7, .15); mt.emission_energy_multiplier = 1.5; bm.material = mt
-		mm.mesh = bm; _marques.multimesh = mm; _marques.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _marques.top_level = true; add_child(_marques)
+		_marques.material_override = Formes.lueur(1.3)
+		mm.mesh = Formes.marque(); _marques.multimesh = mm; _marques.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _marques.top_level = true; add_child(_marques)
 	var l: Array[Transform3D] = []
 	if Game.player and plots:
 		var q: Vector3 = Game.player.global_position; var c := cle(q); var t := Time.get_ticks_msec() * 0.002
 		for x in range(c.x - 9, c.x + 10): for z in range(c.y - 9, c.y + 10):
 			var k := Vector2i(x, z); var p: Dictionary = plots.get(k, {})
-			if p and mure(p): l.append(Transform3D(Basis(Vector3(1, 1, 0).normalized(), 0.8).rotated(Vector3.UP, t), centre(k) + Vector3(0, TAILLE.get(p.c, 0.7) * (2.4 if p.big else 1.0) + 0.3 + 0.05 * sin(t * 2.0 + x), 0)))
+			if p and mure(p): l.append(Transform3D(Basis(Vector3.UP, t).scaled(Vector3(1, 1 + .12 * sin(t * 4.0 + x), 1)), centre(k) + Vector3(0, TAILLE.get(p.c, 0.7) * (2.4 if p.big else 1.0) + 0.3 + 0.05 * sin(t * 2.0 + x), 0)))
 	_marques.multimesh.instance_count = l.size()
 	for i in l.size(): _marques.multimesh.set_instance_transform(i, l[i])
-## Sillons en petits voxels : N x N colonnes.
-func _maille_sol(n: int) -> ArrayMesh:
-	var r := RandomNumberGenerator.new(); r.seed = 7; var v := 1.0 / n; var ht := []
-	for x in n: for z in n: ht.append([0, 1, 2, 1][z % 4] + (1 if r.randf() < 0.13 else 0) - (1 if r.randf() < 0.1 and z % 4 != 0 else 0))
-	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var haut := func(x: int, z: int) -> int: return ht[posmod(x, n) * n + posmod(z, n)]
-	for x in n: for z in n:
-		var a: int = haut.call(x, z); var y := 0.015 + a * v * 0.5; var c := Color(.235, .140, .078) * (0.62 + 0.19 * a) * r.randf_range(.88, 1.12)
-		if r.randf() < 0.04: c = Color(.30, .27, .23)
-		var o := Vector3(x * v - 0.5, y, z * v - 0.5)
-		_quad(st, o, Vector3(v, 0, 0), Vector3(0, 0, v), Vector3.UP, c, v)
-		for d in [[1, 0], [-1, 0], [0, 1], [0, -1]]:
-			var bord: bool = x + d[0] < 0 or x + d[0] >= n or z + d[1] < 0 or z + d[1] >= n
-			var b: int = -5 if bord else haut.call(x + d[0], z + d[1])
-			if b >= a: continue
-			var dh: float = (a - b) * v * 0.5; var nr := Vector3(d[0], 0, d[1])
-			var p := o + Vector3(v if d[0] > 0 else 0.0, -dh, v if d[1] > 0 else 0.0)
-			_quad(st, p, Vector3(0, 0, v) if d[0] else Vector3(v, 0, 0), Vector3(0, dh, 0), nr, c * 0.7, v)
+## Terre labouree : quatre bourrelets ronds par case, raccordes d'une case a l'autre, et quelques mottes.
+func _maille_sol(nx: int, nz: int) -> ArrayMesh:
+	var r := RandomNumberGenerator.new(); r.seed = 7; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var h := func(x: float, z: float) -> float: var c := absf(sin(z * PI * 4.0)); return .014 + .078 * pow(c, .8) * (.9 + .1 * sin(x * TAU * 2.0 + floorf(z * 4.0) * 2.1))
+	var som := func(i: int, j: int) -> void:
+		var x := i / float(nx); var z := j / float(nz); var y: float = h.call(x, z); var e := .01; var n := Vector3(h.call(x - e, z) - h.call(x + e, z), .02, h.call(x, fposmod(z - e, 1.0)) - h.call(x, fposmod(z + e, 1.0))).normalized()
+		st.set_normal(n); st.set_color(Color(.235, .140, .078) * lerpf(.55, 1.22, smoothstep(.015, .085, y))); st.set_uv(Vector2.ZERO); st.add_vertex(Vector3(x - .5, y, z - .5))
+	for i in nx: for j in nz: for q in [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]: som.call(i + q[0], j + q[1])
+	for k in 4: # bords, visibles au bout des rangs
+		var m := nz if k < 2 else nx; var n: Vector3 = [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK][k]
+		for i in m:
+			var u := i / float(m); var v := (i + 1) / float(m); var a := Vector3(float(k), 0, u) if k < 2 else Vector3(u, 0, k - 2.0); var b := Vector3(float(k), 0, v) if k < 2 else Vector3(v, 0, k - 2.0); a.y = h.call(a.x, a.z); b.y = h.call(b.x, b.z); var o := Vector3(-.5, 0, -.5)
+			for w in ([a, b, Vector3(b.x, -.12, b.z), a, Vector3(b.x, -.12, b.z), Vector3(a.x, -.12, a.z)] if k in [1, 2] else [b, a, Vector3(a.x, -.12, a.z), b, Vector3(a.x, -.12, a.z), Vector3(b.x, -.12, b.z)]): st.set_normal(n); st.set_color(Color(.235, .140, .078) * .6); st.set_uv(Vector2.ZERO); st.add_vertex(o + w)
+	st.index()
+	for i in 5: # mottes et cailloux
+		var p := Vector3(r.randf_range(-.4, .4), .05, (r.randi_range(0, 3) + .5) * .25 - .5 + r.randf_range(-.06, .06)); var g := Formes.Peau.new().boule(p, r.randf_range(.022, .042), Color(.60, .53, .45) if i == 0 else Color(.52, .36, .24), 6).fin(); st.append_from(g, 0, Transform3D.IDENTITY)
 	return st.commit()
 static func _quad(st: SurfaceTool, o: Vector3, u: Vector3, w: Vector3, n: Vector3, c: Color, v: float) -> void:
 	var q := [o, o + u, o + u + w, o + w]
@@ -462,5 +460,5 @@ static func _quad(st: SurfaceTool, o: Vector3, u: Vector3, w: Vector3, n: Vector
 	for i in [0, 1, 2, 0, 2, 3]: st.set_normal(n); st.set_color(c); st.set_uv(Vector2(v, 0)); st.add_vertex(q[i])
 func _maille_loin() -> ArrayMesh:
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 6: _quad(st, Vector3(-0.5, 0.05, -0.5 + i / 6.0), Vector3(1, 0, 0), Vector3(0, 0, 1 / 6.0), Vector3.UP, Color(.235, .140, .078) * (0.62 if i % 2 else 0.95), 0.0833)
+	for i in 8: _quad(st, Vector3(-0.5, 0.05, -0.5 + i / 8.0), Vector3(1, 0, 0), Vector3(0, 0, 1 / 8.0), Vector3.UP, Color(.235, .140, .078) * (0.62 if i % 2 else 0.95), 0.0833)
 	return st.commit()

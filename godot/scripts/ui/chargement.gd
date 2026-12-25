@@ -74,10 +74,6 @@ func _draw() -> void:
 		else:
 			l = (l + " " + e).strip_edges()
 	li.append(l)
-	var arch: bool = Peau.s.id == "archipel"
-	if arch: # le conseil sur une planche : du blanc sur les nuages se lirait mal
-		var w: float = li.map(func(e): return Peau.largeur(e, 19)).max() + 56
-		Peau.A().planche(ci, Rect2(c.x - w * .5, y - 31, w, li.size() * 27 + 20), "brun", 9)
 	for e in li:
-		Peau.texte(ci, Vector2(c.x, y), e, 19, t[0], 1, false, 7 if t[1].a > 0 and not arch else 0, t[1])
+		Peau.texte(ci, Vector2(c.x, y), e, 19, t[0], 1, false, 7 if t[1].a > 0 else 0, t[1])
 		y += 27

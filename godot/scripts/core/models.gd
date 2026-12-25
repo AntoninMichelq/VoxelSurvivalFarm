@@ -35,7 +35,11 @@ func instance(id: String, own := false) -> Node3D:
 	for c in n.find_children("*", "MeshInstance3D", true, false): c.material_override = mm
 	n.set_meta("mat", mm)
 	return n
-## Trait noir de dessin anime, a poser dans une camera.
-func contour(epais := 1.5) -> MeshInstance3D:
+var _traits: Array[ShaderMaterial] = []
+func brume(fin: float, courbe: float) -> void: ## le trait noir se perd dans le brouillard du monde
+	for m in _traits: m.set_shader_parameter("brume", fin); m.set_shader_parameter("courbe", courbe)
+## Trait noir de dessin anime, a poser dans une camera. monde : la camera regarde le vrai monde et son brouillard.
+func contour(epais := 1.5, monde := false) -> MeshInstance3D:
 	var q := MeshInstance3D.new(); var m := QuadMesh.new(); var s := ShaderMaterial.new(); s.shader = load("res://shaders/contour.gdshader"); s.set_shader_parameter("epais", epais); s.render_priority = -100
+	if monde: _traits.append(s); q.tree_exited.connect(func(): _traits.erase(s))
 	q.name = "Contour"; q.mesh = m; q.material_override = s; q.extra_cull_margin = 16384.0; q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; q.position.z = -1.0; return q

@@ -2,7 +2,6 @@ extends "res://scripts/ui/sobre_ecran.gd"
 ## Reglages : Image, Son, Jeu, Touches. Meme ecran depuis le menu et en pleine partie.
 const Touches := preload("res://scripts/ui/sobre_touches.gd")
 const PAGES := ["Image", "Son", "Jeu", "Touches"]
-const HABILLAGES := [["sobre", "Sobre"], ["archipel", "Archipel voxel (ancienne interface)"]]
 const CONSIGNE := "Clique sur une touche, puis appuie sur la nouvelle."
 static var page := "Image"
 var _zone: Control
@@ -46,7 +45,6 @@ func _page() -> void:
 			v.add_child(El.reglage("Synchronisation verticale", El.Bascule.new(s.vsync, func(x): Settings.put("vsync", x)), "Évite les images déchirées."))
 			var t := range(80, 150, 10)
 			v.add_child(El.reglage("Taille de l'interface", El.Choix.new(t.map(func(x): return "%d %%" % x), t.find(roundi(s.interface * 10) * 10), func(i): Settings.put("interface", t[i] / 100.0)), "Barres et textes affichés pendant le jeu."))
-			v.add_child(El.reglage("Interface", El.Choix.new(HABILLAGES.map(func(h): return h[1]), 0, _habiller, 380)))
 		"Son":
 			for e in [["Volume général", "volume"], ["Musique", "musique"], ["Effets", "effets"], ["Ambiance", "ambiance"]]:
 				v.add_child(El.reglage(e[0], El.glissiere(0, 1, .05, s.get(e[1], 1.0), pc, func(x): Settings.put(e[1], x))))
@@ -61,10 +59,6 @@ func _page() -> void:
 			v.add_child(El.reglage("Marque-page du tutoriel", El.Bascule.new(s.get("signet", true), func(x): Settings.put("signet", x)), "Sa touche reste active quand il est caché."))
 			v.add_child(El.reglage("Conseils en jeu", El.Bascule.new(s.get("conseils", true), func(x): Settings.put("conseils", x)), "Une seule fois chacun, au bon moment."))
 			v.add_child(El.reglage("Afficher le viseur", El.Bascule.new(s.get("viseur", true), func(x): Settings.put("viseur", x))))
-func _habiller(i: int) -> void:
-	for k in Peau.PEAUX.size():
-		if Peau.PEAUX[k].id == HABILLAGES[i][0]:
-			Peau.choisir.call_deferred(k)
 
 # ------------------------------------------------------------------ touches
 func _touches() -> void:
