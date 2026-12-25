@@ -421,7 +421,7 @@ func _dessine_couleur(b: Button, i: int) -> void:
 func _dessine(t: Control) -> void:
 	var ci := t.get_canvas_item()
 	var z := t.size
-	t.texture_filter = TEXTURE_FILTER_NEAREST if _ech >= .22 else TEXTURE_FILTER_LINEAR_WITH_MIPMAPS # de pres, la carte montre ses propres voxels
+	t.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	Peau.rect(ci, Rect2(Vector2.ZERO, z), INCONNU)
 	var o := _monde(Vector2.ZERO)
 	var pas := 64.0

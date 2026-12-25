@@ -1,5 +1,5 @@
 class_name SkyRig extends Node3D
-## Ciel, astre, ambiance, brouillard, nuages voxel, eau, meteo visible.
+## Ciel, astre, ambiance, brouillard, nuages dodus, eau, meteo visible.
 var world: Node3D; var gen: WorldGen
 var sun := DirectionalLight3D.new(); var fill := DirectionalLight3D.new(); var env := Environment.new(); var we := WorldEnvironment.new(); var sky_mat := ShaderMaterial.new()
 var water := MeshInstance3D.new(); var water_mat := ShaderMaterial.new(); var bruit: Texture2D
@@ -42,35 +42,34 @@ func configure(quality: int, dist: float, shadows: bool) -> void:
 	var vp := get_viewport(); if vp: vp.msaa_3d = Viewport.MSAA_2X if q >= 3 else Viewport.MSAA_DISABLED
 	for m in _cm: m.multimesh.visible_instance_count = int(m.multimesh.instance_count * [.35, .6, 1.0, 1.0][q])
 	for e in [rain, snow, dust, ash]: e.amount_ratio = [.25, .5, .8, 1.0][q]
-func _emit(n: int, life: float, box: Vector3, size: Vector3, col: Color, dir: Vector3, spd: Vector2, grav: Vector3, lum := 0.0, turb := 0.0) -> GPUParticles3D:
-	var p := GPUParticles3D.new(); p.amount = n; p.lifetime = life; p.preprocess = life; p.local_coords = false; p.emitting = false; p.visibility_aabb = AABB(-box * 2.5, box * 5.0); p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+func _emit(n: int, life: float, box: Vector3, forme: Mesh, size: Vector3, col: Color, dir: Vector3, spd: Vector2, grav: Vector3, lum := 0.0, turb := 0.0) -> GPUParticles3D:
+	var p := GPUParticles3D.new(); p.amount = n; p.lifetime = life; p.preprocess = life; p.local_coords = false; p.emitting = false; p.visibility_aabb = AABB(-box * 2.5 - Vector3(0, 20, 0), box * 5.0 + Vector3(0, 24, 0)); p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var m := ParticleProcessMaterial.new(); m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX; m.emission_box_extents = box; m.direction = dir; m.spread = 8; m.initial_velocity_min = spd.x; m.initial_velocity_max = spd.y; m.gravity = grav; m.scale_min = .6; m.scale_max = 1.3
 	if turb > 0.0: m.turbulence_enabled = true; m.turbulence_noise_strength = turb; m.turbulence_noise_scale = 3.0; m.turbulence_influence_min = .1; m.turbulence_influence_max = .3
-	p.process_material = m; var b := BoxMesh.new(); b.size = size; var s := StandardMaterial3D.new(); s.albedo_color = col; s.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; s.vertex_color_use_as_albedo = true; s.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER; s.distance_fade_min_distance = maxf(.5, minf(size.x, size.y) * 24.0); s.distance_fade_max_distance = s.distance_fade_min_distance + 1.3 # une bulle ou un flocon colle a l'oeil fait un gros disque blanc
+	p.process_material = m; var b := Formes.etire(forme, size); m.particle_flag_align_y = size.y > size.x * 1.5; var s := StandardMaterial3D.new(); s.albedo_color = col; s.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; s.vertex_color_use_as_albedo = true; s.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER; s.distance_fade_min_distance = maxf(.5, minf(size.x, size.y) * 24.0); s.distance_fade_max_distance = s.distance_fade_min_distance + 1.3 # une bulle ou un flocon colle a l'oeil fait un gros disque blanc
 	if col.a < 1.0: s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	if lum > 0.0: s.emission_enabled = true; s.emission = col; s.emission_energy_multiplier = lum
-	b.material = s; p.draw_pass_1 = b; add_child(p); return p
+	s.stencil_mode = BaseMaterial3D.STENCIL_MODE_CUSTOM; s.stencil_flags = BaseMaterial3D.STENCIL_FLAG_WRITE; s.stencil_compare = BaseMaterial3D.STENCIL_COMPARE_ALWAYS; s.stencil_reference = 1 # ni trait noir autour des flocons
+	b.surface_set_material(0, s); p.draw_pass_1 = b; add_child(p); return p
 func _particles() -> void:
-	rain = _emit(2600, .75, Vector3(17, 1, 17), Vector3(.018, .55, .018), Color(.68, .80, .95, .42), Vector3(.12, -1, .05), Vector2(23, 28), Vector3.ZERO)
-	snow = _emit(2600, 6.0, Vector3(20, 1, 20), Vector3.ONE * .045, Color(.95, .97, 1.0), Vector3(.25, -1, .1), Vector2(1.8, 3.2), Vector3.ZERO, 0.0, 1.2)
-	dust = _emit(1700, 1.6, Vector3(18, 7, 18), Vector3(.10, .035, .035), Color(.88, .70, .44, .75), Vector3(1, .05, .3), Vector2(16, 24), Vector3.ZERO, 0.0, 2.0)
-	ash = _emit(1300, 7.0, Vector3(20, 2, 20), Vector3(.06, .02, .06), Color(.36, .33, .32), Vector3(.4, -1, .1), Vector2(1.0, 2.2), Vector3.ZERO, 0.0, 1.5)
-	bubbles = _emit(160, 4.0, Vector3(8, 4, 8), Vector3.ONE * .045, Color(.75, .93, 1.0, .6), Vector3.UP, Vector2(.4, 1.1), Vector3.ZERO, 0.0, .5)
-	flies = _emit(110, 7.0, Vector3(16, 1.6, 16), Vector3.ONE * .035, Color(.85, 1.0, .35), Vector3(1, .2, 0), Vector2(.1, .5), Vector3.ZERO, 5.0, 1.4)
-	leaves = _emit(130, 8.0, Vector3(18, 2, 18), Vector3(.07, .02, .07), Color.WHITE, Vector3(.6, -1, .3), Vector2(.7, 1.3), Vector3.ZERO, 0.0, 1.6)
+	rain = _emit(2600, .75, Vector3(17, 1, 17), Formes.larme(), Vector3(.034, .42, .034), Color(.68, .80, .95, .42), Vector3(.12, -1, .05), Vector2(23, 28), Vector3.ZERO)
+	snow = _emit(2600, 6.0, Vector3(20, 1, 20), Formes.grain(), Vector3.ONE * .10, Color(1.0, 1.0, 1.0), Vector3(.25, -1, .1), Vector2(1.8, 3.2), Vector3.ZERO, 0.0, 1.2)
+	dust = _emit(1700, 1.6, Vector3(18, 7, 18), Formes.trait_(), Vector3(.035, .5, .035), Color(.88, .70, .44, .75), Vector3(1, .05, .3), Vector2(16, 24), Vector3.ZERO, 0.0, 2.0)
+	ash = _emit(1300, 7.0, Vector3(20, 2, 20), Formes.grain(), Vector3(.08, .05, .07), Color(.36, .33, .32), Vector3(.4, -1, .1), Vector2(1.0, 2.2), Vector3.ZERO, 0.0, 1.5)
+	bubbles = _emit(160, 4.0, Vector3(8, 4, 8), Formes.boule(), Vector3.ONE * .075, Color(.75, .93, 1.0, .6), Vector3.UP, Vector2(.4, 1.1), Vector3.ZERO, 0.0, .5)
+	flies = _emit(110, 7.0, Vector3(16, 1.6, 16), Formes.grain(), Vector3.ONE * .05, Color(.85, 1.0, .35), Vector3(1, .2, 0), Vector2(.1, .5), Vector3.ZERO, 5.0, 1.4)
+	leaves = _emit(130, 8.0, Vector3(18, 2, 18), Formes.feuille(), Vector3(.13, .15, .13), Color.WHITE, Vector3(.6, -1, .3), Vector2(.7, 1.3), Vector3.ZERO, 0.0, 1.6)
+	var bm := ShaderMaterial.new(); bm.shader = Formes.shader(Formes.BULLE); bubbles.material_override = bm; leaves.process_material.angle_max = 360.0; leaves.process_material.angular_velocity_max = 140.0; leaves.draw_pass_1.surface_get_material(0).cull_mode = BaseMaterial3D.CULL_DISABLED
 	for e in [rain, snow, dust, ash, leaves]: e.process_material.collision_mode = ParticleProcessMaterial.COLLISION_HIDE_ON_CONTACT
 	rain.fixed_fps = 60; rain.collision_base_size = .4 # une goutte avance de 40 cm par pas de calcul
 	toits.size = Vector3(48, 40, 48); toits.resolution = GPUParticlesCollisionHeightField3D.RESOLUTION_256; toits.visible = false; add_child(toits)
 func _clouds() -> void:
-	add_child(clouds); _g.seed = Game.seed_ + 77; var n := 0
-	for id in ["nuage_a", "nuage_b", "nuage_c"]:
-		if not Models.has("props/" + id): continue
-		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = Models.mesh("props/" + id); mm.instance_count = 26
-		var bb := mm.mesh.get_aabb().size; var k := 1.0 / maxf(bb.x, .1)
-		for i in 26:
-			var s := _g.randf_range(38, 105) * k; var b := Basis(Vector3.UP, (_g.randi() % 4) * PI * .5).scaled(Vector3(s, s * .8, s)); mm.set_instance_transform(i, Transform3D(b, Vector3(_g.randf_range(-900, 900), _g.randf_range(105, 165), _g.randf_range(-900, 900))))
+	add_child(clouds); _g.seed = Game.seed_ + 77
+	for g in 3:
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = Formes.nuage(g); mm.instance_count = 18
+		for i in 18: var s := _g.randf_range(48, 130); mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, _g.randf_range(-.6, .6) + (PI if i % 2 else 0.0)).scaled(Vector3(s, s * _g.randf_range(.75, 1.0), s)), Vector3(_g.randf_range(-900, 900), _g.randf_range(105, 165), _g.randf_range(-900, 900))))
 		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.custom_aabb = AABB(Vector3(-1100, 80, -1100), Vector3(2200, 160, 2200))
-		var m := ShaderMaterial.new(); m.shader = load("res://shaders/nuage.gdshader"); mi.material_override = m; clouds.add_child(mi); _cm.append(mi); n += 1
+		var m := ShaderMaterial.new(); m.shader = load("res://shaders/nuage.gdshader"); mi.material_override = m; clouds.add_child(mi); _cm.append(mi)
 static func ramp(x: float, keys: Array) -> Color:
 	for i in range(1, keys.size()):
 		if x <= keys[i][0]: return Color(keys[i - 1][1]).lerp(Color(keys[i][1]), clampf((x - keys[i - 1][0]) / (keys[i][0] - keys[i - 1][0]), 0, 1))
@@ -117,6 +116,7 @@ func step(dt: float, focus: Vector3, cam: Vector3, b: Dictionary, meteo: String)
 		env.fog_light_color = hor; env.fog_light_energy = 1.0; env.fog_sky_affect = 0.0; env.fog_aerial_perspective = 0.0; env.fog_sun_scatter = .14 * su * (1.0 - gris)
 		env.fog_height = 3.0; env.fog_height_density = clampf((fog_d - 1.6) * .012, 0, .06) + misty * .03
 		if env.volumetric_fog_enabled: env.volumetric_fog_density = .0022 * fog_d + misty * .012 + wet * .003; env.volumetric_fog_albedo = Color(.9, .93, 1.0); env.volumetric_fog_emission = hor * .02
+	Models.brume(env.fog_depth_end, env.fog_depth_curve)
 	# --- parametres partages
 	var bsky := clampf(misty * .75 + sandy * .95 + ashy * .55 + clampf((fog_d - 3.0) * .14, 0, .4), 0, 1)
 	for e in [["soleil", sd], ["lune", md], ["zenith", zen], ["horizon", hor], ["lueur", lue], ["teinte_soleil", sol], ["etoiles", night * (1.0 - cover)], ["aurore", aurora * night * (1.0 - cover)], ["voile", cover], ["eclair", flash], ["brume", bsky], ["nuit", night], ["phase", fposmod((Game.day + int(Game.time > 12.0)) * .125, 1.0) * 2.0 - 1.0]]: sky_mat.set_shader_parameter(e[0], e[1])
@@ -131,7 +131,7 @@ func step(dt: float, focus: Vector3, cam: Vector3, b: Dictionary, meteo: String)
 	# --- particules
 	var ab := cam.y > -.1; _on(rain, wet > .15 and ab, cam + Vector3(-1, 11, 0)); _on(snow, meteo == "neige" and ab, cam + Vector3(-3, 9, 0)); _on(dust, sandy > .2 and ab, cam + Vector3(-12, 2, 0)); _on(ash, ashy > .15 and ab, cam + Vector3(-2, 8, 0)); _on(bubbles, underwater, cam)
 	_on(flies, night > .6 and ab and wet < .2 and b.clim in ["tempere", "humide", "chaud"] and q > 0, focus + Vector3(0, 1.4, 0))
-	var pet: bool = b.fam in ["cerisiers", "automne", "sequoias"] and ab and q > 0; if pet: leaves.draw_pass_1.material.albedo_color = Color(bi.acc[1] if bi.acc[0] == 1 else "f4b0c8") * (.25 + .75 * day)
+	var pet: bool = b.fam in ["cerisiers", "automne", "sequoias"] and ab and q > 0; if pet: leaves.draw_pass_1.surface_get_material(0).albedo_color = Color(bi.acc[1] if bi.acc[0] == 1 else "f4b0c8") * (.25 + .75 * day)
 	_on(leaves, pet, cam + Vector3(-2, 6, 0))
 	_tt -= dt
 	if _tt <= 0.0: # refaite seulement si l'on bouge ou si l'on batit
@@ -146,10 +146,18 @@ func _on(p: GPUParticles3D, on: bool, at: Vector3) -> void:
 	if p.emitting != on: p.emitting = on
 	p.visible = on
 	if on: p.global_position = at
-func _strike(cam: Vector3) -> void: ## eclair en blocs
+func _strike(cam: Vector3) -> void: ## eclair de dessin anime : zigzag effile, coeur blanc borde de bleu, une fourche
 	flash = 1.0; var a := _g.randf() * TAU; var r := _g.randf_range(60, 260); var p := Vector3(cam.x + cos(a) * r, 120, cam.z + sin(a) * r); var y1: float = gen.height(p.x, p.z)
-	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var b := BoxMesh.new(); b.size = Vector3(.9, 4.2, .9)
-	while p.y > y1: st.append_from(b, 0, Transform3D(Basis(), p)); p += Vector3(snappedf(_g.randf_range(-2.6, 2.6), .9), -4.0, snappedf(_g.randf_range(-2.6, 2.6), .9))
-	var mi := MeshInstance3D.new(); mi.mesh = st.commit(); var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(2.4, 2.6, 4.0); m.disable_fog = true; mi.material_override = m; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
+	var x := Vector3(-sin(a), 0, cos(a)); var av := Vector3(-cos(a), 0, -sin(a)); var l := [p]; var sg := 1.0
+	while p.y > y1: p += x * sg * _g.randf_range(5, 13) + Vector3(0, -_g.randf_range(8, 17) if sg > 0 else -_g.randf_range(1, 5), 0); sg = -sg; l.append(Vector3(p.x, maxf(p.y, y1), p.z))
+	var k := l.size() / 2; var f := [l[k]]
+	for i in 4: f.append(f[-1] + x * (9.0 if i % 2 == 0 else -4.0) * (1.0 if k % 2 else -1.0) + Vector3(0, -9 if i % 2 == 0 else -4, 0))
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for e in [[l, 2.6, Color(.45, .62, 1.0), 0.0], [f, 1.7, Color(.45, .62, 1.0), 0.0], [l, 1.3, Color.WHITE, 1.0], [f, .8, Color.WHITE, 1.0]]:
+		var q: Array = e[0]
+		for i in q.size() - 1:
+			var w0: float = e[1] * (1.0 - .8 * i / (q.size() - 1)); var w1: float = e[1] * (1.0 - .8 * (i + 1) / (q.size() - 1)); var d: Vector3 = (q[i + 1] - q[i] as Vector3).normalized(); var c := d.cross(av); var o: Vector3 = av * e[3]; var u: Vector3 = d * w0 * .6
+			for v in [q[i] - u - c * w0, q[i + 1] - c * w1, q[i + 1] + c * w1, q[i] - u - c * w0, q[i + 1] + c * w1, q[i] - u + c * w0]: st.set_color(e[2]); st.add_vertex(v + o)
+	var mi := MeshInstance3D.new(); mi.mesh = st.commit(); var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.vertex_color_use_as_albedo = true; m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.albedo_color = Color(2.2, 2.2, 2.4); m.disable_fog = true; mi.material_override = m; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
 	var tw := create_tween(); tw.tween_interval(.09); tw.tween_callback(func(): mi.visible = false); tw.tween_interval(.06); tw.tween_callback(func(): mi.visible = true; flash = .8); tw.tween_interval(.10); tw.tween_callback(mi.queue_free)
 	get_tree().create_timer(r / 340.0 + .1).timeout.connect(func(): if is_inside_tree(): Sfx.at("tonnerre", Vector3(p.x, 30, p.z), 4.0, _g.randf_range(.85, 1.1)))

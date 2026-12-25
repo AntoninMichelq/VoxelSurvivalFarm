@@ -8,7 +8,6 @@ var lire: Callable ## -> case ou null
 var fen: Control ## recoit deposer(donnees, case), rapide(case), diviser(case), utiliser(case)
 var fantome := "" ## pictogramme d'un emplacement vide
 var num := ""
-var ombre := Color(0, 0, 0, 0) ## Archipel : ombre de l'ile sur l'eau
 var actif: Callable ## -> vrai si la case est choisie
 var _s := false
 static func creer(f: Control, r: Variant, l: Callable, z := 60.0, source := "inv") -> Control:
@@ -20,8 +19,6 @@ static func creer(f: Control, r: Variant, l: Callable, z := 60.0, source := "inv
 	c.custom_minimum_size = Vector2(z, z)
 	return c
 func _ready() -> void:
-	if Peau.s.id == "archipel":
-		texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	focus_mode = Control.FOCUS_ALL
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	mouse_entered.connect(func(): _s = true; queue_redraw(); _bulle())
@@ -43,18 +40,12 @@ func maj() -> void:
 	if _s:
 		_bulle()
 func _draw() -> void:
-	if ombre.a > 0:
-		Peau.A().case_(get_canvas_item(), Rect2(Vector2.ZERO, size), contenu(), 2 if actif.is_valid() and actif.call() else 1 if _s or has_focus() else 0, num, fantome, ombre)
-		return
 	dessiner(get_canvas_item(), Rect2(Vector2.ZERO, size), contenu(), 2 if actif.is_valid() and actif.call() else 1 if _s or has_focus() else 0, num, fantome)
 	if has_focus():
 		Peau.boite(get_canvas_item(), Rect2(Vector2.ZERO, size), "focus")
 static func dessiner(ci: RID, r: Rect2, s: Variant, etat := 0, n := "", fant := "") -> void:
 	if Peau.s.id == "sobre": # sans numero : la place dans la barre suffit
 		Peau.So().case_(ci, r, s, etat, fant)
-		return
-	if Peau.s.id == "archipel":
-		Peau.A().case_(ci, r, s, etat, n, fant)
 		return
 	Peau.graine = n.unicode_at(0) if n != "" else int(r.position.x)
 	Peau.boite(ci, r, "case", etat)

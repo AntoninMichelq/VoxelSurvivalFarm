@@ -22,41 +22,6 @@ const lin = (id, l, x2 = 0, y2 = 1) => `<linearGradient id="${id}" x1="0" y1="0"
 const mousse = (x, y, l, vert = false, d = 1) => { let o = ''; for (let k = 0; k < l / 4.2; k++) { const t = k * 4.2 + rr(-1, 1), q = rr(3.4, 5.6), e = rr(-1.5, 1.5) * d; const c = ['#4c6220', '#7f9a35', '#8faa40', '#b3c65a'][Math.floor(rnd() * 4)]; o += C(vert ? x + e : x + t, vert ? y + t : y + e, q, `fill="${c}" stroke="#3a4c16" stroke-width=".8"`); } return o; };
 
 const PEAU = {
-  archipel(g, e, w, h, b) { // planches de bois, herbe en voxels, iles
-    const x = b, y = b, W = w - 2 * b, H = h - 2 * b, V = '#35190a'; let o = '';
-    if (g === 'case') { // une petite ile isometrique
-      const cx = w / 2, cy = 47, a = 34, q = 14.5, herbe = [['#8edb3a', '#5fa926', '#7cc930'], ['#b2f05c', '#7cc930', '#a2e84c'], ['#8edb3a', '#5fa926', '#7cc930'], ['#a9a39b', '#7f7871', '#9a948c']][e];
-      const bord = e === 2 ? '#ffe64a' : e === 1 ? '#fffbe0' : V, prof = [0, 4, 8, 6, 10, 7, 9, 5, 7, 3, 0], N = 10;
-      let bas = [], ha = []; for (let i = 0; i < N; i++) { const x0 = cx - a + 2 * a * i / N, x1 = cx - a + 2 * a * (i + 1) / N, d = 7 + prof[i + 1]; bas.push([x0, d], [x1, d]); }
-      const yb = xx => cy + q * (1 - Math.abs(xx - cx) / a);
-      const sil = [[cx - a, cy], [cx, cy - q], [cx + a, cy], ...bas.slice().reverse().map(v => [v[0], yb(v[0]) + v[1]])];
-      o += `<ellipse cx="${cx}" cy="${cy + 26}" rx="24" ry="5" fill="#000" opacity=".22"/>`;
-      o += poly(sil, `fill="${V}" stroke="${bord}" stroke-width="${e === 2 ? 5.5 : e === 1 ? 4.5 : 3.6}" stroke-linejoin="round"`); if (e === 2) o += poly(sil, `fill="${V}" stroke="#c99612" stroke-width="1.6"`);
-      for (let i = 0; i < N; i++) { const x0 = cx - a + 2 * a * i / N, x1 = x0 + 2 * a / N, d = 7 + prof[i + 1], g1 = i < 5; const t = e === 3 ? ['#8f8880', '#6f6963', '#5d5852'] : g1 ? ['#6d3f20', '#54301a', '#3f2413'] : ['#8a522b', '#6d3f20', '#54301a']; const y0 = yb(x0), y1 = yb(x1);
-        o += poly([[x0, y0], [x1, y1], [x1, y1 + d], [x0, y0 + d]], `fill="${t[1]}"`) + poly([[x0, y0], [x1, y1], [x1, y1 + d * .55], [x0, y0 + d * .55]], `fill="${t[0]}"`); if (i % 3 === 1) o += poly([[x0, y0 + d - 4], [x1, y1 + d - 4], [x1, y1 + d], [x0, y0 + d]], `fill="${e === 3 ? '#5d5852' : '#8f8880'}"`);
-        const hh = 3.5 + (i * 7 % 3) * 1.5; o += poly([[x0, y0 - .4], [x1, y1 - .4], [x1, y1 + hh], [x0, y0 + hh]], `fill="${e === 2 ? '#f0bf1e' : herbe[g1 ? 1 : 2]}"`); }
-      o += poly([[cx - a, cy], [cx, cy - q], [cx + a, cy], [cx, cy + q]], `fill="${e === 2 ? '#ffe64a' : herbe[0]}"`); if (e === 2) o += poly([[cx - a * .82, cy], [cx, cy - q * .82], [cx + a * .82, cy], [cx, cy + q * .82]], 'fill="#8edb3a"');
-      for (let k = 0; k < 26; k++) { const u = rr(-.86, .86), v = rr(-.86, .86); if (Math.abs(u) + Math.abs(v) > (e === 2 ? .74 : .92)) continue; const px = cx + u * a, py = cy + v * q; o += poly([[px - 3, py], [px, py - 1.4], [px + 3, py], [px, py + 1.4]], `fill="${rnd() > .5 ? herbe[1] : '#ffffff'}" opacity="${rnd() > .5 ? .5 : .28}"`); }
-      return o; }
-    if (g === 'bouton' || g === 'onglet') {
-      const c = g === 'bouton' ? [['#8a522b', '#a5673a', '#5d351a', '#c98a47'], ['#3f8f2a', '#58b13a', '#295610', '#8edb3a'], ['#c93a2b', '#e34a3b', '#8f2419', '#ff8a76'], ['#8d8478', '#a09890', '#6f6963', '#b9b1a6']][e] : [['#b2743a', '#c98545', '#7b4825', '#e6ab62'], ['#d9994f', '#e6ab62', '#8a522b', '#ffdc9f'], ['#ffd63a', '#ffe64a', '#c18a10', '#fff09a']][e];
-      const p = 5; o += poly([[x, y + 2], [x + W - p, y + 2], [x + W, y + 2 + p], [x + W, y + H], [x + p, y + H], [x, y + H - p]], `fill="${c[2]}" stroke="${V}" stroke-width="3" stroke-linejoin="round"`);
-      const j = e === 2 && g === 'bouton' ? 2 : 0; o += R(x + j, y + 2 + j, W - p, H - 2 - p, `fill="${c[0]}"`) + R(x + j, y + 2 + j, W - p, 4, `fill="${c[3]}"`) + R(x + j, y + 2 + j, 4, H - 2 - p, `fill="${c[1]}"`);
-      for (let k = 0; k < 16; k++) o += R(x + 8 + Math.floor(rr(0, W - 26) / 4) * 4, y + 10 + Math.floor(rr(0, H - 24) / 4) * 4, 8, 4, `fill="${c[1]}" opacity=".4"`); return o; }
-    if (g === 'champ') return R(x + 1, y + 1, W - 2, H - 2, `fill="#f6d9a0" stroke="${V}" stroke-width="3"`) + R(x + 3, y + 3, W - 6, 5, 'fill="#b2743a" opacity=".6"');
-    if (g === 'carte') return R(x, y, W, H, 'fill="#c98545"') + R(x + 5, y + 5, W - 10, H - 10, 'fill="#f3c581"') + R(x + 5, y + 5, W - 10, 5, 'fill="#e0a55c"');
-    const q = g === 'fenetre' ? 18 : 9, T = g === 'fenetre' ? 12 : 7; const v = g === 'fenetre' ? 6 : 4; // poutres et herbe
-    o += R(x - 2, y - 2, W + 4, H + 4, `fill="${V}"`) + (g === 'hud' ? R(x + q, y + q, W - 2 * q, H - 2 * q, 'fill="#e6ab62"') : `<path d="M${x + q} ${y + q}h${W - 2 * q}v${H - 2 * q}h${-(W - 2 * q)}z" fill="#e6ab62"/>`);
-    if (g === 'hud') for (let k = 0; k < 4; k++) o += R(x + q, y + 34 + k * 30, W - 2 * q, 2, 'fill="#c98545"');
-    for (const [a, c, l, m] of [[x + 2, y + 2, q - 3, H - 4], [x + W - q + 1, y + 2, q - 3, H - 4]]) { o += R(a, c, l, m, 'fill="#8a522b"') + R(a, c, l * .35, m, 'fill="#a5673a"') + R(a + l * .75, c, l * .25, m, 'fill="#6d3f20"'); for (let k = 0; k < m / 26; k++) o += R(a + rr(1, l - 4), c + rr(0, m - 16), 2.5, rr(6, 16), 'fill="#54301a" opacity=".6"'); }
-    for (const c of [y + 2, y + H - q + 1]) { o += R(x + 2, c, W - 4, q - 3, 'fill="#8a522b"') + R(x + 2, c, W - 4, q * .28, 'fill="#c98a47"') + R(x + 2, c + (q - 3) * .72, W - 4, (q - 3) * .28, 'fill="#6d3f20"'); for (let k = 0; k < W / 26; k++) o += R(x + rr(2, W - 24), c + q * .4, rr(8, 22), 2, 'fill="#54301a" opacity=".6"'); }
-    if (g === 'fenetre') o += R(x + q, y + q, W - 2 * q, H - 2 * q, `fill="none" stroke="${V}" stroke-width="3"`); else o += R(x + q, y + q, W - 2 * q, H - 2 * q, `fill="none" stroke="${V}" stroke-width="2"`);
-    if (g === 'fenetre') for (const [a, c] of [[x + 9, y + H - 9], [x + W - 9, y + H - 9], [x + 9, y + 34], [x + W - 9, y + 34]]) o += R(a - 4, c - 4, 8, 8, 'fill="#54301a"') + R(a - 4, c - 4, 8, 3, 'fill="#c98a47"');
-    for (let a = x - 4; a < x + W + 4 - v / 2; a += v) { const d = T + Math.floor(rnd() * 4) * v * .5, u = Math.floor(rnd() * 3) * v * .5; const cc = ['#5fa926', '#8edb3a', '#7cc930', '#6fbb2c'][Math.floor(rnd() * 4)]; o += R(a - .5, y - v - u, v + 1, d + u, `fill="${V}"`); }
-    S = 77; for (let a = x - 4; a < x + W + 4 - v / 2; a += v) { const d = T + Math.floor(rnd() * 4) * v * .5, u = Math.floor(rnd() * 3) * v * .5; const cc = ['#5fa926', '#8edb3a', '#7cc930', '#6fbb2c'][Math.floor(rnd() * 4)]; o += R(a, y - v - u, v + .3, d + u - 2.5, `fill="${cc}"`) + R(a, y - v - u, v + .3, v * .6, 'fill="#a2e84c"') + R(a, y - v - u + d + u - 5, v + .3, 2.5, 'fill="#437d1c"'); }
-    if (g === 'fenetre') for (const a of [x + 60, x + 210, x + 330, x + 505, x + 640]) for (const [i, j] of [[0, -1], [-1, 0], [1, 0], [0, 1]]) o += R(a + i * 5 - 2.5, y - 12 + j * 5 - 2.5, 5, 5, 'fill="#fff"') + R(a - 2.5, y - 14.5, 5, 5, 'fill="#ffd63a"');
-    return o; },
-
   fossile(g, e, w, h, b) { // roche en strates, ivoire, ambre
     const x = b, y = b, W = w - 2 * b, H = h - 2 * b, cx = w / 2, cy = h / 2; let o = '<defs>' + ombre('o', 5, 5, .5) + bruit('n', '.02 .09', .5, '0 0 0') + bruit('n2', '.9', .5, '1 .8 .7', 5) + lin('am', ['#ffdc6b', '#f7a823', '#c2650c']).replace('y2="1"', g === 'bouton' ? 'y2="64" gradientUnits="userSpaceOnUse"' : 'y2="1"') + lin('iv', ['#fbf6e8', '#e8dcc0', '#c9bda5']).replace('y2="1"', 'y2="64" gradientUnits="userSpaceOnUse"') + lin('ro', ['#4a3037', '#38252c', '#2b1c23']) + '</defs>';
     const os = (x, y, W, H, f, s) => { const q = H * .27, t = (f, d) => [[x + q + 3, y + q + 2], [x + q + 3, y + H - q - 2], [x + W - q - 3, y + q + 2], [x + W - q - 3, y + H - q - 2]].map(v => C(v[0], v[1], q + d, `fill="${f}"`)).join('') + R(x + q, y + H * .17 - d, W - 2 * q, H * .66 + 2 * d, `fill="${f}"`); return t(s, 1.4) + t(f, -1.2); };

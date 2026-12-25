@@ -224,7 +224,7 @@ func _noeud(ci: RID, id: String, P: GDScript) -> void:
 		Peau.tracer(ci, Peau.rond(c, q * .56 + f * 13, 30), Color(Peau.col("barre"), .85 * (1 - f)), 2.6)
 	var cc: Color = P.noeud(ci, r, e, W.BRANCHES.keys().find(s.b), peut, id == choisi)
 	var d := q * .23 if Peau.s.id != "sachets" else q * .27
-	var dy: float = -q * .12 if Peau.s.id == "archipel" else q * .06 if Peau.s.id == "sachets" else 0.0
+	var dy: float = q * .06 if Peau.s.id == "sachets" else 0.0
 	Peau.icone(ci, PICTO.get(id, "xp"), Rect2(r.position + Vector2(d, d + dy), r.size - Vector2(d, d) * 2), cc)
 	if id == choisi:
 		Peau.tracer(ci, Peau.rond(c, q * .62, 30), Color(0, 0, 0, .55), 6.0)

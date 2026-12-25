@@ -307,7 +307,7 @@ func ecriteau(c: Node, st: Dictionary) -> void:
 		return
 	if l == null:
 		l = Label3D.new(); l.name = "Texte"; l.position = Vector3(0, 1.075, -0.034); l.rotation.y = PI; l.pixel_size = 0.0022; l.width = 380.0; l.outline_size = 0; l.shaded = true; l.double_sided = false
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.modulate = Color(.13, .07, .03); l.visibility_range_end = 45.0; l.alpha_cut = Label3D.ALPHA_CUT_OPAQUE_PREPASS; l.font = load("res://fonts/archipel_titre.woff2"); c.add_child(l)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.modulate = Color(.13, .07, .03); l.visibility_range_end = 45.0; l.alpha_cut = Label3D.ALPHA_CUT_OPAQUE_PREPASS; l.font = load("res://fonts/fossile_texte.woff2"); c.add_child(l)
 	l.text = t
 	for z in [84, 68, 56, 46, 38, 32, 26, 22]:
 		l.font_size = z; var q := l.font.get_multiline_string_size(t, HORIZONTAL_ALIGNMENT_CENTER, 380.0, z, -1, TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE)

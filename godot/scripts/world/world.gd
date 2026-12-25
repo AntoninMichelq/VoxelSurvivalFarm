@@ -184,7 +184,7 @@ func _harvest(o: Dictionary) -> void:
 	Sfx.at("arbre_tombe" if tree else ({"bois": "coup_bois", "pierre": "coup_pierre"}.get(i.mat, "recolter")), i.pos)
 	if tree: _fall(i, float(o.a))
 	else: burst(i.pos + up * .6, i.color, 26 if i.max > 20 else 10); if i.max > 20: burst(i.pos + up, i.color.darkened(.25), 22)
-## l'arbre bascule, rebondit puis eclate en voxels
+## l'arbre bascule, rebondit puis part en eclats et en poussiere
 func _fall(i: Dictionary, a: float) -> void:
 	var piv := Node3D.new(); add_child(piv); piv.position = i.pos; var mi := MeshInstance3D.new(); mi.mesh = Models.mesh("trees/%s_lod0" % i.res); mi.material_override = Models.mat; mi.set_instance_shader_parameter("teinte", i.tint.linear_to_srgb()); mi.basis = Basis(Vector3.UP, i.rot).scaled(Vector3.ONE * i.scale); piv.add_child(mi)
 	var ax := Vector3(cos(a), 0, sin(a)); var dir := ax.cross(Vector3.UP).normalized() * -1.0; var end: Vector3 = i.pos + dir * i.h * .8; var ang := PI * .5 - clampf(atan2(height(end.x, end.z) - i.pos.y, i.h * .8), -.5, .5); var ax2 := Vector3.UP.cross(dir).normalized(); var tw := create_tween()
@@ -249,12 +249,15 @@ func clear_grass(x: float, z: float, r: float) -> void:
 	grass.dirty(x, z, r + 1.0)
 # --- effets
 func _debris() -> CPUParticles3D:
-	var p := CPUParticles3D.new(); p.emitting = false; p.one_shot = true; p.explosiveness = .95; p.lifetime = .95; p.amount = 16; p.local_coords = false; p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE; p.emission_sphere_radius = .22; p.direction = Vector3.UP; p.spread = 75; p.initial_velocity_min = 1.4; p.initial_velocity_max = 4.4; p.gravity = Vector3(0, -13, 0); p.scale_amount_min = .5; p.scale_amount_max = 1.5; p.angular_velocity_max = 300.0
+	var p := CPUParticles3D.new(); p.emitting = false; p.one_shot = true; p.explosiveness = .95; p.lifetime = .95; p.amount = 16; p.local_coords = false; p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE; p.emission_sphere_radius = .22; p.direction = Vector3.UP; p.spread = 75; p.initial_velocity_min = 1.4; p.initial_velocity_max = 4.4; p.gravity = Vector3(0, -13, 0); p.scale_amount_min = .5; p.scale_amount_max = 1.5; p.angular_velocity_max = 300.0; p.angle_max = 360.0; p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var c := Curve.new(); c.add_point(Vector2(0, 1)); c.add_point(Vector2(.7, .9)); c.add_point(Vector2(1, 0)); p.scale_amount_curve = c
-	var b := BoxMesh.new(); b.size = Vector3.ONE * .085; var m := StandardMaterial3D.new(); m.vertex_color_use_as_albedo = true; m.vertex_color_is_srgb = true; m.roughness = .95; b.material = m; p.mesh = b; var g := Gradient.new(); g.set_color(0, Color(.8, .8, .8)); g.set_color(1, Color(1.15, 1.15, 1.15)); p.color_initial_ramp = g; add_child(p); return p
+	p.mesh = Formes.etire(Formes.boule(), Vector3(.13, .17, .11)); p.material_override = Formes.doux(); var g := Gradient.new(); g.set_color(0, Color(.8, .8, .8)); g.set_color(1, Color(1.15, 1.15, 1.15)); p.color_initial_ramp = g; add_child(p)
+	var q := CPUParticles3D.new(); q.emitting = false; q.one_shot = true; q.explosiveness = 1.0; q.lifetime = .75; q.amount = 5; q.local_coords = false; q.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE; q.emission_sphere_radius = .16; q.direction = Vector3.UP; q.spread = 100; q.initial_velocity_min = .7; q.initial_velocity_max = 1.7; q.damping_min = 1.6; q.damping_max = 2.2; q.gravity = Vector3(0, .6, 0); q.scale_amount_min = .2; q.scale_amount_max = .4; q.angle_max = 360.0; q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var e := Curve.new(); e.add_point(Vector2(0, .35)); e.add_point(Vector2(.3, 1)); e.add_point(Vector2(1, 0)); q.scale_amount_curve = e; q.mesh = Formes.bouffee(); q.material_override = Formes.doux(); p.add_child(q); return p
 func burst(pos: Vector3, color: Color, n: int) -> void:
 	if not pos.is_finite() or pos.distance_squared_to(eye()) > 8000.0: return
-	var p := _fx[_fi]; _fi = (_fi + 1) % _fx.size(); p.global_position = pos; p.amount = clampi(int(n * (.5 if Settings.v.qualite == 0 else 1.0)), 2, 48); p.color = color; p.restart(); p.emitting = true
+	var p := _fx[_fi]; _fi = (_fi + 1) % _fx.size(); p.global_position = pos; p.amount = clampi(int(n * (.5 if Settings.v.qualite == 0 else 1.0)), 2, 48); p.color = color.srgb_to_linear(); p.restart(); p.emitting = true
+	var q: CPUParticles3D = p.get_child(0); q.amount = clampi(n / 4, 1, 8); q.color = color.lerp(Color(1, .98, .94), .6).srgb_to_linear(); q.restart(); q.emitting = true # la bouffee de poussiere
 # --- temps qui passe (hote)
 func _hour(_h: int) -> void:
 	if not Net.is_host(): return

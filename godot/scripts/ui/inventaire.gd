@@ -102,6 +102,7 @@ func _portrait() -> Control:
 	c.rotation.y = PI
 	c.fov = 36
 	s.add_child(c)
+	c.add_child(Models.contour(1.2))
 	var l := DirectionalLight3D.new()
 	l.rotation_degrees = Vector3(-35, 150, 0)
 	l.light_energy = 1.5

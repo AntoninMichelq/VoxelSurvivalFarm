@@ -1,5 +1,6 @@
 extends Node3D
-## Fond du menu Sobre : un coin de savane pris dans le vrai monde du jeu, un tyrannosaure qui rode, l'herbe au vent.
+## Fond du menu Sobre : un coin de savane pris dans le vrai monde du jeu, un tyrannosaure qui rode, l'herbe au vent,
+## un joueur assis sur son banc devant le feu de camp.
 ## Le menu affiche d'abord ui_assets/fond_menu.jpg, la meme vue figee, puis l'efface quand `pret` devient vrai.
 ## Trop lent pour la machine : `lourd` devient vrai et le menu revient a l'image.
 const GRAINE := 12345
@@ -11,6 +12,8 @@ const FOV := 66.0 ## vertical, en 16/9
 const RONDE := Rect2(6.6, 16.4, 4.8, 3.6) ## ellipse du tyrannosaure vue de la camera : centre (droite, avant) puis rayons
 const PAS := 1.35 ## vitesse de marche, m/s
 const PAUSES := [.75, .27] ## fractions du tour ou il s'arrete : il fixe la camera, puis l'horizon
+const FEU := Vector2(2.7, 6.6) ## feu de camp vu de la camera : droite, avant
+const SIEGE := Vector2(4.25, 6.9) ## banc du campeur, tourne vers le feu
 const BANC := 34 ## images figees avant de montrer la scene : les textures et l'herbe se posent
 static var lourd := false
 
@@ -35,6 +38,8 @@ var cam := Camera3D.new()
 var monde: Monde
 var bete := CreatureRig.new()
 var volants: Array[CreatureRig] = []
+var campeur := CreatureRig.new()
+var _lampe := OmniLight3D.new()
 var pret := false
 var _t := 0.0
 var _n := 0
@@ -67,6 +72,8 @@ func _ready() -> void:
 		add_child(v)
 		v.setup("pteranodon")
 		volants.append(v)
+	_camp()
+	cam.add_child(Models.contour(1.5, true))
 	randomize()
 	_y = _sol(_place(_u))
 	_cadrer()
@@ -79,11 +86,50 @@ func _cadrer() -> void:
 	cam.fov = rad_to_deg(2 * atan(tan(deg_to_rad(FOV) * .5) * 16.0 / 9)) if large else FOV
 	cam.position = Vector3(LIEU.x, monde.height(LIEU.x, LIEU.z) + LIEU.y + sin(_t * .23) * .05, LIEU.z)
 	cam.rotation = Vector3(HAUT + sin(_t * .17) * .004, CAP - sin(_t * .11) * .022, 0)
+func _ici(d: Vector2) -> Vector3: ## droite et avant de la camera, vers le monde
+	return Vector3(LIEU.x, 0, LIEU.z) + Basis(Vector3.UP, CAP) * Vector3(d.x, 0, -d.y)
+func _camp() -> void:
+	var f := _ici(FEU)
+	var b := _ici(SIEGE)
+	f.y = monde.height(f.x, f.z)
+	b.y = monde.height(b.x, b.z)
+	var cap := atan2(b.x - f.x, b.z - f.z)
+	for e in [["build/feu_camp", f, .5], ["build/banc", b, cap]]:
+		var n := Models.instance(e[0])
+		add_child(n)
+		n.position = e[1]
+		n.rotation.y = e[2]
+	var feu := Formes.feu()
+	feu.emission_points = PackedVector3Array([Vector3.ZERO, Vector3(.12, -.03, .06), Vector3(-.11, -.03, .08), Vector3(.02, -.03, -.13)])
+	add_child(feu)
+	feu.position = f + Vector3.UP * .22
+	feu.scale = Vector3.ONE * 1.5
+	feu.scale_amount_min = .19
+	feu.scale_amount_max = .32
+	feu.initial_velocity_min = .35
+	feu.initial_velocity_max = .9
+	feu.gravity = Vector3(0, 1.4, 0)
+	feu.emitting = true
+	feu.get_node("Fumee").position.y = .5
+	feu.get_node("Fumee").emitting = true
+	_lampe.light_color = Color(1, .62, .28)
+	_lampe.omni_range = 6
+	add_child(_lampe)
+	_lampe.position = f + Vector3.UP * .9
+	add_child(campeur)
+	campeur.setup("joueur")
+	campeur.position = b
+	campeur.rotation.y = cap
+	campeur.state = "sit"
+	campeur.look = f + Vector3.UP * .5
+	for q in [f, b]: # la place est nette avant que le decor se construise
+		for e in monde.flora.near(q.x, q.z, 1.9):
+			monde.flora.gone[e.id] = INF
+	monde.clear_grass(f.x, f.z, 1.5)
+	monde.clear_grass(b.x, b.z, 1.2)
 func _place(u: float) -> Vector3: ## un point de la ronde, dans le monde
 	var a := u * TAU
-	var d := RONDE.position.x + cos(a) * RONDE.size.x
-	var v := RONDE.position.y + sin(a) * RONDE.size.y
-	return Vector3(LIEU.x, 0, LIEU.z) + Basis(Vector3.UP, CAP) * Vector3(d, 0, -v)
+	return _ici(RONDE.position + Vector2(cos(a), sin(a)) * RONDE.size)
 func _sol(p: Vector3) -> float: ## sol adouci : le corps ne saute pas a chaque marche
 	var h := 0.0
 	for q in [Vector2.ZERO, Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
@@ -101,6 +147,7 @@ func _process(dt: float) -> void:
 	_mesurer(dt)
 func _vivre(dt: float) -> void:
 	var oeil := cam.global_position
+	_lampe.light_energy = 1.6 + sin(_t * 11.0) * .15 + sin(_t * 17.3) * .12
 	if _arret > 0: # il s'arrete ; devant la camera, il la fixe et rugit
 		_arret -= dt
 		bete.speed = 0

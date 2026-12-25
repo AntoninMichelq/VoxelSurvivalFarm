@@ -10,12 +10,12 @@ func _ready() -> void:
 		m.mesh = Models.mesh("props/fleche"); var s := m.mesh.get_aabb().size
 		if s.y > s.z and s.y > s.x: m.rotation.x = -PI / 2 ## modele dresse : pointe vers -Z
 		elif s.x > s.z: m.rotation.y = PI / 2
-	else: m.mesh = preload("res://scripts/player/voxbox.gd").build([[Vector3.ZERO, Vector3(.02, .02, .75), "#8a6238"], [Vector3(0, 0, -.4), Vector3(.045, .045, .08), "#9aa0a6"], [Vector3(0, 0, .33), Vector3(.07, .02, .12), "#e8e2d0"]], .02)
+	else: m.mesh = Formes.fleche()
 	m.material_override = Models.mat; add_child(m); if _dodo: add_child(pointe(m.mesh))
 	_face()
 ## La fiole violette d'une fleche soporifique, a la pointe.
 static func pointe(m: Mesh) -> MeshInstance3D:
-	var s := m.get_aabb().size; var n: MeshInstance3D = preload("res://scripts/player/voxbox.gd").node([[Vector3.ZERO, Vector3(.05, .05, .09), "#8b5cc8"], [Vector3(0, 0, -.055), Vector3(.03, .03, .03), "#c9a6f0"], [Vector3(0, 0, .055), Vector3(.058, .058, .02), "#5b3f2a"]], .0125)
+	var s := m.get_aabb().size; var n := MeshInstance3D.new(); n.material_override = Models.mat; n.mesh = Formes.garde("fiole", func(): return Formes.Peau.new().tube([Vector3(0, 0, .03), Vector3(0, 0, -.01), Vector3(0, 0, -.045)], [.020, .031, .016], Color("#8b5cc8"), 12).boule(Vector3(0, 0, -.066), .014, Color("#c9a6f0"), 9).tube([Vector3(0, 0, .045), Vector3(0, 0, .058)], [.024, .024], Color("#5b3f2a"), 10, 1.0, Vector3.ZERO, 0.0, 1).fin())
 	n.position.z = -maxf(s.x, maxf(s.y, s.z)) * .5 + .12; return n
 func _face() -> void:
 	if vel.length() > .1: look_at(global_position + vel, Vector3.UP if absf(vel.normalized().y) < .98 else Vector3.RIGHT)
