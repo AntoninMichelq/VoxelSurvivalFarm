@@ -3,7 +3,7 @@ import os
 RACINE=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 from decor import *
 import decor_crops as DC
-from decor_props import rock,BO
+from decor_props import BO
 from decor_trees import sph
 I=json.load(open(RACINE+'/godot/data/items.json'));OUTILS=['marteau_chantier'];IDS=[i for i in I if I[i]['k']!='build']+OUTILS # OUTILS : tenus en main sans etre des objets
 ICO=[False] # vrai pendant le rendu des icones : manches raccourcis pour grossir la tete
