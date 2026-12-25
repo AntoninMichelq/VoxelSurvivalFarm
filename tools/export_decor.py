@@ -8,6 +8,12 @@ import decor_trees as T,decor_props as P,decor_crops as C,decor_build as B,decor
 R=RACINE+'/godot/'
 def out(rel,parts): p=f'{R}models/{rel}.glb';os.makedirs(os.path.dirname(p),exist_ok=True);glb(p,parts);return rel,sum(len(x[3][0]) for x in parts)
 def one(rel,q): return out(rel,[(rel.split('/')[1],(0,0,0),None,q)])
+def lisere(im,r=1.6,c=(255,244,222),a=.9):
+    """filet clair autour du trait noir : l'icone se detache des cases sombres"""
+    from PIL import Image
+    from scipy.ndimage import binary_dilation
+    n=im.width;k=round(r*6);y,x=np.ogrid[-k:k+1,-k:k+1];d=binary_dilation(np.array(im.getchannel('A').resize((n*6,n*6),Image.LANCZOS))>127,x*x+y*y<=k*k)
+    b=Image.new('RGBA',im.size,c+(0,));b.putalpha(Image.fromarray((d*255*a).astype(np.uint8)).resize(im.size,Image.BOX));b.alpha_composite(im);return b
 def job(a):
     k,n=a
     if k=='arbres': return [one(f'trees/{n}_lod{i}',q) for i,(q,_) in enumerate(T.make(n))]
@@ -17,9 +23,9 @@ def job(a):
     if k=='items': return [one(f'items/{n}',I.make(n)[0])]
     if k=='icones':
         os.makedirs(R+'icons',exist_ok=True)
-        if n in B.B: Q=[p[3] for p in B.make(n)];v=(B.YAW.get(n,150),24,0)
+        if n in B.B: B.ICO[0]=True;Q=[p[3] for p in B.make(n)];B.ICO[0]=False;v=(B.YAW.get(n,150),24,0)
         else: I.ICO[0]=True;Q=[I.make(n)[0]];I.ICO[0]=False;v=I.VIEW(n)
-        view(Q,96,*v,ss=6,outline=1.1,fit=.93,tint='#7fae4c').save(f'{R}icons/{n}.png');return [(f'icons/{n}',0)]
+        lisere(view(Q,96,*v,ss=6,outline=1.5,fit=.88,tint='#7fae4c')).save(f'{R}icons/{n}.png');return [(f'icons/{n}',0)]
 def blend():
     """un .blend par famille, objets ranges en grille"""
     import bpy;bpy.context.preferences.filepaths.save_version=0
@@ -42,7 +48,7 @@ def verif():
     need=[f'models/trees/{a}_lod{k}.glb' for a in ar for k in range(4)]+[f'models/props/{p}.glb' for p in pr]+[f'models/crops/{c}_{s}.glb' for c in J('crops') for s in range(4)]+[f'models/build/{b}.glb' for b in J('builds')]+[f'models/items/{i}.glb' for i in it if it[i]['k']!='build']+[f'icons/{i}.png' for i in it]
     m=[n for n in need if not os.path.exists(R+n)];print(len(need),'fichiers attendus, manquants :',m or 'aucun');return m
 if __name__=='__main__':
-    F=dict(arbres=list(T.TREES),props=list(P.P),cultures=C.CROPS,build=list(B.B),items=I.IDS,icones=list(I.I)+I.OUTILS);A=sys.argv[1:] or [*F,'blend','verif']
+    F=dict(arbres=list(T.TREES),props=list(P.P),cultures=C.CROPS,build=[*B.B,*B.FONDS],items=I.IDS,icones=list(I.I)+I.OUTILS);A=sys.argv[1:] or [*F,'blend','verif']
     with Pool(3) as p: L=sum(p.map(job,[(k,n) for k in F if k in A for n in F[k]],chunksize=2),[])
     lim=lambda r:14000 if r.endswith('lod0') else 4000 if r.endswith('lod1') else 900 if r.endswith('lod2') else 8000 if 'build/' in r else 1e9
     print(len(L),'exports ; hors budget :',[x for x in L if x[1]>lim(x[0])] or 'aucun')
