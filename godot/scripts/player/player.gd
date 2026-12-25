@@ -80,7 +80,7 @@ func _ready() -> void:
 	floor_max_angle = deg_to_rad(52); floor_snap_length = .35; safe_margin = .02
 	shape = CollisionShape3D.new(); var c := CapsuleShape3D.new(); c.radius = .3; c.height = 1.75; shape.shape = c; shape.position.y = .9; add_child(shape)
 	head = Node3D.new(); head.name = "Tete"; add_child(head)
-	cam = Camera3D.new(); cam.name = "Camera"; cam.near = .05; cam.far = 1800; cam.fov = Settings.v.fov; head.add_child(cam); cam.current = true
+	cam = Camera3D.new(); cam.name = "Camera"; cam.near = .05; cam.far = 1800; cam.fov = Settings.v.fov; head.add_child(cam); cam.current = true; cam.add_child(Models.contour(1.5, true))
 	progress = Progress.new(); progress.name = "Progression"; progress.p = self; add_child(progress)
 	hand = ViewModel.new(); hand.name = "Main"; hand.p = self; cam.add_child(hand)
 	body = Avatar.new(); body.name = "Corps"; body.local = true; add_child(body)
@@ -292,7 +292,7 @@ func _after_move(before: Vector3, was_swim: bool, dt: float) -> void:
 		if not was_swim: _smooth = 0
 		return
 	if position.y <= g + .001:
-		if was: _smooth -= g - position.y ## marche de voxel : la camera rattrape en douceur
+		if was: _smooth -= g - position.y ## marche : la camera rattrape en douceur
 		position.y = g; velocity.y = maxf(vy, 0) if vy > 0 else 0.0; on_ground = velocity.y <= 0
 	elif is_on_floor(): on_ground = true
 	elif was and vy <= 0 and position.y - g < STEP: _smooth += position.y - g; position.y = g; on_ground = true

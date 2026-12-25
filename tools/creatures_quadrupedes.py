@@ -595,7 +595,7 @@ Q['sarcosuchus']=(sarcosuchus(),.0480)
 Q['deinosuchus']=(deinosuchus(),.0540)
 Q['postosuchus']=(postosuchus(),.0330)
 Q['megalania']=(megalania(),.0300)
-# tete et machoire en voxels plus fins que le corps (lu par export_creatures.py et sheet.py)
+# tete et machoire en grille plus fine que le corps (lu par peau.py)
 FIN=dict(kentrosaure=.60,tuojiangosaure=.58,huayangosaure=.62,euoplocephale=.75,gastonia=.75,sauropelta=.72,diplodocus=.44,apatosaure=.44,argentinosaure=.42,amargasaure=.46,camarasaure=.52,plateosaure=.52,dimetrodon=.72,edaphosaure=.55,scutosaure=.70,lystrosaure=.80,moschops=.75,sarcosuchus=.72,deinosuchus=.72,postosuchus=.72,megalania=.62,shunosaure=.52,inostrancevia=.72,kaprosuchus=.75,estemmenosuchus=.78,meiolania=.75)
 for _i,(_P,_v) in Q.items():
     for _p in _P:

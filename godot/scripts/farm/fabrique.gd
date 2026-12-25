@@ -71,7 +71,7 @@ static func _prisme(q: PackedVector3Array, col: Color) -> Mesh: ## 8 points de _
 		var a := q[f[0]]; var n := (q[f[1]] - a).cross(q[f[2]] - a).normalized(); var o: Array = f.duplicate()
 		if n.dot((a + q[f[2]]) * .5 - c) < 0: n = -n
 		else: o.reverse()
-		for i in [0, 1, 2, 0, 2, 3]: st.set_normal(n); st.set_color(col); st.set_uv(Vector2(.125, 0)); st.add_vertex(q[o[i]])
+		for i in [0, 1, 2, 0, 2, 3]: st.set_normal(n); st.set_color(col); st.set_uv(Vector2.ZERO); st.add_vertex(q[o[i]])
 	return st.commit()
 
 func corps(st: Dictionary) -> Node3D:
@@ -158,7 +158,7 @@ func _tranches(b: String, z: Vector3) -> Array:
 		var f: PackedVector3Array = t * m.mesh.get_faces()
 		for i in range(0, f.size(), 3):
 			var a := AABB(f[i], Vector3.ZERO).expand(f[i + 1]).expand(f[i + 2])
-			for k in range(maxi(floori((a.position.y + 0.01) / P), 0), mini(ceili((a.end.y - 0.01) / P), l.size())): _morceau(l[k], Rect2(a.position.x, a.position.z, a.size.x, a.size.z))
+			for k in range(maxi(floori((a.position.y + 0.01) / P), 0), mini(ceili((a.end.y - 0.01) / P), l.size())): _morceau(l[k], _emprise(f, i, k * P, (k + 1) * P))
 	n.free()
 	var r := []; var piles := [] # piles : [emprise, bas, haut]
 	for k in l.size():
@@ -174,6 +174,16 @@ func _tranches(b: String, z: Vector3) -> Array:
 		var c: Vector2 = p[0].get_center(); var u: Vector2 = p[0].size.max(Vector2.ONE * (0.12 if piles.size() > 4 else 0.24)); var y1 := minf(p[2] * P, z.y)
 		r.append(_boite(Vector3(c.x, (p[1] * P + y1) / 2, c.y), Vector3(u.x, y1 - p[1] * P, u.y)))
 	return r if r else [_boite(Vector3(0, z.y / 2, 0), z)]
+static func _emprise(f: PackedVector3Array, i: int, y0: float, y1: float) -> Rect2: ## emprise au sol de la part d'un triangle entre deux hauteurs
+	var r := Rect2(); var ok := false
+	for k in 3:
+		var a := f[i + k]; var b := f[i + (k + 1) % 3]
+		for y in [clampf(a.y, y0, y1), clampf(b.y, y0, y1)]:
+			var p := a if absf(b.y - a.y) < 1e-5 else a.lerp(b, clampf((y - a.y) / (b.y - a.y), 0, 1))
+			if p.y < y0 - 1e-4 or p.y > y1 + 1e-4: continue
+			var q := Vector2(p.x, p.z); r = r.expand(q) if ok else Rect2(q, Vector2.ZERO); ok = true
+			if absf(b.y - a.y) < 1e-5: r = r.expand(Vector2(b.x, b.z))
+	return r
 static func _morceau(l: Array, e: Rect2) -> void: ## ajoute une emprise, fondue avec celles qu'elle touche
 	var i := 0
 	while i < l.size():
@@ -236,7 +246,7 @@ func profil(b: String) -> Dictionary:
 				var i := clampi(int((v.z / d.size[2] + 0.5) * N), 0, N - 1); hz[i] = maxf(hz[i], v.y)
 				i = clampi(int((v.x / d.size[0] + 0.5) * N), 0, N - 1); hx[i] = maxf(hx[i], v.y)
 	else: for i in N: var k := (i + 0.5) / N; hz[i] = d.size[1] * (1.0 - k if d.snap != "roof" else 1.0 - absf(k * 2.0 - 1.0)); hx[i] = d.size[1]
-	var ez: float = hz.max() - hz.min(); var ex: float = hx.max() - hx.min()
+	var ez: float = hz.max() - hz.min() + absf(hz[0] - hz[-1]); var ex: float = hx.max() - hx.min() + absf(hx[0] - hx[-1]) # une vraie pente l'emporte sur un creux entre deux limons
 	_profil[b] = {"axe": "z" if ez >= ex else "x", "h": hz if ez >= ex else hx}
 	return _profil[b]
 
@@ -264,11 +274,11 @@ func sens_pente(b: String) -> Vector3:
 
 func fondation(b: String) -> Mesh:
 	var k := matiere(b)
-	if not _fond.has(k): _fond[k] = pave(Vector3(2.98, 1.9, 2.98), {"bois": Color(.24, .21, .18), "pierre": Color(.30, .29, .27), "brique": Color(.29, .20, .16), "fer": Color(.22, .23, .25)}[k])
+	if not _fond.has(k): _fond[k] = Models.mesh("build/fondation_" + k) if Models.has("build/fondation_" + k) else pave(Vector3(2.98, 1.9, 2.98), {"bois": Color(.24, .21, .18), "pierre": Color(.30, .29, .27), "brique": Color(.29, .20, .16), "fer": Color(.22, .23, .25)}[k])
 	return _fond[k]
 
-## Pave dont le dessus est a y=0, avec les UV du nuanceur voxel (petits voxels de 12,5 cm) et des joints plus sombres.
-static func pave(z: Vector3, col: Color, vs := 0.125) -> ArrayMesh:
+## Pave uni dont le dessus est a y=0 : secours quand un modele manque.
+static func pave(z: Vector3, col: Color) -> ArrayMesh:
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var faces := [[Vector3.UP, Vector3.RIGHT, Vector3.BACK], [Vector3.RIGHT, Vector3.BACK, Vector3.UP], [Vector3.LEFT, Vector3.BACK, Vector3.UP], [Vector3.BACK, Vector3.RIGHT, Vector3.UP], [Vector3.FORWARD, Vector3.RIGHT, Vector3.UP], [Vector3.DOWN, Vector3.RIGHT, Vector3.BACK]]
 	for f in faces:
@@ -276,7 +286,7 @@ static func pave(z: Vector3, col: Color, vs := 0.125) -> ArrayMesh:
 		var q := [c - u - v, c + u - v, c + u + v, c - u + v]
 		if f[1].cross(f[2]).dot(f[0]) > 0: q.reverse()
 		for i in [0, 1, 2, 0, 2, 3]:
-			st.set_normal(f[0]); st.set_color(col * (0.55 if q[i].y < -z.y * 0.5 else 1.0)); st.set_uv(Vector2(vs, 0)); st.add_vertex(q[i])
+			st.set_normal(f[0]); st.set_color(col * (0.55 if q[i].y < -z.y * 0.5 else 1.0)); st.set_uv(Vector2.ZERO); st.add_vertex(q[i])
 	return st.commit()
 
 # ------------------------------------------------------------------ peinture
@@ -285,7 +295,7 @@ func peint(c: Node, st: Dictionary) -> void:
 	var m := c.get_node_or_null("Modele")
 	if m == null: return
 	var i: int = st.data.get("t", 0); var l: Array = s.chantier.TEINTES; var v := Color(0, 0, 0, 0)
-	if i > 0 and i < l.size(): var q: Color = (l[i][1] as Color).srgb_to_linear(); v = Color(q.r, q.g, q.b, 0.9)
+	if i > 0 and i < l.size(): var q: Color = (l[i][1] as Color).srgb_to_linear(); v = Color(q.r, q.g, q.b, 0.98)
 	elif not c.has_meta("peint"): return
 	c.set_meta("peint", true); var k := clarte(st.b)
 	for x in m.find_children("*", "MeshInstance3D", true, false): x.set_instance_shader_parameter("peinture", v); x.set_instance_shader_parameter("clarte", k)
@@ -297,84 +307,72 @@ func ecriteau(c: Node, st: Dictionary) -> void:
 		return
 	if l == null:
 		l = Label3D.new(); l.name = "Texte"; l.position = Vector3(0, 1.075, -0.034); l.rotation.y = PI; l.pixel_size = 0.0022; l.width = 380.0; l.outline_size = 0; l.shaded = true; l.double_sided = false
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.modulate = Color(.13, .07, .03); l.visibility_range_end = 45.0; l.alpha_cut = Label3D.ALPHA_CUT_OPAQUE_PREPASS; l.font = load("res://fonts/archipel_titre.woff2"); c.add_child(l)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.modulate = Color(.13, .07, .03); l.visibility_range_end = 45.0; l.alpha_cut = Label3D.ALPHA_CUT_OPAQUE_PREPASS; l.font = load("res://fonts/fossile_texte.woff2"); c.add_child(l)
 	l.text = t
 	for z in [84, 68, 56, 46, 38, 32, 26, 22]:
 		l.font_size = z; var q := l.font.get_multiline_string_size(t, HORIZONTAL_ALIGNMENT_CENTER, 380.0, z, -1, TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE)
 		if q.y <= 190.0 and q.x <= 380.0: break
-func clarte(b: String) -> float: ## luminance moyenne du modele, pour que la peinture ait la meme couleur sur tous les materiaux
+func clarte(b: String) -> float: ## luminance moyenne des faces visibles du modele (dessous exclu), pour que la peinture ait la meme couleur sur tous les materiaux
 	if _clarte.has(b): return _clarte[b]
-	var t := 0.0; var n := 0
+	var t := 0.0; var n := 0.0
 	if Models.has(modele(b)):
 		var m := Models.mesh(modele(b))
 		for su in m.get_surface_count():
-			var a: Variant = m.surface_get_arrays(su)[Mesh.ARRAY_COLOR]
-			if a is PackedColorArray: for i in range(0, a.size(), maxi(1, a.size() / 400)): var q: Color = a[i]; t += q.r * .3 + q.g * .59 + q.b * .11; n += 1
-	_clarte[b] = maxf(.02, t / n) if n else COULEURS[matiere(b)].get_luminance()
+			var a := m.surface_get_arrays(su); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			if not a[Mesh.ARRAY_COLOR] is PackedColorArray: continue
+			var co: PackedColorArray = a[Mesh.ARRAY_COLOR]; var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] is PackedInt32Array else PackedInt32Array(range(v.size()))
+			for i in range(0, ix.size() - 2, 3):
+				var f := (v[ix[i + 1]] - v[ix[i]]).cross(v[ix[i + 2]] - v[ix[i]]); var s_ := f.length()
+				if f.y > .3 * s_: continue # Godot tourne dans l'autre sens : ce produit pointe vers l'interieur
+				var q := co[ix[i]]; t += (q.r * .3 + q.g * .59 + q.b * .11) * s_; n += s_
+	_clarte[b] = maxf(.02, t / n) if n > 0.0 else COULEURS[matiere(b)].get_luminance()
 	return _clarte[b]
 
 # ------------------------------------------------------------------ toits : des cases voisines dans le sens de la pente forment un seul grand toit
 var _demis := {}; var _pignons := {} ## materiau -> [moitie avant, moitie arriere] ; [triangle, carre du dessous]
-func _demi_toits(mt: String) -> Array: ## moities avant et arriere du modele : au faitage, puis en pan courant (la planche de faitage y laisse place aux tuiles)
+func _demi_toits(mt: String) -> Array: ## pans avant et arriere du modele : coiffes du faitage, puis nus (en plein pan)
 	if _demis.has(mt): return _demis[mt]
 	var l := []; var b: String = par_forme.toit[mt]
 	if not Models.has(modele(b)):
 		for k in [0, 1]: l.append(_prisme(_dalle(-1.5 * (1 - k), 0.0 if k == 0 else 1.5, 1.5 * k), COULEURS[mt] * 1.1))
 		_demis[mt] = l + l; return _demis[mt]
-	for cote in [-1.0, 1.0]:
-		var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var m := Models.mesh(modele(b))
-		for su in m.get_surface_count():
-			var a := m.surface_get_arrays(su); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]; var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
-			var co: PackedColorArray = a[Mesh.ARRAY_COLOR] if a[Mesh.ARRAY_COLOR] else PackedColorArray(); var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV] if a[Mesh.ARRAY_TEX_UV] else PackedVector2Array()
-			for t in range(0, ix.size(), 3):
-				if (v[ix[t]].z + v[ix[t + 1]].z + v[ix[t + 2]].z) * cote < 0: continue
-				for k in 3:
-					var i := ix[t + k]; st.set_normal(n[i])
-					if co: st.set_color(co[i])
-					if uv: st.set_uv(uv[i])
-					var p := v[i]; p.z = maxf(0.0, p.z * cote) * cote; st.add_vertex(p)
-		# le modele n'a pas de face a y = 0 (prevue contre un mur) : a mi-pente on verrait le jour entre deux demi-pans
-		var bois: Color = COULEURS["fer" if mt == "fer" else "bois"] * 0.6; var aile := bois * 0.7
-		for r in [[-1.5, 1.5, 1.40, 1.53, aile], [-1.45, -1.35, 0.0, 1.43, bois], [1.35, 1.45, 0.0, 1.43, bois]]:
-			var y := -0.02 if r[4] == aile else 0.0; var q := [Vector3(r[0], y, r[2] * cote), Vector3(r[1], y, r[2] * cote), Vector3(r[1], y, r[3] * cote), Vector3(r[0], y, r[3] * cote)]
-			for k in ([0, 1, 2, 0, 2, 3] if cote < 0 else [0, 2, 1, 0, 3, 2]):
-				st.set_normal(Vector3.DOWN); st.set_color(Color(r[4], 1.0)); st.set_uv(Vector2(.05, 0)); st.add_vertex(q[k])
-		for x in [-1.46, 1.34]: # et derriere le pied de chaque chevron
-			var q := [Vector3(x, 0.01, 1.5 * cote), Vector3(x + 0.12, 0.01, 1.5 * cote), Vector3(x + 0.12, -0.12, 1.5 * cote), Vector3(x, -0.12, 1.5 * cote)]
-			for k in ([0, 1, 2, 0, 2, 3] if cote < 0 else [0, 2, 1, 0, 3, 2]):
-				st.set_normal(Vector3(0, 0, -cote)); st.set_color(Color(bois, 1.0)); st.set_uv(Vector2(.05, 0)); st.add_vertex(q[k])
-		st.index(); l.append(st.commit())
-	for k in 2: l.append(_courant(l[k], -1.0 if k == 0 else 1.0, {"bois": 0.2, "pierre": 0.15, "brique": 0.3}.get(mt, 0.5)))
-	_demis[mt] = l
+	var n: Node3D = Models.scene(modele(b)).instantiate(); var f := n.find_child("faitage", true, false) as MeshInstance3D
+	for coiffe in [true, false]:
+		for cote in [-1.0, 1.0]:
+			var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var plan := [Plane(Vector3(0, 0, -cote), 0.0)]
+			_verse(st, Models.mesh(modele(b)), plan)
+			if coiffe and f: _verse(st, f.mesh, plan)
+			st.index(); l.append(st.commit())
+	n.free(); _demis[mt] = l
 	return l
-## Demi-pan sans planche de faitage : ses dix derniers centimetres reprennent les tuiles d'un rang plus bas (pas : hauteur d'un motif).
-static func _courant(m: Mesh, cote: float, pas: float) -> Mesh:
-	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var fin := 0.1
-	var haut := Plane(Vector3(0, 0, -cote), -fin); var h2 := Plane(Vector3(0, 0, -cote), -pas); var b2 := Plane(Vector3(0, 0, cote), fin + pas)
+## Verse un maillage dans st, taille sous chaque plan : normales, couleurs et codes suivent la coupe ; une face couchee sur un plan disparait.
+static func _verse(st: SurfaceTool, m: Mesh, plans: Array, t := Transform3D.IDENTITY, tn := Basis.IDENTITY) -> void:
 	for su in m.get_surface_count():
 		var a := m.surface_get_arrays(su); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]; var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 		var co: PackedColorArray = a[Mesh.ARRAY_COLOR] if a[Mesh.ARRAY_COLOR] else PackedColorArray(); var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV] if a[Mesh.ARRAY_TEX_UV] else PackedVector2Array()
-		for t in range(0, ix.size(), 3):
-			var p := PackedVector3Array([v[ix[t]], v[ix[t + 1]], v[ix[t + 2]]]); var bas := maxf(p[0].y, maxf(p[1].y, p[2].y)) < 0.11; var toit := true
-			for q in p: toit = toit and q.y > 1.5 - absf(q.z) - 0.3
-			for x in [[p if bas else _coupe(p, [haut]), Vector3.ZERO], [_coupe(p, [h2, b2], n[ix[t]].z * cote > -0.5) if toit else PackedVector3Array(), Vector3(0, pas, -cote * pas)]]:
-				var l: PackedVector3Array = x[0]
-				for k in range(1, l.size() - 1):
-					for e in [0, k, k + 1]:
-						var j := ix[t + e] if l == p else ix[t]
-						st.set_normal(n[j]); st.set_color(co[j] if co else Color.GRAY); st.set_uv(uv[j] if uv else Vector2(.05, 0)); st.add_vertex(l[e] + x[1])
-	st.index(); return st.commit()
-static func _coupe(p: PackedVector3Array, plans: Array, strict := true) -> PackedVector3Array: ## garde ce qui est sous chaque plan ; strict : une face couchee sur le premier part aussi
-	for i in plans.size():
-		var pl: Plane = plans[i]; var hors := 0; var sur := 0
-		for q in p:
-			var d := pl.distance_to(q)
-			if d > 0.0001: hors += 1
-			elif d > -0.0001: sur += 1
-		if i == 0 and hors + sur == p.size() and (strict or hors): return PackedVector3Array()
-		if hors == p.size(): return PackedVector3Array()
-		if hors: p = Geometry3D.clip_polygon(p, pl)
-	return p
+		for i in range(0, ix.size(), 3):
+			var p := []
+			for k in 3: var j := ix[i + k]; p.append([v[j], n[j], co[j] if co else Color.GRAY, uv[j] if uv else Vector2.ZERO])
+			for pl: Plane in plans:
+				p = _coupe(p, pl)
+				if p.is_empty(): break
+			for k in range(1, p.size() - 1):
+				for e in [0, k, k + 1]: st.set_normal((tn * p[e][1]).normalized()); st.set_color(p[e][2]); st.set_uv(p[e][3]); st.add_vertex(t * p[e][0])
+static func _coupe(p: Array, pl: Plane) -> Array: ## garde ce qui est sous le plan ; un sommet : [place, normale, couleur, uv]
+	var d := []; var hors := 0; var sur := 0
+	for q in p:
+		var x := pl.distance_to(q[0]); d.append(x)
+		if x > 1e-5: hors += 1
+		elif x > -1e-5: sur += 1
+	if hors + sur == p.size(): return []
+	if hors == 0: return p
+	var r := []
+	for i in p.size():
+		var j := (i + 1) % p.size()
+		if d[i] <= 1e-5: r.append(p[i])
+		if (d[i] > 1e-5 and d[j] < -1e-5) or (d[j] > 1e-5 and d[i] < -1e-5):
+			var k: float = d[i] / (d[i] - d[j]); r.append([p[i][0].lerp(p[j][0], k), p[i][1].lerp(p[j][1], k), p[i][2].lerp(p[j][2], k), p[i][3].lerp(p[j][3], k)])
+	return r
 static func _dalle(z0: float, ya: float, yb: float) -> PackedVector3Array: ## demi-pan de toit, de z0 a z0 + 1,5
 	var q := PackedVector3Array()
 	for v in [Vector2(z0, ya), Vector2(z0 + 1.5, yb)]: for x in [-1.5, 1.5]: for dy in [0.08, -0.16]: q.append(Vector3(x, v.y + dy, v.x))
@@ -395,22 +393,9 @@ func _pignon(mt: String) -> Array:
 	return l
 static func _taille(m: Mesh, fin: float, plein: bool) -> Mesh: ## moitie gauche du mur (x de -1,5 a 0, y de 0 a 1,5), tournee dans le plan z, coupee sous la pente
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var plans := [Plane(Vector3(1, 0, 0), 0.0), Plane(Vector3(0, 1, 0), 1.5)]
-	if not plein: plans[1] = Plane(Vector3(-1, 1, 0).normalized(), 1.5 / sqrt(2.0))
-	for su in m.get_surface_count():
-		var a := m.surface_get_arrays(su); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]; var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
-		var co: PackedColorArray = a[Mesh.ARRAY_COLOR] if a[Mesh.ARRAY_COLOR] else PackedColorArray(); var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV] if a[Mesh.ARRAY_TEX_UV] else PackedVector2Array()
-		for t in range(0, ix.size(), 3):
-			var p := PackedVector3Array([v[ix[t]], v[ix[t + 1]], v[ix[t + 2]]]); var i := ix[t]
-			for pl: Plane in plans:
-				var hors := 0
-				for q in p: if pl.distance_to(q) > 0.0: hors += 1
-				if hors == p.size(): p.clear()
-				elif hors: p = Geometry3D.clip_polygon(p, pl)
-			for k in range(1, p.size() - 1):
-				for e in [0, k, k + 1]: # x du mur -> z du pignon, epaisseur -> x
-					var q := p[e]; st.set_normal(Vector3(-n[i].z, n[i].y, n[i].x)); st.set_color(co[i] if co else Color.GRAY); st.set_uv(uv[i] if uv else Vector2(.05, 0)); st.add_vertex(Vector3(-q.z * fin, q.y, q.x))
-	return st.commit()
+	var pente := Plane(Vector3(0, 1, 0), 1.5) if plein else Plane(Vector3(-1, 1, 0).normalized(), 1.5 / sqrt(2.0))
+	_verse(st, m, [Plane(Vector3(1, 0, 0), 0.0), pente], Transform3D(Basis(Vector3(0, 0, 1), Vector3(0, 1, 0), Vector3(-fin, 0, 0)), Vector3.ZERO), Basis(Vector3(0, 0, 1), Vector3(0, 1, 0), Vector3(-1, 0, 0)))
+	st.index(); return st.commit()
 ## Recompose tous les toits d'une grille apres une pose ou un retrait. Grille d'essai (plan) : g.rots donne les angles, g.noeuds les noeuds a remplir.
 func toits(g: Dictionary) -> void:
 	for c: Vector4i in g.cells:

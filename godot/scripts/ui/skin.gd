@@ -11,10 +11,6 @@ static var _cache := {}
 ## Disposition : [ancre x, ancre y, marge x, marge y] ; hot[4] = "h", "v" ou "arc" ; bous[4] = "bande" ou "cadran" ; niv [] = au-dessus de la barre rapide.
 ## clair : chiffres sombres sur les cases ; case : couleur et contour des chiffres ; obj [decalage y, retrait] : pose de l'objet dans sa case ; mg : marges des fenetres.
 const PEAUX: Array[Dictionary] = [
-	{"id": "archipel", "n": "Archipel voxel", "d": "Planches, herbe et petites îles : des objets voxel sans cadre.", "fs": .96, "ft": 1.14, "tex": "", "onglets": "haut", "clair": false, "case": ["#ffffff", "#35190a"], "obj": [-.17, .15], "mg": [36, 30, 36, 34], "viseur": "point",
-	"encre": "#35190a", "doux": "#7a4520", "accent": "#a3301f", "accent2": "#3f7f1b", "sur": "#fff6dd", "bien": "#2f6a17", "mal": "#b02a1c", "voile": "#0f3a52", "hud": "#35190a", "titre": "#35190a", "barre": "#e34a3b",
-	"vie": "#e23b30", "faim": "#e5682a", "soif": "#2f9fe0", "endurance": "#ffd63a", "chaleur": "#ff8a2a", "souffle": "#8fd8ff", "br": ["#4f9a24", "#2f8fc0", "#d9a017", "#c93a2b", "#8d63bd"], "btn": ["#ffffff", "#ffffff", "#ffffff", "#e6e0d6"], "ong": ["#fff3d6", "#35190a", "#35190a"],
-	"vit": [0, 1, 0, 0], "vits": [310, 180], "hot": [1, 1, -31, -20, "h"], "bous": [.5, 0, 0, 10, "bande"], "heure": [0, 0, 0, 0], "heures": [420, 96], "but": [0, 0, 0, 92], "niv": [], "notif": [1, .5, -26, 40], "disc": [0, 1, 26, -190], "alerte": [.5, 0, 0, 92]},
 	{"id": "fossile", "n": "Le Fossile", "d": "Roche en strates, os d'ivoire et gemmes d'ambre.", "fs": 1.10, "ft": .98, "tex": "strates", "onglets": "haut", "clair": false, "case": ["#fff6e2", "#14090c"], "obj": [0, .13], "mg": [44, 32, 44, 42], "viseur": "os",
 	"encre": "#efe8d6", "doux": "#c0a8a0", "accent": "#ffc23d", "accent2": "#ff8a5c", "sur": "#24161b", "bien": "#a9d66a", "mal": "#ff8a6c", "voile": "#0d0709", "hud": "#efe8d6", "titre": "#efe8d6", "barre": "#f7a823",
 	"vie": "#f7a823", "faim": "#ffb52e", "soif": "#ffc95a", "endurance": "#e2d2a4", "chaleur": "#ff9a3c", "souffle": "#cfe8ee", "br": ["#a9d66a", "#ffc23d", "#e2d2a4", "#ff8a5c", "#c9a7d8"], "btn": ["#24161b", "#24161b", "#fff3cf", "#a58a88"], "ong": ["#efe8d6", "#fff3cf", "#24161b"],
@@ -66,15 +62,13 @@ static func appliquer(k: int) -> void:
 	s = PEAUX[i]
 	_th = null
 static func choisir(k: int) -> void:
-	appliquer(wrapi(k, 0, PEAUX.size()))
+	appliquer(k)
 	Settings.put("habillage", i)
 	(Engine.get_main_loop() as SceneTree).call_group("ui_peau", "repeindre")
 static func P() -> GDScript:
 	return load("res://scripts/ui/peaux.gd")
 static func So() -> GDScript: ## habillage Sobre, celui par defaut
 	return load("res://scripts/ui/sobre.gd")
-static func A() -> GDScript: ## dessins de l'habillage Archipel
-	return load("res://scripts/ui/archipel.gd")
 static func col(k: String, a := 1.0) -> Color:
 	if k == "encre_champ" and not s.has(k):
 		k = "encre"
@@ -98,8 +92,6 @@ static func tex(n: String) -> Texture2D:
 	return _res(DIR + "tex/%s.png" % n)
 static func ico(n: String) -> Texture2D:
 	return _res(DIR + "icones/%s.svg" % n)
-static func voxel(n: String) -> Texture2D:
-	return _res(DIR + "voxel/%s.png" % n)
 static func px(n: float, titre := false) -> int: ## jamais sous 17 : on ne lirait plus
 	return maxi(17, roundi(n * (s.ft if titre else s.fs)))
 ## Icone d'objet telle que l'habillage la montre : silhouette au soleil, pixels d'ecran a cristaux, ou couleurs du jeu.
@@ -189,8 +181,6 @@ static func theme() -> Theme:
 	t.default_font_size = px(18)
 	t.set_color("font_color", "Label", col("encre"))
 	var bt := Vector4(18, 8, 18, 8)
-	if s.id == "archipel": # le relief prend le haut et la droite du bouton
-		bt = Vector4(16, 14, 24, 6)
 	for ty in ["Button", "Onglet", "Rouge", "Vert"]:
 		if ty != "Button":
 			t.set_type_variation(ty, "Button")
@@ -480,9 +470,6 @@ static func boite(ci: RID, r: Rect2, g: String, e := 0) -> void:
 			return
 	if s.id == "lignes":
 		P().boite_lignes(ci, r, g, e)
-		return
-	if s.id == "archipel":
-		A().boite_archipel(ci, r, g, e)
 		return
 	if g in ["rouge", "vert"]:
 		g = "bouton"

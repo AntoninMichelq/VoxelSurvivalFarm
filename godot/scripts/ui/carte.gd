@@ -132,7 +132,7 @@ func _dessine(t: Control) -> void:
 	var ci := t.get_canvas_item()
 	var z := t.size
 	var sombre: bool = Peau.col("encre").get_luminance() > .5
-	var fond: Color = {"archipel": Color("#7cc4e0"), "cyanotype": Color("#cfe0ee"), "balise": Color("#a9b665"), "lignes": Color("#e6eaed"), "sachets": Color("#e9edfa")}.get(Peau.s.id, Peau.col("voile").lightened(.08) if sombre else Color("#d9c79c"))
+	var fond: Color = {"cyanotype": Color("#cfe0ee"), "balise": Color("#a9b665"), "lignes": Color("#e6eaed"), "sachets": Color("#e9edfa")}.get(Peau.s.id, Peau.col("voile").lightened(.08) if sombre else Color("#d9c79c"))
 	Peau.rect(ci, Rect2(Vector2.ZERO, z), fond)
 	var pas := 64.0 # quadrillage de l'inconnu
 	while pas * _ech < 46:

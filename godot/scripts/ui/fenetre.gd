@@ -14,9 +14,8 @@ var nom := ""
 var voile := .55
 var sans_cadre := false
 var fermable := true
-var plein_cadre := false ## ecran entier compose dans `scene`, 1600 x 900, agrandi d'un bloc (habillage Archipel)
+var plein_cadre := false ## ecran entier compose dans `scene`, 1600 x 900, agrandi d'un bloc
 var scene: Control
-var coin_onglets := Vector2(24, 868)
 var cadre: PanelContainer
 var corps: VBoxContainer
 var tete: HBoxContainer
@@ -92,7 +91,7 @@ func _ready() -> void:
 	_finir()
 func _finir() -> void:
 	_bulle = PanelContainer.new()
-	_bulle.add_theme_stylebox_override("panel", Peau.style("bulle", 0, Vector4(24, 22, 28, 18) if Peau.s.id == "archipel" else Vector4(16, 12, 16, 12)))
+	_bulle.add_theme_stylebox_override("panel", Peau.style("bulle", 0, Vector4(16, 12, 16, 12)))
 	_bulle.mouse_filter = MOUSE_FILTER_IGNORE
 	_bulle.visible = false
 	_bulle.z_index = 50
@@ -249,31 +248,7 @@ func _placer() -> void:
 			_tabs.position = Vector2(r.position.x - _tabs.size.x - 14, r.position.y + 54)
 		"droite":
 			_tabs.position = Vector2(r.end.x + 6, r.position.y + 54)
-func _planche(t: String, f: Callable, p: Vector2) -> Button: ## petit bouton de bois, sous les panneaux
-	var b := W.btn(t, f, "", "Onglet")
-	b.focus_mode = FOCUS_NONE
-	b.add_theme_font_size_override("font_size", 19)
-	for e in ["normal", "hover", "pressed", "hover_pressed"]:
-		var st: StyleBox = theme.get_stylebox(e, "Onglet").duplicate()
-		st.genre = "onglet"
-		st.etat = {"normal": 0, "hover": 1}.get(e, 2)
-		st.content_margin_top = 4
-		st.content_margin_bottom = 0
-		b.add_theme_stylebox_override(e, st)
-	poser(b, Rect2(p, Vector2(Peau.A().larg(t, 19) + 30, 30)))
-	b.clip_text = true
-	return b
 func _onglets() -> void:
-	if plein_cadre: # petites planches dans un coin libre
-		var x := coin_onglets.x
-		for o in ONGLETS:
-			var t: String = {"inventaire": "Sac", "competences": "Arbre"}.get(o[0], o[1])
-			var b := _planche(t, func(): if o[0] != nom and hud: hud.ouvrir(o[0]), Vector2(x, coin_onglets.y))
-			b.toggle_mode = true
-			b.button_pressed = o[0] == nom
-			b.pressed.connect(func(): b.button_pressed = o[0] == nom)
-			x += b.size.x + 8
-		return
 	var haut: bool = Peau.s.onglets == "haut"
 	_tabs = W.hb(8) if haut else W.vb(10)
 	add_child(_tabs)

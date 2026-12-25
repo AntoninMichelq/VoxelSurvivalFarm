@@ -3,7 +3,6 @@ extends Control
 const Peau := preload("res://scripts/ui/skin.gd")
 const W := preload("res://scripts/ui/w.gd")
 const Case := preload("res://scripts/ui/case.gd")
-const A := preload("res://scripts/ui/archipel.gd")
 const So_ := preload("res://scripts/ui/sobre.gd")
 const B := preload("res://scripts/ui/betes.gd")
 const METEO := {"clair": "Clair", "pluie": "Pluie", "orage": "Orage", "neige": "Neige", "brume": "Brume", "tempete_sable": "Tempête de sable", "cendres": "Pluie de cendres"}
@@ -54,19 +53,14 @@ var _but_t := 14.0
 var _but_n := -1
 var _xp_vu := -1
 var _proche := {}
-var _arch := false ## habillage Archipel, version sobre
 var _lieu_t := 7.0 ## jour, biome et temps sous l'heure
 var _bous_a := 0.0
 var _lieu_a := 1.0
 var _jour := -1
-var _noms_t := 0.0
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	theme = Peau.theme()
-	_arch = Peau.s.id == "archipel"
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-	if _arch:
-		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	mouse_filter = MOUSE_FILTER_IGNORE
 	var z: Array = Peau.s.vits
 	_vis = _pose(Vector2(10, 10), _d_viseur)
@@ -82,7 +76,7 @@ func _ready() -> void:
 	_bonus = _pose(Vector2(480, 44), _d_bonus) # cinq repas et potions à la fois
 	_annonce = _pose(Vector2(900, 130), _d_annonce)
 	_alerte = _pose(P.alerte_taille(), _d_alerte)
-	_equipe = _pose(Vector2(200, 34 * 8) if not _arch else Vector2(400, 110), _d_equipe)
+	_equipe = _pose(Vector2(200, 34 * 8), _d_equipe)
 	_troupe = _pose(Vector2(330, 160), _d_troupe)
 	_niv.visible = Peau.s.niv != [-1]
 	_notif = W.vb(8)
@@ -139,27 +133,9 @@ func _placer() -> void:
 		if Peau.s.id == "vitrail" and size.x < 1400:
 			_bous.size.x = 340
 	_ancre(_bous, Peau.s.bous)
-	if _arch:
-		_vit.position = Vector2(0, size.y - 180)
-		_niv.position = _hot.position + Vector2(0, -74)
-		_notif.size = Vector2(380, 260)
-		_ancre(_notif, Peau.s.notif)
-		_notif.position.y = minf(_notif.position.y, _niv.position.y - 24 - _notif.size.y) # au-dessus des points a depenser
-		_saisie.custom_minimum_size.x = minf(420, size.x * .5 - 250) # ecran etroit : l'invite du milieu garde sa place
-		_disc.size = Vector2(minf(430, size.x * .5 - 240), 220)
-		_disc.position = Vector2(26, size.y - 190 - _disc.size.y)
-		_joueurs.position = Vector2(size.x * .5 - 130, 150)
-		_annonce.position = Vector2(size.x * .5 - 450, size.y * .14)
-		_bonus.position = Vector2(size.x * .5 - 240, size.y - 66)
-		_equipe.position = Vector2(size.x - _equipe.size.x, 0)
-		_vit.scale = Vector2.ONE
-		if _hot.position.x < 330: # grande interface sur petit ecran : les jauges se serrent
-			_vit.scale = Vector2.ONE * maxf(.6, _hot.position.x / 330)
-			_vit.position.y = size.y - 180 * _vit.scale.y
-		return
 	_serrer(_vit, Peau.s.vit, 44 if Peau.s.id == "lignes" else 24)
 	if Peau.s.niv == []:
-		_niv.position = Vector2(_hot.position.x + (_hot.size.x - _niv.size.x) * .5, _hot.position.y - _niv.size.y - (4 if Peau.s.id != "archipel" else 16))
+		_niv.position = Vector2(_hot.position.x + (_hot.size.x - _niv.size.x) * .5, _hot.position.y - _niv.size.y - 4)
 	elif _niv.visible:
 		_ancre(_niv, Peau.s.niv)
 	if Peau.s.id == "lignes":
@@ -176,7 +152,7 @@ func _placer() -> void:
 	_joueurs.position = Vector2(size.x * .5 - 130, 150)
 	_annonce.position = Vector2(size.x * .5 - 450, size.y * .24)
 	if Peau.s.hot[4] == "h": # au-dessus de la barre rapide, et du niveau quand il la surmonte
-		_bonus.position = Vector2(_hot.position.x + _hot.size.x * .5 - 240, (_niv.position.y - (62 if Peau.s.id in ["archipel", "balise"] else 48)) if Peau.s.niv == [] and _niv.position.y < _hot.position.y else _hot.position.y - 62)
+		_bonus.position = Vector2(_hot.position.x + _hot.size.x * .5 - 240, (_niv.position.y - (62 if Peau.s.id == "balise" else 48)) if Peau.s.niv == [] and _niv.position.y < _hot.position.y else _hot.position.y - 62)
 	else:
 		_bonus.position = Vector2(size.x * .5 - 240, size.y - 118)
 	_equipe.position = Vector2(18, maxf(_but.position.y + 128 if _but.position.y < size.y * .4 and _but.position.x < 200 else size.y * .3, _vit.position.y + _vit.size.y + 10 if Peau.s.vit[1] == 0 else 0.0))
@@ -204,7 +180,6 @@ func _process(dt: float) -> void:
 	var p := Game.player
 	if p == null or not Game.running:
 		return
-	_noms_t = maxf(0, _noms_t - dt)
 	_touche = maxf(0, _touche - dt)
 	_nom_t = maxf(0, _nom_t - dt)
 	_ann_t = maxf(0, _ann_t - dt)
@@ -219,7 +194,7 @@ func _process(dt: float) -> void:
 	if _cache:
 		return
 	_vis.queue_redraw()
-	_annonce.position.y = maxf(size.y * (.14 if _arch else .24), _cib_bas) # une fiche de bete visee repousse le titre
+	_annonce.position.y = maxf(size.y * .24, _cib_bas) # une fiche de bete visee repousse le titre
 	_annonce.queue_redraw()
 	_t30 -= dt
 	_t5 -= dt
@@ -231,7 +206,7 @@ func _process(dt: float) -> void:
 		if _nom_t > 0:
 			_hot.queue_redraw()
 		_proche = _plus_proche()
-		_alerte.visible = not _proche.is_empty() and not _arch
+		_alerte.visible = not _proche.is_empty()
 		if _proche:
 			_alerte.queue_redraw()
 	if _t5 <= 0:
@@ -245,12 +220,10 @@ func _process(dt: float) -> void:
 		_but.queue_redraw()
 		_joueurs.visible = _saisie.visible and Net.online
 		_joueurs.queue_redraw()
-		if _equipe.visible != (Net.online and Net.players.size() > 1):
-			_noms_t = 6.0
 		_equipe.visible = Net.online and Net.players.size() > 1
 		_equipe.queue_redraw()
 		_compagnons(.25)
-		_troupe.position = Vector2(size.x - _troupe.size.x - 18, (118.0 if _equipe.visible and _arch else 16.0) if _arch else _bous.position.y + _bous.size.y + 60)
+		_troupe.position = Vector2(size.x - _troupe.size.x - 18, _bous.position.y + _bous.size.y + 60)
 		for id in _alertes.keys():
 			var c = Game.creatures.list.get(id) if Game.creatures else null
 			if c == null or c.dead or _t - _alertes[id].t > 14 and not c.get("hunting"):
@@ -263,26 +236,14 @@ func _discretion(dt: float) -> void:
 	_but_t -= dt
 	var p := Game.player
 	if p.xp != _xp_vu:
-		_niv_t = (4.5 if _arch else 7.0) if _xp_vu >= 0 or not _arch else 0.0
+		_niv_t = 7.0
 		_xp_vu = p.xp
-	if _arch:
-		_lieu_t -= dt
-		if Game.day != _jour:
-			_jour = Game.day
-			_lieu_t = maxf(_lieu_t, 7.0)
-		var froid: bool = absf(p.exposure if p.get("exposure") != null else 0.0) > .45
-		_lieu_a = move_toward(_lieu_a, 1.0 if not d or _lieu_t > 0 or froid else 0.0, dt * 2)
-		if _lieu_a > 0 and _lieu_a < 1:
-			_heure.queue_redraw()
-		# la boussole ne sert que s'il y a un cap a suivre
-		_bous_a = move_toward(_bous_a, 1.0 if not d or hud.reperes or hud.sac_mort is Vector3 else 0.0, dt * 2)
-		_bous.modulate.a = _bous_a
 	var n := _suivi(p)
 	if n != _but_n:
 		_but_n = n
 		_but_t = 12.0
 	var coin: bool = Peau.s.niv != [] and Peau.s.id != "patchwork"
-	_niv.modulate.a = move_toward(_niv.modulate.a, 1.0 if not d or coin or _niv_t > 0 or (_nom_t > 0 or p.points > 0) and not _arch or Peau.s.id == "patchwork" else 0.0, dt * 3)
+	_niv.modulate.a = move_toward(_niv.modulate.a, 1.0 if not d or coin or _niv_t > 0 or (_nom_t > 0 or p.points > 0) or Peau.s.id == "patchwork" else 0.0, dt * 3)
 	_but.modulate.a = move_toward(_but.modulate.a, 1.0 if not d or _but_t > 0 or Peau.s.hot[4] == "arc" else 0.0, dt * 2)
 func _suivi(p: Node) -> int: ## change quand ce qui est suivi avance (objectif, ou mission du tutoriel) ; -1 : rien
 	var q: Dictionary = p.progress.tuto.affiche()
@@ -304,7 +265,7 @@ func _plus_proche() -> Dictionary: ## la bete en chasse la plus proche
 
 # ------------------------------------------------------------------ compagnons
 func _compagnons(dt: float) -> void:
-	_troupe_l = [] if Game.dressage == null else Game.dressage.miennes().filter(func(f): return (f.ordre in B.ACTIFS or f.terre > 0.0) and f.cid != Game.player.mount or f.cid == Game.player.mount and not _arch and Peau.s.id != "sobre")
+	_troupe_l = [] if Game.dressage == null else Game.dressage.miennes().filter(func(f): return (f.ordre in B.ACTIFS or f.terre > 0.0) and f.cid != Game.player.mount or f.cid == Game.player.mount and Peau.s.id != "sobre")
 	_troupe_l.sort_custom(func(a, b): return a.cid < b.cid)
 	_selle_t = maxf(0, _selle_t - dt)
 	if Game.player.mount != _monte:
@@ -330,13 +291,13 @@ func _d_troupe(c: Control) -> void:
 	_vignettes(c)
 func _rappel(ci: RID) -> void: ## le rappel des touches en selle, sous le viseur
 	if _selle_t <= 0: return
-	var l := _touches_selle().map(func(e): return _mots("[%s] %s" % e))
+	var l := _touches_selle().map(func(e): return [e, W.largeur_touche(e[0]) + 8 + Peau.largeur(e[1], 18)])
 	var y := size.y * .5 + 98
-	var n := 3 if _arch or size.x > 1100 else 2
+	var n := 3 if size.x > 1100 else 2
 	for k in range(0, l.size(), n):
 		var r := l.slice(k, k + n)
 		var q := Vector2((size.x - r.reduce(func(s, m): return s + m[1] + 14, -14.0)) * .5, y)
-		for m in r: _ligne_touches(ci, q, m[0]); q.x += m[1] + 14
+		for m in r: Peau.texte(ci, q + Vector2(W.touche(ci, q, m[0][0], Color.WHITE) + 8, 0), m[0][1], 18, Color.WHITE, 0, false, 7); q.x += m[1] + 14
 		y += 36
 func _vignettes(c: Control) -> Rect2:
 	var ci := c.get_canvas_item()
@@ -354,7 +315,6 @@ func _vignettes(c: Control) -> Rect2:
 		if ko:
 			var t := "%d:%02d" % [int(f.terre) / 60, int(f.terre) % 60]
 			if so: So_.ecrit(ci, q.position + Vector2(24, 46), t, 17, So_.DANGER, 1, 600)
-			elif _arch: A.ecrit(ci, q.position + Vector2(24, 46), t, 18, Color("#ff8a76"), 1, true, true)
 			else: Peau.texte(ci, q.position + Vector2(24, 64), t, 17, Color("#ff8a76"), 1)
 		elif so: So_.jauge(ci, Rect2(q.position + Vector2(5, 47), Vector2(38, 4)), v, So_.DANGER if v < .35 else So_.ENCRE)
 		else: Peau.rect(ci, Rect2(q.position + Vector2(5, 47), Vector2(38, 5)), Color(0, 0, 0, .5)); Peau.rect(ci, Rect2(q.position + Vector2(5, 47), Vector2(38 * v, 5)), Color("#ff5b45") if v < .35 else Color("#7cc930"))
@@ -397,17 +357,17 @@ func _l_sauvage(id: int, lim: float) -> Array:
 			l.append(q)
 	return l
 func _rangees(ci: RID, x: float, y: float, l: Array) -> void: ## anciens habillages : les memes rangees, centrees sur x, au contour
-	var ec := func(e: Array, p: Vector2) -> float: return A.ecrit(ci, p, e[1], 20, _vif(e, 2), 0, true, true) if _arch else Peau.texte(ci, p + Vector2(0, 17), e[1], 18, _vif(e, 2), 0, false, 7)
+	var ec := func(e: Array, p: Vector2) -> float: return Peau.texte(ci, p + Vector2(0, 17), e[1], 18, _vif(e, 2), 0, false, 7)
 	for r in l:
 		var w := -8.0
 		for e in r:
-			w += 8 + (22.0 if e[0] == "picto" else e[3] if e[0] == "jauge" else e[2] if e[0] == "objet" else A.larg(e[1], 20) if _arch else Peau.largeur(e[1], 18))
+			w += 8 + (22.0 if e[0] == "picto" else e[3] if e[0] == "jauge" else e[2] if e[0] == "objet" else Peau.largeur(e[1], 18))
 		var q := Vector2(roundf(x - w * .5), y)
 		for e in r:
 			match e[0]:
 				"picto": Peau.icone(ci, e[1], Rect2(q + Vector2(0, 1), Vector2(22, 22)), _vif(e, 2), .8); q.x += 30
-				"jauge": A.jauge_plate(ci, Rect2(q + Vector2(0, 8), Vector2(e[3], 9)), clampf(e[1], 0, 1), Color("#ff5b45") if _vif(e, 2) != Color.WHITE else Color("#ffd24a")); q.x += e[3] + 8
-				"objet": A.objet(ci, e[1], Rect2(q - Vector2(0, 1), Vector2.ONE * e[2]), e[3]); q.x += e[2] + 8
+				"jauge": Peau.jauge(ci, Rect2(q + Vector2(0, 8), Vector2(e[3], 9)), clampf(e[1], 0, 1), Color("#ff5b45") if _vif(e, 2) != Color.WHITE else Color("#ffd24a")); q.x += e[3] + 8
+				"objet": W.objet(ci, e[1], Rect2(q - Vector2(0, 1), Vector2.ONE * e[2]), e[3]); q.x += e[2] + 8
 				_: q.x += ec.call(e, q) + 8
 		y += 28
 static func _vif(e: Array, i: int) -> Color: return Color("#ff9c8a") if e.size() > i and e[i] == So_.DANGER else Color.WHITE
@@ -422,9 +382,7 @@ func _etat() -> Dictionary:
 	var mo := _monture()
 	return {"monture": [mo.kind, B.vie(mo), _souffle(), ceili(mo.hp)] if mo else [], "vie": _vie_f, "pv": ceili(p.hp), "faim": p.hunger / 100.0, "soif": p.thirst / 100.0, "chaleur": clampf(.5 + .5 * (p.exposure if p.get("exposure") != null else 0.0), 0, 1), "endurance": _souffle() if mo else clampf(p.stam / (ms if ms else 100.0), 0, 1), "souffle": p.air / 100.0 if p.air < 99.5 else -1.0, "t": _t, "niv": p.level, "xp": clampf(_xp, 0, 1), "or": p.gold, "reste": maxi(0, need - p.xp), "points": p.points, "discret": Settings.v.get("discret", true)}
 func _d_vitales(c: Control) -> void:
-	if Game.player and _arch:
-		A.vitales(c.get_canvas_item(), _etat())
-	elif Game.player:
+	if Game.player:
 		Peau.P().vitales(c.get_canvas_item(), c.size, _etat())
 func _d_alerte(c: Control) -> void:
 	if _proche:
@@ -435,14 +393,6 @@ func _d_barre(c: Control) -> void:
 		return
 	var ci := c.get_canvas_item()
 	var P := Peau.P()
-	if _arch:
-		for i in 9:
-			A.raccourci(ci, Vector2(57 * i, 28), p.inv.slots[i], i == p.slot, "" if Settings.v.discret else str(i + 1))
-		var e = p.inv.slots[p.slot]
-		if e and _nom_t > 0:
-			var nm := Data.item_name(e.id)
-			A.ecrit(ci, Vector2(minf(57 * p.slot + 26, c.size.x - A.larg(nm, 21) * .5), -24), nm, 21, Color(1, 1, 1, minf(1, _nom_t * 2)), 1, true, true)
-		return
 	P.barre_fond(ci, c.size, p.slot)
 	if Peau.s.hot[4] == "arc":
 		P._rondin(ci, Vector2(250, 238), 134)
@@ -454,7 +404,7 @@ func _d_barre(c: Control) -> void:
 		return
 	var r: Rect2 = P.place(p.slot)
 	var arc: bool = Peau.s.hot[4] == "arc"
-	var q := Vector2(r.get_center().x, r.position.y - (12 if Peau.s.id != "archipel" else 6))
+	var q := Vector2(r.get_center().x, r.position.y - 12)
 	if arc:
 		q = Vector2(r.position.x - 10, r.get_center().y + 7)
 	var w := Peau.largeur(Data.item_name(s.id), 18) * .5
@@ -465,9 +415,6 @@ func _d_niveau(c: Control) -> void:
 	if Game.player == null:
 		return
 	var d := _etat()
-	if _arch:
-		A.niveau_(c.get_canvas_item(), c.size, d)
-		return
 	Peau.P().niveau(c.get_canvas_item(), c.size, d)
 	if d.points > 0 and Peau.s.niv == [] and _nom_t <= 0:
 		Peau.texte(c.get_canvas_item(), Vector2(c.size.x * .5, 12), "%d point%s à dépenser (%s)" % [d.points, "s" if d.points > 1 else "", Settings.key_name("competences")], 15, Color("#ffe07a"), 1, false, 7)
@@ -479,17 +426,11 @@ func _d_heure(c: Control) -> void:
 	var ex: float = p.exposure if p.get("exposure") != null else 0.0
 	var meteo: String = Game.world.local_weather(p.global_position) if Game.world else Game.weather
 	d.merge({"h": W.heure(Game.time), "t": Game.time, "jour": Game.day, "biome": _biome.get("n", "") if _biome else "", "temp": roundi(_temp), "meteo": meteo if METEO.has(meteo) else "clair", "meteo_n": METEO.get(meteo, "Clair"), "nuit": Game.is_night(), "etat": "" if absf(ex) < .3 else "tu gèles" if ex < 0 else "tu as trop chaud"}, true)
-	if _arch:
-		A.heure_(c.get_canvas_item(), d, _lieu_a)
-		return
 	Peau.P().heure(c.get_canvas_item(), c.size, d)
 func _d_equipe(c: Control) -> void: ## les amis, toujours visibles
 	if not Net.online:
 		return
 	var ci := c.get_canvas_item()
-	if _arch:
-		_tetes(ci, c.size.x)
-		return
 	var y := 0.0
 	var av: Dictionary = Game.players_root.get("avatars") if Game.players_root and Game.players_root.get("avatars") is Dictionary else {}
 	for id in Net.players:
@@ -502,27 +443,6 @@ func _d_equipe(c: Control) -> void: ## les amis, toujours visibles
 		if h != null:
 			Peau.jauge(ci, Rect2(26, y + 21, 110, 6), clampf(float(h) / maxf(1, float(a.get("max_hp") if a.get("max_hp") else 100)), 0, 1), Peau.col("barre"))
 		y += 34
-## Archipel : la tete de chaque ami, sa vie seulement s'il est blesse, son nom quelques secondes a l'arrivee.
-func _tetes(ci: RID, w: float) -> void:
-	var x := w - 66
-	var j := 1
-	var l := Net.players.keys()
-	l.sort()
-	for id in l:
-		if id == Net.me():
-			continue
-		var t: bool = id == 1 or j % 2 == 1
-		var r := Rect2(x - 3, 15, 46, 49) if t else Rect2(x - 3, 17, 40, 47.5)
-		var v: float = hud.vies.get(id, 1.0)
-		A.img(ci, "tete_1" if t else "tete_0", r, Color.WHITE if v > 0 else Color(.45, .45, .5))
-		if v <= 0:
-			Peau.icone(ci, "crane", Rect2(x + 9, 28, 22, 22), Color("#ff8a76"))
-		elif v < .97:
-			A.jauge_plate(ci, Rect2(x if t else x - 4, 66, 42, 10), v, Color("#ff5b45") if v < .4 else Color("#7cc930"))
-		if _noms_t > 0 or not Settings.v.discret or _saisie.visible:
-			A.ecrit(ci, Vector2(x + 20, 80 if j % 2 == 1 else 98), A.court(Net.players[id].nom, 17, 86), 17, Color(1, 1, 1, minf(1, _noms_t) if _noms_t > 0 else 1.0), 1, true, true) # sur deux rangs, un nom sur deux
-		j += 1
-		x -= 46
 func _arc(o: Vector2, q: float) -> PackedVector2Array:
 	var p := PackedVector2Array()
 	for j in 19:
@@ -537,17 +457,6 @@ func _d_but(c: Control) -> void:
 		return
 	var ci := c.get_canvas_item()
 	var n: int = q.v
-	if _arch:
-		var la := W.couper(q.txt, 22, 252, A)
-		Peau.icone(ci, "drapeau", Rect2(28, 6, 22, 22), Peau.A().JAUNE, .8)
-		for i in la.size():
-			A.ecrit(ci, Vector2(58, 6 + i * 23), la[i], 22, Color.WHITE, 0, true, true)
-		var yy := 6.0 + la.size() * 23 + 9
-		var nc := clampi(int(q.n), 4, 10)
-		Peau.rect(ci, Rect2(55, yy - 5, nc * 17 + 5, 20), Peau.A().BRUN)
-		A.cubes(ci, Vector2(58, yy), nc, n / float(q.n) * nc, 12, "vert", 17)
-		A.ecrit(ci, Vector2(68 + nc * 17, yy - 6), "%d / %d" % [n, int(q.n)], 21, Peau.A().CREME, 0, true, true)
-		return
 	var ha := Peau.col("accent") if Peau.s.id not in ["cyanotype", "lignes"] else Peau.col("hud")
 	if Peau.s.hot[4] == "arc": # au coeur du rondin
 		var lr := W.couper(q.txt, 16, 178)
@@ -576,11 +485,6 @@ func _d_bonus(c: Control) -> void:
 	var x: float = 240.0 - p.buffs.size() * 48.0
 	for b in p.buffs:
 		var e: Array = W.BONUS.get(b, [b, "plus"])
-		if _arch:
-			Peau.icone(ci, e[1], Rect2(x + 8, 8, 24, 24), Peau.A().JAUNE, .8)
-			A.ecrit(ci, Vector2(x + 38, 9), "%d:%02d" % [int(p.buffs[b] / 60), int(p.buffs[b]) % 60], 22, Color.WHITE, 0, true, true)
-			x += 96
-			continue
 		Peau.boite(ci, Rect2(x, 2, 90, 38), "hud")
 		Peau.icone(ci, e[1], Rect2(x + 11, 11, 20, 20), Peau.col("hud"))
 		Peau.texte(ci, Vector2(x + 79, 27), "%d:%02d" % [int(p.buffs[b] / 60), int(p.buffs[b]) % 60], 16, Peau.col("hud"), 2)
@@ -647,12 +551,7 @@ func _d_boussole(c: Control) -> void:
 			Peau.disque(ci, o + d, 10 * pu, Color("#e0341b") if e[4] else cl if bal else Color(0, 0, 0, .75))
 			Peau.icone(ci, e[2], Rect2(o + d - Vector2(7, 7) * pu, Vector2(14, 14) * pu), Color.WHITE if e[4] else Color("#c3cf7d") if bal else e[3])
 		return
-	var nu: bool = Peau.s.id == "archipel"
 	Peau.P().bande(ci, z)
-	if nu:
-		h = Color.WHITE
-	var oc := Color("#35190a") if nu else Color(0, 0, 0, .8)
-	var ep := 7 if nu else 0
 	var w := z.x * .5 - 30
 	var ech := w / deg_to_rad(80)
 	var mid := z.x * .5
@@ -664,9 +563,9 @@ func _d_boussole(c: Control) -> void:
 			continue
 		var al := clampf((w - absf(x)) / 50.0, 0, 1)
 		if j % 6 == 0:
-			Peau.texte(ci, Vector2(mid + x, 32 + y0), "NESO"[j / 6], 24, Color(ac if j == 0 and not nu and Peau.s.id != "cyanotype" else Color("#ffd63a") if j == 0 and nu else h, al), 1, true, ep, oc)
+			Peau.texte(ci, Vector2(mid + x, 32 + y0), "NESO"[j / 6], 24, Color(ac if j == 0 and Peau.s.id != "cyanotype" else h, al), 1, true)
 		elif j % 3 == 0:
-			Peau.texte(ci, Vector2(mid + x, 30 + y0), ["NE", "SE", "SO", "NO"][j / 6], 15, Color(h, al * .85), 1, false, ep, oc)
+			Peau.texte(ci, Vector2(mid + x, 30 + y0), ["NE", "SE", "SO", "NO"][j / 6], 15, Color(h, al * .85), 1, false)
 		else:
 			Peau.ligne(ci, Vector2(mid + x, 18 + y0), Vector2(mid + x, 29 + y0), Color(h, al * .6), 1.8)
 	pts.sort_custom(func(a, b): return a[1] > b[1])
@@ -678,8 +577,7 @@ func _d_boussole(c: Control) -> void:
 		Peau.icone(ci, e[2], Rect2(q - Vector2(r, r) * .68, Vector2(r, r) * 1.36), e[3] if not e[4] else Color.WHITE)
 		if absf(x) < 26 and not e[4]:
 			Peau.texte(ci, q + Vector2(0, 26), "%d m" % roundi(e[1]), 14, Color.WHITE, 1, false, 7)
-	if not nu:
-		Peau.remplir(ci, PackedVector2Array([Vector2(mid - 7, 4), Vector2(mid + 7, 4), Vector2(mid, 14)]), ac if Peau.s.id != "cyanotype" else h)
+	Peau.remplir(ci, PackedVector2Array([Vector2(mid - 7, 4), Vector2(mid + 7, 4), Vector2(mid, 14)]), ac if Peau.s.id != "cyanotype" else h)
 func _d_viseur(c: Control) -> void:
 	var p := Game.player
 	if p == null:
@@ -707,10 +605,8 @@ func _d_viseur(c: Control) -> void:
 			for j in 13:
 				q.append(o + Vector2.from_angle(-PI / 2 + a + (.5 - j / 12.0) * .9) * (118 + 20 * sin(j / 12.0 * PI)))
 			Peau.remplir(ci, q, Color(.92, .12, .06, f * .85))
-	if _arch:
-		_vus(ci, o)
 	var noms := []
-	for id in _alertes if not _arch else {}: # predateurs hors champ : fleche au bord
+	for id in _alertes: # predateurs hors champ : fleche au bord
 		var m = Game.creatures.list.get(id) if Game.creatures else null
 		if m == null:
 			continue
@@ -737,109 +633,8 @@ func _d_viseur(c: Control) -> void:
 		_pecher(ci, o)
 	elif hud.roue: # la roue des ordres est au milieu
 		pass
-	elif p.prompt != "" and _arch:
-		_aide_sobre(ci, o, p)
 	elif p.prompt != "":
 		_aide(ci, o + Vector2(0, 72), p.prompt)
-## Archipel : etiquette au-dessus des betes qui chassent, ou au bord de l'ecran si elles sont hors champ.
-func _vus(ci: RID, o: Vector2) -> void:
-	var cam := get_viewport().get_camera_3d()
-	if cam == null or Game.creatures == null:
-		return
-	var l := []
-	for id in _alertes:
-		var m = Game.creatures.list.get(id)
-		if m and not m.dead:
-			l.append([m.pos.distance_to(Game.player.global_position), m])
-	l.sort_custom(func(a, b): return a[0] < b[0])
-	var pris: Array[Rect2] = []
-	for e in l.slice(0, 5):
-		if e[0] > 90:
-			break
-		var m = e[1]
-		var h: Vector3 = m.pos + Vector3(0, float(m.height) + .35, 0)
-		var pu := .5 + .5 * sin(_t * 8)
-		var derriere := cam.is_position_behind(h)
-		var q := Vector2.ZERO if derriere else cam.unproject_position(h)
-		if not derriere and Rect2(Vector2(70, 60), size - Vector2(140, 200)).has_point(q):
-			var r := Rect2(q - Vector2(70, 56), Vector2(140, 60))
-			if pris.any(func(x): return x.intersects(r)): # une meute groupee : une seule etiquette
-				continue
-			pris.append(r)
-			A.vu(ci, q, roundi(e[0]), Vector2.DOWN, pu)
-			continue
-		var d: Vector3 = m.pos - Game.player.global_position
-		var u := Vector2.from_angle(-PI / 2 + wrapf(atan2(d.x, -d.z) + Game.player.yaw, -PI, PI))
-		q = o + u * Vector2(minf(size.x * .36, 560), minf(size.y * .34, 300))
-		if _ann_t > 0 and q.y < size.y * .14 + 130 and absf(q.x - o.x) < 380: # sous l'annonce
-			q.y = size.y * .14 + 130
-		var r := Rect2(q - Vector2(80, 40), Vector2(160, 80))
-		if pris.any(func(x): return x.intersects(r)):
-			continue
-		pris.append(r)
-		A.vu(ci, q, roundi(e[0]), u, pu)
-## Archipel : ce que l'on vise, sans cadre. Une culture montre son objet et ses jours pres du plant.
-func _aide_sobre(ci: RID, o: Vector2, p: Node) -> void:
-	var l := []
-	for li in String(p.prompt).split("\n"):
-		if li.strip_edges() != "":
-			l.append(li.strip_edges().replace(" — ", ", ").replace(" · ", ", "))
-	var i: Dictionary = p.target_info
-	if i.get("kind", "") != "culture":
-		var y := o.y + 58
-		for li in l:
-			var m := _mots(li)
-			_ligne_touches(ci, Vector2(o.x - m[1] * .5, y), m[0])
-			y += 36
-		return
-	var pl: Dictionary = Game.structures.ferme.plots.get(Vector2i(i.x, i.z), {}) if Game.structures and Game.structures.get("ferme") else {}
-	var q := o + Vector2(40, -20)
-	var cam := get_viewport().get_camera_3d()
-	if cam and i.get("pos") is Vector3 and not cam.is_position_behind(i.pos):
-		q = cam.unproject_position(i.pos) + Vector2(44, -24)
-	q = Vector2(clampf(q.x, o.x - 60, size.x - 420), clampf(q.y, 120, size.y - 260)).round()
-	var c: String = pl.get("c", "")
-	var t: String = i.get("name", "Culture")
-	if c != "":
-		var j: int = int(Data.crops[c].days)
-		A.objet(ci, c if ResourceLoader.exists("res://icons/%s.png" % c) else "graine_" + c, Rect2(q, Vector2(40, 40)))
-		t = Game.structures.ferme.accord(c, "Flétri") if pl.get("x", false) else "À point" if pl.g >= 1.0 else "%d / %d jours" % [int(pl.g * j), j]
-	else:
-		Peau.icone(ci, "pousse", Rect2(q + Vector2(6, 6), Vector2(28, 28)), Color("#b4f060"), .8)
-		t = "Parcelle prête" if pl.get("w", 0.0) > 0 else "Parcelle sèche"
-	A.ecrit(ci, q + Vector2(44, 4), t, 22, Color.WHITE, 0, true, true)
-	var y := q.y + 40
-	for li in l:
-		var soif: bool = String(li).begins_with("A très soif")
-		if li.contains("[") or soif or not Settings.v.discret:
-			if soif:
-				li = "A très soif"
-			_ligne_touches(ci, Vector2(q.x + 4, y), _mots(li)[0])
-			y += 36
-func _mots(li: String) -> Array: ## [[texte, est une touche], ...] et largeur totale
-	var m := []
-	var w := 0.0
-	while li != "":
-		var a := li.find("[")
-		var b := li.find("]", a)
-		if a < 0 or b < 0:
-			m.append([li.strip_edges(), false])
-			w += A.larg(li.strip_edges(), 24)
-			break
-		if a > 0 and li.left(a).strip_edges() != "":
-			m.append([li.left(a).strip_edges(), false])
-			w += A.larg(li.left(a).strip_edges(), 24) + 18
-		var k := li.substr(a + 1, b - a - 1)
-		m.append([k, true])
-		w += maxf(28, A.larg(k, 23) + 14) + 12
-		li = li.substr(b + 1)
-	return [m, w]
-func _ligne_touches(ci: RID, p: Vector2, m: Array) -> void:
-	for e in m:
-		if e[1]:
-			p.x += A.touche_(ci, p + Vector2(0, 4), e[0]) + 8
-		else:
-			p.x += A.ecrit(ci, p + Vector2(0, 5), e[0], 24, Color.WHITE, 0, true, true) + 18
 func _bords(ci: RID, c: Color) -> void:
 	var z := size
 	var e := z * .16
@@ -905,16 +700,6 @@ func _cible(ci: RID) -> void:
 		y = maxf(y, _alerte.position.y + _alerte.size.y + 6)
 	var x := size.x * .5
 	var cr: bool = i.kind == "creature"
-	if _arch:
-		y = 26.0 + _bous_a * 66
-		var lw := 240.0 if cr else 170.0
-		A.ecrit(ci, Vector2(x, y), i.name, 26 if cr else 22, Color.WHITE, 1, true, true)
-		A.jauge_plate(ci, Rect2(x - lw * .5, y + 32, lw, 12), i.hp / maxf(1, i.max), Color("#ff5b45") if cr else Color("#7cc930"))
-		if cr:
-			var l := _details(i.id)
-			_rangees(ci, x, y + 52, l)
-			_cib_bas = y + 60 + 28 * l.size() if l else 0.0
-		return
 	var w := 300.0 if cr else 210.0
 	Peau.texte(ci, Vector2(x, y + 14), i.name, 23 if cr else 18, Color.WHITE, 1, cr, 7)
 	Peau.jauge(ci, Rect2(x - w * .5, y + 23, w, 13 if cr else 9), i.hp / maxf(1, i.max), Peau.col("vie") if cr else Peau.col("bien"))
@@ -994,11 +779,6 @@ func _d_annonce(c: Control) -> void:
 	var x := c.size.x * .5
 	var w := Peau.largeur(_ann, 48, true) * .5 + 40
 	var cc := Color("#ffe9b8")
-	if _arch:
-		A.ecrit(ci, Vector2(x, 20), _ann, 44, Color(1, 1, 1, a), 1, true, true)
-		if _ann_s != "":
-			A.ecrit(ci, Vector2(x, 66), _ann_s, 23, Color(A.CREME, a), 1, true, true)
-		return
 	Peau.texte(ci, Vector2(x, 62), _ann, 48, Color(cc, a), 1, true, 12)
 	for s in [-1, 1]:
 		Peau.ligne(ci, Vector2(x + s * w, 46), Vector2(x + s * (w + 110 * a), 46), Color(cc, a * .8), 2.5)
@@ -1059,19 +839,6 @@ func _ligne(t: String, ic: String, objet := "", c := "hud") -> Control:
 		var v := _notif.get_child(0)
 		_notif.remove_child(v)
 		v.queue_free()
-	if _arch: # sans cadre : l'objet et son nom, au ras du bord droit
-		var ll := W.couper(t, 22, 340, A) if objet == "" else PackedStringArray([t])
-		var lh := 8 + ll.size() * 24.0
-		var la := W.toile(Vector2(380, maxf(34, lh)), func(x: Control):
-			var ci := x.get_canvas_item(); var tx := ll if objet == "" else PackedStringArray([str(x.get_meta("t"))])
-			for i in tx.size(): A.ecrit(ci, Vector2(380, 6 + i * 24), tx[i], 22, Color.WHITE, 2, true, true)
-			var g := 380.0; for e in tx: g = minf(g, 380 - A.larg(e, 22))
-			if objet != "": A.objet(ci, objet, Rect2(g - 40, 0, 34, 34))
-			else: Peau.icone(ci, ic, Rect2(g - 34, 6, 24, 24), {"bien": Color("#b4f060"), "mal": Color("#ff8a76")}.get(c, A.CREME), .8))
-		la.set_meta("t", t)
-		la.modulate.a = 0
-		_notif.add_child(la)
-		return la
 	var li := W.couper(t, 17, 300) if objet == "" else PackedStringArray([t])
 	var h := 20 + li.size() * 21.0
 	var l := W.toile(Vector2(380, h), func(x: Control):

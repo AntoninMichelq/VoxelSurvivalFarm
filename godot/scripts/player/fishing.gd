@@ -1,7 +1,6 @@
 extends Node3D
 ## Mini-jeu de peche : lancer, attendre la touche, ferrer, puis garder la tension dans la zone verte.
 ## data (envoye a l'interface) : {state, tension 0..1, zone:[bas, haut], progress 0..1, fish, kg}
-const VB := preload("res://scripts/player/voxbox.gd")
 var p: Node3D
 var state := "" ## "" vol attente touche lutte
 var data := {}
@@ -9,7 +8,7 @@ var _bob: MeshInstance3D; var _line := MeshInstance3D.new(); var _im := Immediat
 var _v := Vector3.ZERO; var _t := 0.0; var _pull := 0.0; var _pt := 0.0; var _fish := ""; var _kg := 0.0; var _nib := 0.0; var _emit := 0.0
 func _ready() -> void:
 	top_level = true; global_transform = Transform3D.IDENTITY
-	_bob = VB.node([[Vector3(0, .05, 0), Vector3(.1, .06, .1), "#e8e2d0"], [Vector3(0, -.01, 0), Vector3(.12, .07, .12), "#c8362c"], [Vector3(0, .11, 0), Vector3(.025, .08, .025), "#3a2a1c"]], .02); add_child(_bob)
+	_bob = MeshInstance3D.new(); _bob.material_override = Models.mat; _bob.mesh = Formes.garde("bouchon", func(): return Formes.Peau.new().tube([Vector3(0, -.03, 0), Vector3(0, .0, 0), Vector3(0, .022, 0)], [.030, .062, .066], Color("#c8362c"), 14).tube([Vector3(0, .030, 0), Vector3(0, .055, 0), Vector3(0, .085, 0)], [.066, .054, .020], Color("#f2ecdc"), 14).tube([Vector3(0, .09, 0), Vector3(0, .15, 0)], [.011, .009], Color("#3a2a1c"), 8).fin()); add_child(_bob)
 	_line.mesh = _im; var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(.92, .92, .88); _line.material_override = m; add_child(_line)
 	visible = false
 var _cric := 0.0 ## cliquetis du moulinet

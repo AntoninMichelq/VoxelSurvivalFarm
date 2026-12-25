@@ -20,7 +20,7 @@ func _regler() -> void:
 	taille = Vector2(540, 470)
 	petite = true
 func _construire() -> void:
-	_police = load("res://fonts/archipel_titre.woff2")
+	_police = load("res://fonts/fossile_texte.woff2")
 	_avant = str(args.get("texte", ""))
 	_apercu = W.toile(PLANCHE * 1.15, _dessine)
 	_apercu.size_flags_horizontal = SIZE_SHRINK_CENTER

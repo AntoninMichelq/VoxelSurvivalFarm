@@ -6,7 +6,6 @@ const Monture := preload("res://scripts/player/monture.gd")
 const Projectile := preload("res://scripts/player/projectile.gd")
 const ViewModel := preload("res://scripts/player/viewmodel.gd")
 const Inventory := preload("res://scripts/player/inventory.gd")
-const VB := preload("res://scripts/player/voxbox.gd")
 const STATES: Array[String] = ["repos", "marche", "course", "accroupi", "saut", "nage", "plongee", "plane", "mort", "radeau", "assis", "monte"]
 const RATE := 1.0 / 15.0
 const BAG_LIFE := 72.0 ## heures de jeu avant disparition d'un sac
@@ -17,7 +16,8 @@ var _cav := {} ## joueur en selle -> cid de sa monture
 var _bag_nodes := {}; var _next := 1; var _ready_peers := {}; var _send := 0.0; var _seq := 0; var _ids: Array = []; var _index := {}; var _bag_mesh: Mesh; var _t := 0.0
 func _ready() -> void:
 	_ids = Data.items.keys(); for i in _ids.size(): _index[_ids[i]] = i + 1
-	_bag_mesh = VB.build([[Vector3(0, .17, 0), Vector3(.44, .34, .36), "#8a6038"], [Vector3(0, .37, 0), Vector3(.32, .1, .26), "#7a5230"], [Vector3(0, .44, 0), Vector3(.16, .08, .14), "#8a6038"], [Vector3(0, .405, 0), Vector3(.2, .03, .18), "#d8c08a"], [Vector3(0, .16, -.19), Vector3(.18, .14, .03), "#5e3d22"], [Vector3(0, .2, -.21), Vector3(.04, .04, .02), "#e8c14a"]])
+	_bag_mesh = Formes.garde("sac_pose", func(): # besace dodue, nouee en haut, sangle et boucle
+		return Formes.Peau.new().tube([Vector3(0, .05, 0), Vector3(0, .15, 0), Vector3(0, .27, 0), Vector3(0, .35, 0), Vector3(0, .385, 0)], [.17, .235, .21, .11, .062], Color("#8a6038"), 18, .84, Vector3.BACK).tube([Vector3(0, .385, 0), Vector3(0, .405, 0)], [.076, .076], Color("#e2c787"), 14).tube([Vector3(0, .41, 0), Vector3(0, .475, 0)], [.055, .108], Color("#9a6d42"), 14, .8, Vector3.BACK).tube([Vector3(-.07, .15, -.178), Vector3(.07, .15, -.178)], [.075, .075], Color("#6b4526"), 14, .5, Vector3.BACK).boule(Vector3(0, .175, -.222), .024, Color("#f0c84a"), 10).fin())
 	Net.register_op("bag_add", _bag_check, _bag_add)
 	Net.register_op("bag_take", func(o, peer): return bags.has(o.id) and (not avatars.has(peer) or avatars[peer].pos.distance_to(bags[o.id].pos) < 9.0), _bag_take)
 	Net.register_op("bag_gone", func(_o, peer): return peer == Net.me(), func(o): _bag_free(o.id))

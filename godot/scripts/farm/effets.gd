@@ -1,33 +1,24 @@
 extends Node3D
-## Lumieres (nombre limite, les plus proches de la camera), flammes en voxels, eau des arroseurs, barres de vie, eclats, fleches.
+## Lumieres (nombre limite, les plus proches de la camera), flammes et fumee, eau des arroseurs, barres de vie, eclats, fleches.
 const Meubles := preload("meubles.gd")
 const LAMPES: Array[int] = [4, 6, 9, 12]; const OMBRES: Array[int] = [0, 1, 2, 2]; const FLAMMES := 8 ## par qualite : lampes allumees a la fois, dont avec ombres portees
 var s: Node3D
 var sale := true
 var _lampes: Array[OmniLight3D] = []; var _flammes: Array[CPUParticles3D] = []; var _jets: Array[CPUParticles3D] = []
 var _tetes: Array[Node3D] = []; var _barres := []; var _tirs := []; var _t := 0.0; var _temps := 0.0
-const BARRE := "shader_type spatial;render_mode unshaded,depth_test_disabled,shadows_disabled,cull_disabled;instance uniform float r=1.0;instance uniform vec4 c:source_color=vec4(1.0);void vertex(){MODELVIEW_MATRIX=VIEW_MATRIX*mat4(INV_VIEW_MATRIX[0],INV_VIEW_MATRIX[1],INV_VIEW_MATRIX[2],MODEL_MATRIX[3]);}void fragment(){vec2 u=UV;float b=step(.02,u.x)*step(u.x,.98)*step(.14,u.y)*step(u.y,.86);float k=floor(u.x*12.0)/12.0;ALBEDO=mix(vec3(.02),k<r?c.rgb:vec3(.09),b);ALPHA=.92;}"
+const BARRE := "instance uniform float vie = 1.0; instance uniform vec4 ton : source_color = vec4(1.0);\n"
 
 func _ready() -> void:
 	for i in LAMPES[3]:
 		var l := OmniLight3D.new(); l.light_energy = 0.0; l.omni_range = 11.0; l.omni_attenuation = 1.3; l.visible = false
 		l.distance_fade_enabled = true; l.distance_fade_begin = 60.0; l.distance_fade_length = 25.0
 		l.shadow_enabled = false; l.shadow_caster_mask = 0xFFFFFFFF & ~Meubles.LUMINAIRE; add_child(l); _lampes.append(l)
-	for i in FLAMMES: var f := _particules(Color(1.0, .45, .08), 26, 0.09); f.lifetime = 0.75; f.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS; _feu(f); _flammes.append(f)
+	for i in FLAMMES: _flammes.append(Formes.feu()); add_child(_flammes[i])
 	for i in 4:
-		var f := _particules(Color(.45, .72, 1.0), 70, 0.05); f.gravity = Vector3(0, -9, 0); f.spread = 38.0; f.initial_velocity_min = 3.5; f.initial_velocity_max = 6.2; f.lifetime = 1.0; f.emission_sphere_radius = 0.05; _jets.append(f)
-	var sh := Shader.new(); sh.code = BARRE; var m := ShaderMaterial.new(); m.shader = sh; m.render_priority = 5; var q := QuadMesh.new(); q.size = Vector2(1.1, 0.13)
+		var f := Formes.particules(Formes.larme(), 46, .085, Formes.lueur()); f.particle_flag_align_y = true; f.color = Color(.42, .74, 1.0); f.gravity = Vector3(0, -9, 0); f.spread = 38.0; f.initial_velocity_min = 3.5; f.initial_velocity_max = 6.2; f.lifetime = 1.0; f.emission_sphere_radius = 0.05; add_child(f); _jets.append(f)
+	var sh := Shader.new(); sh.code = Formes.jauge(BARRE, "vie", "vie", "ton.rgb", ".95"); var m := ShaderMaterial.new(); m.shader = sh; m.render_priority = 5; var q := QuadMesh.new(); q.size = Vector2(1.1, 0.13)
 	for i in 6: var b := MeshInstance3D.new(); b.mesh = q; b.material_override = m; b.visible = false; b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(b); _barres.append({"n": b, "id": 0, "t": 0.0})
 
-func _particules(c: Color, n: int, z: float) -> CPUParticles3D:
-	var f := CPUParticles3D.new(); var bm := BoxMesh.new(); bm.size = Vector3.ONE * z; var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.vertex_color_use_as_albedo = true; mt.albedo_color = Color.WHITE; bm.material = mt
-	f.mesh = bm; f.amount = n; f.emitting = false; f.direction = Vector3.UP; f.spread = 14.0; f.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE; f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var g := Gradient.new(); g.set_color(0, c.lightened(0.45)); g.set_color(1, c.darkened(0.45)); f.color_ramp = g
-	var cu := Curve.new(); cu.add_point(Vector2(0, 1)); cu.add_point(Vector2(1, 0.15)); f.scale_amount_curve = cu; add_child(f); return f
-
-func _feu(f: CPUParticles3D) -> void: ## jaune a la base, orange, puis rouge sombre
-	((f.mesh as BoxMesh).material as StandardMaterial3D).vertex_color_is_srgb = true
-	var g := Gradient.new(); g.set_color(0, Color(1.0, .8, .28)); g.set_color(1, Color(.62, .1, .03)); g.add_point(0.4, Color(1.0, .47, .08)); f.color_ramp = g
 func _centre_cam() -> Vector3:
 	var c := get_viewport().get_camera_3d()
 	return c.global_position if c else Vector3.ZERO
@@ -84,7 +75,7 @@ func _attribue(l: Array, elues: Dictionary, pose: Callable) -> void:
 		else: o.set_meta("id", 0); if o is Light3D: o.visible = false; o.shadow_enabled = false; o.light_energy = 0.0
 	for id in reste:
 		for o in l: if o.get_meta("id") == 0: o.set_meta("id", id); pose.call(o, s.structures[id], true); break
-	for o in l: if o is CPUParticles3D and o.get_meta("id") == 0: o.emitting = false
+	for o in l: if o is CPUParticles3D and o.get_meta("id") == 0: o.emitting = false; o.get_node("Fumee").emitting = false
 func _place_lampe(o: OmniLight3D, st: Dictionary, neuve: bool) -> void:
 	o.position = st.pos + Basis(Vector3.UP, st.rot) * s.meubles.ampoule(st.b)
 	if not neuve: return
@@ -93,8 +84,9 @@ func _place_lampe(o: OmniLight3D, st: Dictionary, neuve: bool) -> void:
 func _place_flamme(f: CPUParticles3D, st: Dictionary, neuve: bool) -> void:
 	f.position = st.pos; f.rotation.y = st.rot
 	if not neuve: return
-	var k: float = Meubles.FLAMME[st.b]; f.emission_points = s.meubles.naissances(st.b); f.scale_amount_min = 0.45 + 0.35 * k; f.scale_amount_max = 0.7 + 0.6 * k
-	if k < 0.4: f.scale_amount_min = 0.25; f.scale_amount_max = 0.4
+	var k: float = Meubles.FLAMME[st.b]; f.emission_points = s.meubles.naissances(st.b); f.scale_amount_min = .09 + .10 * k; f.scale_amount_max = .13 + .19 * k
+	if k < 0.4: f.scale_amount_min = .05; f.scale_amount_max = .08
+	var h: CPUParticles3D = f.get_node("Fumee"); h.emitting = k >= .7; h.position.y = s.def(st.b).size[1] * .9 + .55; h.scale_amount_min = .32 * k; h.scale_amount_max = .55 * k
 	f.initial_velocity_min = 0.35 * k; f.initial_velocity_max = 0.9 * k; f.gravity = Vector3(0, 1.4 * k, 0); f.emitting = true
 
 func _eclats(p: Vector3, c: Color, n: int) -> void:
@@ -127,7 +119,7 @@ func _barre(st: Dictionary) -> void:
 		if b.t < c.t: c = b
 	var r: float = clampf(st.hp / st.max, 0.0, 1.0); c.id = st.id; c.t = 4.0; c.n.visible = true
 	c.n.position = st.pos + Vector3(0, s.def(st.b).size[1] * (0.62 if s.def(st.b).snap == "wall" else 1.0) + 0.35, 0)
-	c.n.set_instance_shader_parameter("r", r); c.n.set_instance_shader_parameter("c", Color(.85, .2, .12).lerp(Color(.45, .85, .3), r))
+	c.n.set_instance_shader_parameter("vie", r); c.n.set_instance_shader_parameter("ton", Color(.85, .2, .12).lerp(Color(.45, .85, .3), r))
 func fleche(a: Vector3, b: Vector3) -> void:
 	var n := MeshInstance3D.new(); n.mesh = Models.mesh("props/fleche"); n.material_override = Models.mat; add_child(n); n.position = a
 	if a.distance_to(b) > 0.1: n.look_at_from_position(a, b, Vector3.UP if absf((b - a).normalized().y) < 0.98 else Vector3.RIGHT)

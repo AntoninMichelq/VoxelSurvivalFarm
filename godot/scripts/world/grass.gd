@@ -1,5 +1,5 @@
 class_name Grass extends Node3D
-## Tapis d'herbe voxel autour du joueur, par carres de 8 m, 2 niveaux de detail.
+## Touffes d'herbe autour du joueur, par carres de 8 m, 2 niveaux de detail. Chaque touffe epouse la pente.
 const S := 8.0
 var gen: WorldGen; var jobs: Jobs; var mat := ShaderMaterial.new(); var bare := {} ## cases de 1 m sans herbe
 var radius := 40.0; var dens := 5.0; var near := 13.0
@@ -8,23 +8,21 @@ class Patch:
 	var k: Vector2i; var mi: MultiMeshInstance3D; var busy := false; var dirty := false; var stamp := 0; var n := 0
 func setup(g: WorldGen, j: Jobs, pal: Texture2D, bruit: Texture2D) -> void:
 	gen = g; jobs = j; mat.shader = load("res://shaders/herbe.gdshader"); mat.set_shader_parameter("pal", pal); mat.set_shader_parameter("bruit", bruit)
-	_m = [_tuft(6, 3, .05, .42), _tuft(4, 1, .075, .36)]; _ph.seed = 5; _ph.frequency = .11
-static func _tuft(blades: int, seg: int, w: float, hh: float) -> ArrayMesh: ## brins faits de cubes decales
-	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var r := RandomNumberGenerator.new(); r.seed = 4
+	_m = [_tuft(6, 3, .05, .40), _tuft(4, 1, .075, .36)]; _ph.seed = 5; _ph.frequency = .11
+static func _tuft(blades: int, seg: int, w: float, hh: float) -> ArrayMesh: ## brins souples, larges au pied et pointus
+	var v := PackedVector3Array(); var nn := PackedVector3Array(); var ix := PackedInt32Array(); var r := RandomNumberGenerator.new(); r.seed = 4
 	for i in blades:
-		var a := i * 2.4; var d := .05 + .19 * sqrt(float(i) / blades); var p := Vector3(snappedf(cos(a) * d, w), 0, snappedf(sin(a) * d, w)); var h := hh * r.randf_range(.45, 1.0); var ln := Vector3(cos(a + r.randf()), 0, sin(a + r.randf())) * w * r.randf_range(.5, 1.1); var g := r.randf()
+		var a := i * 2.4; var d := .02 + .07 * sqrt(float(i) / blades); var p := Vector3(cos(a) * d, 0, sin(a) * d); var h := hh * (1.0 - .45 * i / blades) * r.randf_range(.9, 1.1)
+		var n := Vector3(cos(a), 0, sin(a)); var x := Vector3(-n.z, 0, n.x); var pli := n * h * (.22 + .75 * i / blades); var o := v.size()
 		for s in seg:
-			var y0 := h * s / seg; var y1 := h * (s + 1) / seg; var q := p + ln * s; var ww := w * (1.0 - .16 * s) * .5; st.set_color(Color(g, 0, 0))
-			for f in 4:
-				var n := Vector3(cos(f * PI / 2), 0, sin(f * PI / 2)); var t := Vector3(-n.z, 0, n.x); var c := q + n * ww
-				var v := [c + t * ww + Vector3(0, y0, 0), c + t * ww + Vector3(0, y1, 0), c - t * ww + Vector3(0, y1, 0), c - t * ww + Vector3(0, y0, 0)]
-				for e in [0, 1, 2, 0, 2, 3]: st.set_normal(n); st.set_color(Color(g, 0, 0)); st.add_vertex(v[e])
-			if s == seg - 1:
-				var v := [Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, 1)]
-				for e in [0, 1, 2, 0, 2, 3]: st.set_normal(Vector3.UP); st.set_color(Color(g, 0, 0)); st.add_vertex(q + v[e] * ww + Vector3(0, y1, 0))
-	st.index(); return st.commit()
+			var u := float(s) / seg; var q := p + pli * u * u + Vector3(0, h * u, 0); var l := w * (.62 + 1.1 * u - 1.35 * u * u)
+			v.append_array([q - x * l, q + x * l]); nn.append_array([(n - x * .5).normalized(), (n + x * .5).normalized()])
+			if s: ix.append_array([o + s * 2 - 2, o + s * 2 - 1, o + s * 2 + 1, o + s * 2 - 2, o + s * 2 + 1, o + s * 2])
+		v.append(p + pli + Vector3(0, h, 0)); nn.append(n); ix.append_array([o + seg * 2 - 2, o + seg * 2 - 1, o + seg * 2])
+	var ar := []; ar.resize(Mesh.ARRAY_MAX); ar[Mesh.ARRAY_VERTEX] = v; ar[Mesh.ARRAY_NORMAL] = nn; ar[Mesh.ARRAY_INDEX] = ix
+	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ar); return m
 func configure(q: int) -> void:
-	radius = [0.0, 22.0, 38.0, 56.0][q]; dens = [0.0, 3.0, 5.5, 8.5][q]; near = [0.0, 6.0, 12.0, 20.0][q]; mat.set_shader_parameter("portee", radius)
+	radius = [0.0, 22.0, 38.0, 56.0][q]; dens = [0.0, 2.2, 3.8, 5.6][q]; near = [0.0, 6.0, 12.0, 20.0][q]; mat.set_shader_parameter("portee", radius)
 	for t: Patch in _t.values():
 		if t.busy: t.dirty = true
 		else: _build(t)
@@ -63,10 +61,11 @@ func _make(k: Vector2i, d: float, no: Dictionary, ed: bool) -> Array:
 		if no and no.has(Vector2i(floori(x), floori(z))): continue
 		var h := gen.height(x, z)
 		if h < 1.35 + q or h > b.snow - 3.0 + q * 6.0: continue
-		if absf(gen.height(x + .4, z) - h) + absf(gen.height(x, z + .4) - h) > .42: continue
+		var px := (gen.height(x + .3, z) - h) / .3; var pz := (gen.height(x, z + .3) - h) / .3
+		if absf(px) + absf(pz) > 1.05: continue
 		if ed and absf(gen.natural(x, z) - h) > .06: continue
-		h = floorf(h / .2 + .5) * .2; var cc := cos(a) * sc; var ss := sin(a) * sc
-		o.append_array([cc, 0.0, ss, u, 0.0, sc, 0.0, h, -ss, 0.0, cc, v, 1.0, 1.0, 1.0, 1.0, float(b.id), q / maxf(b.grass, .01), b.grass_h * (.7 + .5 * _ph.get_noise_2d(x * .4 + 90.0, z * .4) + .3) * r.randf_range(.7, 1.25) * .95, 0.0]); c += 1; lo = minf(lo, h); hi = maxf(hi, h)
+		h -= .02; var cc := cos(a) * sc; var ss := sin(a) * sc
+		o.append_array([cc, 0.0, ss, u, px * cc - pz * ss, sc, px * ss + pz * cc, h, -ss, 0.0, cc, v, 1.0, 1.0, 1.0, 1.0, float(b.id), q / maxf(b.grass, .01), b.grass_h * (.7 + .5 * _ph.get_noise_2d(x * .4 + 90.0, z * .4) + .3) * r.randf_range(.7, 1.15) * .8, 0.0]); c += 1; lo = minf(lo, h); hi = maxf(hi, h)
 	return [o, c, lo, hi]
 func _done(r: Variant, t: Patch) -> void:
 	t.busy = false

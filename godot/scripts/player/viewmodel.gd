@@ -1,36 +1,54 @@
 extends Node3D
 ## Bras et objet tenu en vue subjective. Joue anticipation, impact et recul ; actions.gd donne le tempo.
-const VB := preload("res://scripts/player/voxbox.gd")
 const SHOULDER := Vector3(.5, -.62, .22)
-const REST := Vector3(.3, -.3, -.52)
+const REST := Vector3(.31, -.265, -.55)
+const MAIN := 1.12 ## taille de la main
+const TAILLE := .86 ## outils un peu reduits : l'arme ne remplit pas l'ecran
+const COUCHE := 1 << 17 ## bras et objet tenu : la torche ne les brule pas de sa lumiere
+const PRISES := {"arbalete": Vector3(0, -.075, .06), "canne": Vector3(0, -.14, 0), "sifflet": Vector3(0, -.13, 0)} ## point tenu, si ce n'est pas l'origine du modele
 var p: Node3D
-var _rig := Node3D.new(); var _pivot := Node3D.new(); var _item := MeshInstance3D.new(); var _arm: MeshInstance3D
+var _rig := Node3D.new(); var _pivot := Node3D.new(); var _item := MeshInstance3D.new(); var _arm: MeshInstance3D; var _main := MeshInstance3D.new(); var _douce := OmniLight3D.new()
 var light := OmniLight3D.new(); var _flame: CPUParticles3D
 var id := "?"; var _kind := ""; var _len := .6
 var _anim := ""; var _u := 1.0; var _dur := .5; var _freeze := 0.0; var _alt := false
 var _sway := Vector2.ZERO; var _rec := 0.0; var _equip := 1.0; var _t := 0.0; var draw := 0.0; var _vel := Vector3.ZERO
-var _arrow := MeshInstance3D.new(); var _fiole: MeshInstance3D; var _bola: Node3D; var _sif := MeshInstance3D.new(); var _bt := 0.0
+var _arrow := MeshInstance3D.new(); var _fiole: MeshInstance3D; var _bola: Node3D; var _sif := MeshInstance3D.new(); var _bt := 0.0; var _poign := Vector3(.018, -.012, .10)
 
 func _ready() -> void:
 	add_child(_rig); _rig.add_child(_pivot); _pivot.add_child(_item); _rig.position = REST
-	_arm = VB.node([[Vector3(0, -.02, .05), Vector3(.075, .085, .09), "#d9a07a"], [Vector3(-.044, .005, .035), Vector3(.022, .035, .05), "#cf9670"], [Vector3(0, -.03, .16), Vector3(.07, .075, .14), "#d9a07a"], [Vector3(0, -.035, .36), Vector3(.105, .11, .28), "#2f6f6a"], [Vector3(0, -.035, .225), Vector3(.112, .117, .025), "#24544f"]], .0125)
+	_arm = MeshInstance3D.new(); _arm.mesh = Formes.bras(); _arm.material_override = Models.mat; _main.material_override = Models.mat; _main.scale = Vector3.ONE * MAIN; _rig.add_child(_main); _main.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_arm)
-	_arrow.mesh = Models.mesh("props/fleche") if Models.has("props/fleche") else VB.build([[Vector3.ZERO, Vector3(.012, .012, .7), "#8a6238"]]); _arrow.material_override = Models.mat; _arrow.visible = false; _pivot.add_child(_arrow)
+	_arrow.mesh = Models.mesh("props/fleche") if Models.has("props/fleche") else Formes.fleche(); _arrow.material_override = Models.mat; _arrow.visible = false; _pivot.add_child(_arrow)
 	_item.material_override = Models.mat; _item.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _arm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _arrow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_fiole = preload("res://scripts/player/projectile.gd").pointe(_arrow.mesh); _fiole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _arrow.add_child(_fiole)
 	_bola = CreatureCapture.bola(); _bola.visible = false; _rig.add_child(_bola); for n in _bola.find_children("*", "MeshInstance3D", true, false): n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_sif.material_override = Models.mat; _sif.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _sif.visible = false; _rig.add_child(_sif)
 	light.light_color = Color(1, .66, .32); light.light_energy = 3.4; light.omni_range = 16; light.omni_attenuation = 1.1; light.shadow_enabled = Settings.v.qualite >= 2; light.visible = false; p.head.add_child.call_deferred(light); light.position = Vector3(.3, .1, -.5)
 	_flame = flame(); _pivot.add_child(_flame); _flame.emitting = false
+	light.light_cull_mask &= ~COUCHE; _douce.light_color = Color(1, .72, .42); _douce.light_energy = .9; _douce.omni_range = 2.0; _douce.light_cull_mask = COUCHE; light.add_child(_douce)
+	for n: MeshInstance3D in find_children("*", "MeshInstance3D", true, false): n.layers = COUCHE
 
-## Petites braises cubiques de torche.
+## Flamme de torche : gouttes de feu qui montent en ondulant.
 static func flame() -> CPUParticles3D:
-	var f := CPUParticles3D.new(); var b := BoxMesh.new(); b.size = Vector3.ONE * .016; f.mesh = b
-	var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.vertex_color_use_as_albedo = true; m.albedo_color = Color(1.5, 1.2, 1); b.material = m
-	f.amount = 14; f.lifetime = .55; f.direction = Vector3.UP; f.spread = 18; f.gravity = Vector3(0, .5, 0); f.initial_velocity_min = .1; f.initial_velocity_max = .32
-	f.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE; f.emission_sphere_radius = .03; f.scale_amount_min = .5; f.scale_amount_max = 1.4; f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var g := Gradient.new(); g.set_color(0, Color(1, .85, .35)); g.set_color(1, Color(1, .18, .03, 0)); g.add_point(.5, Color(1, .45, .08)); f.color_ramp = g
+	var f := CPUParticles3D.new(); f.mesh = Formes.flamme(); f.material_override = Formes.lueur(1.05, 1.0, .10)
+	f.amount = 9; f.lifetime = .5; f.direction = Vector3.UP; f.spread = 8; f.gravity = Vector3(0, .5, 0); f.initial_velocity_min = .10; f.initial_velocity_max = .28
+	f.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE; f.emission_sphere_radius = .02; f.scale_amount_min = .06; f.scale_amount_max = .11; f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var c := Curve.new(); c.add_point(Vector2(0, .45)); c.add_point(Vector2(.25, 1)); c.add_point(Vector2(1, .1)); f.scale_amount_curve = c
+	var g := Gradient.new(); g.set_color(0, Color(1, .42, .06)); g.set_color(1, Color(.95, .16, .04)); f.color_ramp = g
 	return f
+## Epaisseur du manche a la hauteur du point tenu : [centre, rayon].
+static var _ep := {}
+static func manche(m: Mesh, o: Vector3) -> Array:
+	var cle := "%d %s" % [m.get_instance_id(), o]
+	if _ep.has(cle): return _ep[cle]
+	var a := m.surface_get_arrays(0); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] else PackedInt32Array(range(v.size())); var lo := Vector2(INF, INF); var hi := -lo
+	for i in ix.size():
+		var p_ := v[ix[i]]; var q := v[ix[i - 2 if i % 3 == 2 else i + 1]]
+		if (p_.y < o.y) == (q.y < o.y): continue
+		var x := p_.lerp(q, (o.y - p_.y) / (q.y - p_.y)); var z := Vector2(x.x, x.z)
+		if z.distance_to(Vector2(o.x, o.z)) < .085: lo = lo.min(z); hi = hi.max(z)
+	if lo.x > hi.x: lo = Vector2(o.x, o.z); hi = lo
+	var c := (lo + hi) * .5; _ep[cle] = [Vector3(c.x, o.y, c.y), clampf((hi.x - lo.x + hi.y - lo.y) * .25, .012, .05)]; return _ep[cle]
 
 ## Choisit le modele affiche pour un objet : [mesh, echelle, genre].
 static func model_for(item: String) -> Array:
@@ -46,12 +64,17 @@ static func model_for(item: String) -> Array:
 func set_item(item: String) -> void:
 	id = item; _equip = 0.0; _anim = ""; _u = 1; draw = 0
 	var m := model_for(item); _item.mesh = m[0]; _kind = m[2]
-	_item.transform = Transform3D.IDENTITY
+	_item.transform = Transform3D.IDENTITY; _main.transform = Transform3D(Basis.from_scale(Vector3.ONE * MAIN), Vector3.ZERO); var g := .014
+	var ouverte: bool = m[0] and Data.items[item].k != "tool"; _poign = Vector3(0, -.012, .095) if ouverte else Vector3(.018, -.012, .10)
 	if m[0]:
-		var bb: AABB = m[0].get_aabb(); _len = bb.size.y * m[1]
-		_item.scale = Vector3.ONE * m[1]
-		if Data.items[item].k != "tool": _item.position = -bb.get_center() * m[1] + Vector3(0, .1, -.02)
-	_flame.position = Vector3(0, _item.mesh.get_aabb().end.y * _item.scale.y * .8 if _item.mesh else .3, 0)
+		var bb: AABB = m[0].get_aabb(); var e: float = m[1] * (.9 if ouverte else 1.3 if _kind == "whistle" else TAILLE); _len = bb.size.y * e; _item.scale = Vector3.ONE * e
+		if ouverte: var c := bb.get_center(); _item.position = Vector3(-c.x, -bb.position.y, -c.z) * e + Vector3(0, .012, -.035)
+		else:
+			var q := [PRISES.get(item, Vector3.ZERO), .02] if _kind in ["can", "bola", "whistle"] else manche(m[0], PRISES.get(item, Vector3.ZERO)); g = q[1] * e; _item.position = -q[0] * e
+			if _kind == "can": _main.basis = Basis(Vector3(0, 1, 0), Vector3(0, 0, 1), Vector3(1, 0, 0)).rotated(Vector3.BACK, -.45).scaled(Vector3.ONE * MAIN) # la main se pose sur l'anse, pouce vers soi
+			elif _kind in ["spear", "shovel"]: _main.basis = Basis(Vector3.UP, 2.3).scaled(Vector3.ONE * MAIN) # par-dessous, paume vers le ciel
+	_main.mesh = Formes.paume() if ouverte else Formes.poing(snappedf(g / MAIN, .002))
+	_flame.position = Vector3(0, _item.mesh.get_aabb().end.y * _item.scale.y * .72 if _item.mesh else .3, 0)
 
 func sway(rel: Vector2) -> void: _sway = (_sway + rel * .0005).limit_length(.06)
 func recoil(a: float) -> void: _rec = minf(1.2, _rec + a)
@@ -86,9 +109,9 @@ func _process(dt: float) -> void:
 	var e := 1 - pow(1 - _equip, 3); pos.y -= (1 - e) * .4; rot.x -= (1 - e) * .8
 	pos.z += _rec * .07; rot.x += _rec * .22
 	_rig.position = pos; _rig.rotation = rot
-	## l'avant-bras relie toujours la poignee a l'epaule, hors champ
-	var to := (SHOULDER - pos).normalized(); var x := Vector3.UP.cross(to).normalized()
-	_arm.transform = Transform3D(Basis(x, to.cross(x), to).rotated(to, -rot.z * .6), pos)
+	## l'avant-bras relie toujours le poignet a l'epaule, hors champ
+	var w := _rig.transform * (_main.transform * _poign); var to := (SHOULDER - w).normalized(); var x := Vector3.UP.cross(to).normalized()
+	_arm.transform = Transform3D(Basis(x, to.cross(x), to), w)
 	if light.visible: light.light_energy = 2.5 + sin(_t * 13) * .15 + sin(_t * 23.7) * .12
 	_sif.visible = _anim == "siffle" and _u < 1; _item.visible = _kind != "bola" and not _sif.visible; _bola.visible = _kind == "bola" and not _sif.visible and not (_anim == "lance" and _u > .3 and _u < 1)
 	if _bola.visible: # pend au bout du bras ; avec l'elan, elle s'ouvre et tourne au-dessus de la tete

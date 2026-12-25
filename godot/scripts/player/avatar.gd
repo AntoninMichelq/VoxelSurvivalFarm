@@ -1,6 +1,5 @@
 extends Node3D
 ## Corps d'un joueur : animation par CreatureRig, objet tenu, equipement porte, nom. Sert aussi de corps local (3e personne et ombre).
-const VB := preload("res://scripts/player/voxbox.gd")
 const ViewModel := preload("res://scripts/player/viewmodel.gd")
 const Harnais := preload("res://scripts/creatures/harnais.gd")
 const Monture := preload("res://scripts/player/monture.gd")
@@ -60,31 +59,39 @@ func set_equip(l: Array) -> void:
 	_eq = l.duplicate()
 	if local: _layers()
 func _part(n: String) -> Node3D: return rig.find_child(n, true, false) as Node3D
-## Pieces d'armure voxel posees sur les membres (reperes : pivots des articulations du modele joueur).
+## Pieces d'armure arrondies posees sur les membres (reperes : pivots des articulations du modele joueur, l'avant est -Z).
 func _dress(i: int, id: String) -> Array:
-	var t: Array = TINTS.get(id.get_slice("_", 1), ["#7a5a3a", "#4a3220"]); var a: String = t[0]; var b: String = t[1]; var r: Array = []
-	var glow := .0 if not id.ends_with("cristal") else 1.0
-	var add := func(part: String, l: Array) -> void:
-		var q := _part(part)
-		if q: var m := VB.node(l); q.add_child(m); r.append(m)
+	var t: Array = TINTS.get(id.get_slice("_", 1), ["#7a5a3a", "#4a3220"]); var a := Color(t[0]); var b := Color(t[1]); var r: Array = []
+	var lum := 1.0 if id.ends_with("cristal") else 0.0
+	var add := func(part: String, k: String, f: Callable) -> void:
+		var q := _part(part); if q == null: return
+		var m := MeshInstance3D.new(); m.mesh = Formes.garde("tenue_%s_%s" % [id, k], func(): var g := Formes.Peau.new(); f.call(g); return g.fin()); m.material_override = Models.mat; q.add_child(m); r.append(m)
 	match i:
-		0:
-			add.call("head", [[Vector3(0, .31, 0), Vector3(.33, .1, .33), a], [Vector3(0, .37, 0), Vector3(.24, .05, .26), b], [Vector3(0, .25, -.155), Vector3(.33, .04, .04), b], [Vector3(-.16, .2, .03), Vector3(.03, .2, .22), a], [Vector3(.16, .2, .03), Vector3(.03, .2, .22), a], [Vector3(0, .2, .16), Vector3(.3, .22, .03), a], [Vector3(0, .4, .02), Vector3(.05, .05, .2), a, glow]])
+		0: add.call("head", "tete", func(g: Formes.Peau) -> void: # calotte, bord, nuque, oreilles, cimier
+			g.tube([Vector3(0, .235, -.002), Vector3(0, .29, 0), Vector3(0, .335, .004), Vector3(0, .366, .006)], [.180, .178, .140, .080], a, 18, .84, Vector3.RIGHT); g.anneau(Vector3(0, .232, -.004), .150, .176, .021, b)
+			g.tube([Vector3(0, .24, .10), Vector3(0, .15, .115), Vector3(0, .075, .125)], [.10, .105, .085], a, 12, .42, Vector3.BACK)
+			for s: float in [-1.0, 1.0]: g.tube([Vector3(s * .128, .235, .02), Vector3(s * .130, .155, .02), Vector3(s * .118, .09, .0)], [.058, .056, .030], a, 10, .34, Vector3.RIGHT)
+			for k in 4: var u := (k - 1.4) * .062; g.tube([Vector3(0, .355 - absf(u) * .35, u), Vector3(0, .425 - absf(u) * .55, u + .022)], [.024, .010], b, 7, 1.0, Vector3.ZERO, lum))
 		1:
-			add.call("body", [[Vector3(0, .27, -.125), Vector3(.42, .4, .03), a], [Vector3(0, .27, .125), Vector3(.42, .4, .03), a], [Vector3(-.205, .22, 0), Vector3(.025, .28, .25), b], [Vector3(.205, .22, 0), Vector3(.025, .28, .25), b], [Vector3(0, .3, -.145), Vector3(.09, .22, .02), b, glow]])
-			for s: float in [-1.0, 1.0]: add.call("arm_L" if s < 0 else "arm_R", [[Vector3(s * .01, -.03, 0), Vector3(.17, .1, .19), a], [Vector3(s * .01, -.09, 0), Vector3(.155, .03, .175), b]])
+			add.call("body", "torse", func(g: Formes.Peau) -> void: # cuirasse, ourlet, col, plaque du coeur
+				g.tube([Vector3(0, .07, 0), Vector3(0, .17, 0), Vector3(0, .30, 0), Vector3(0, .40, 0)], [.196, .206, .226, .190], a, 20, .74, Vector3.BACK); g.tube([Vector3(0, .055, 0), Vector3(0, .085, 0)], [.212, .212], b, 20, .74, Vector3.BACK, 0.0, 1); g.anneau(Vector3(0, .445, .0), .098, .088, .024, b)
+				g.tube([Vector3(0, .34, -.160), Vector3(0, .29, -.170), Vector3(0, .21, -.158)], [.040, .050, .012], b, 12, .5, Vector3.BACK, lum))
+			for s: float in [-1.0, 1.0]: add.call("arm_L" if s < 0 else "arm_R", "epaule%d" % s, func(g: Formes.Peau) -> void: g.tube([Vector3(s * .012, .015, 0), Vector3(s * .026, -.055, 0)], [.088, .100], a, 14); g.tube([Vector3(s * .028, -.075, 0), Vector3(s * .030, -.092, 0)], [.108, .106], b, 16, 1.0, Vector3.ZERO, 0.0, 1))
 		2:
 			for s: String in ["L", "R"]:
-				var x := -.0 if s == "L" else 0.0
-				add.call("thigh_" + s, [[Vector3(x, -.2, 0), Vector3(.2, .3, .22), a], [Vector3(x, -.33, 0), Vector3(.21, .04, .23), b]])
-				add.call("shin_" + s, [[Vector3(x, -.13, -.09), Vector3(.17, .24, .03), a], [Vector3(x, .0, -.1), Vector3(.12, .09, .04), b, glow]])
+				add.call("thigh_" + s, "cuisse", func(g: Formes.Peau) -> void: g.tube([Vector3(0, -.06, 0), Vector3(0, -.18, 0), Vector3(0, -.31, 0)], [.108, .114, .100], a, 14); g.tube([Vector3(0, -.325, 0), Vector3(0, -.345, 0)], [.108, .106], b, 16, 1.0, Vector3.ZERO, 0.0, 1))
+				add.call("shin_" + s, "tibia", func(g: Formes.Peau) -> void: g.tube([Vector3(0, -.08, -.005), Vector3(0, -.17, -.002), Vector3(0, -.28, -.002)], [.086, .090, .080], a, 14); g.tube([Vector3(0, .035, -.082), Vector3(0, -.035, -.088)], [.050, .046], b, 12, .62, Vector3.BACK, lum))
 		3:
-			if id == "masque_plongee": add.call("head", [[Vector3(0, .17, -.155), Vector3(.24, .11, .04), "#26343c"], [Vector3(0, .17, -.178), Vector3(.2, .075, .012), "#7fd4e6"], [Vector3(.17, .22, -.05), Vector3(.03, .34, .03), "#e0732c"]])
-			elif id == "cape_plumes":
-				var l: Array = []
-				for y in 7: for x in range(-3, 4): l.append([Vector3(x * .07, .42 - y * .1, .22 + y * .008 + absi(x) * -.008), Vector3(.066, .11, .02), ["#b5532f", "#c9713d", "#d99a56", "#e6c284", "#efe3c4", "#5fa89a", "#2f6d6a"][clampi(y + (absi(x) % 2), 0, 6)]])
-				add.call("body", l)
-			else: add.call("body", [[Vector3(0, .1, .22), Vector3(.5, .85, .05), "#6b4a2f"], [Vector3(0, .49, .06), Vector3(.52, .12, .36), "#cdb994"], [Vector3(0, -.3, .23), Vector3(.52, .06, .07), "#cdb994"]])
+			if id == "masque_plongee": add.call("head", "masque", func(g: Formes.Peau) -> void:
+				g.tube([Vector3(-.055, .165, -.128), Vector3(.055, .165, -.128)], [.064, .064], Color("#26343c"), 14, .55, Vector3.BACK); g.tube([Vector3(-.052, .165, -.146), Vector3(.052, .165, -.146)], [.047, .047], Color("#7fd4e6"), 14, .5, Vector3.BACK, .4)
+				g.tube([Vector3(.10, .05, -.15), Vector3(.155, .06, -.09), Vector3(.165, .16, -.03), Vector3(.165, .42, .0)], [.016, .018, .018, .018], Color("#e0732c"), 10))
+			else: add.call("body", "cape", func(g: Formes.Peau) -> void: # cloche posee par-dessus le sac
+				var plumes := id == "cape_plumes"; var c := [Vector3(0, .47, .05), Vector3(0, .38, .13), Vector3(0, .20, .185), Vector3(0, .0, .185), Vector3(0, -.24, .175)]; var l := [.150, .235, .262, .275, .295]
+				g.tube([c[0] + Vector3(0, .012, 0)] + c + [c[4] + Vector3(0, -.012, 0)], [.03] + l + [.03], Color("#2f6d6a") if plumes else Color("#6b4a2f"), 22, .56, Vector3.BACK, 0.0, 1)
+				if not plumes: g.anneau(Vector3(0, .465, .02), .135, .125, .052, Color("#e6d6b4")); g.anneau(c[4], .285, .160, .040, Color("#e6d6b4"), 24); return
+				for y in 6: for x in range(-3, 4): # rangs de plumes qui se recouvrent, du bas vers le haut
+					var u := y / 5.0 * 3.4; var k := mini(int(u), 3); var o: Vector3 = (c[k] as Vector3).lerp(c[k + 1], u - k); var w: float = lerpf(l[k], l[k + 1], u - k); var n := (x + (y % 2) * .5 - .25) * .42; var d := Vector3(sin(n), 0, cos(n) * .56); o += d * w
+					g.tube([o + Vector3(0, .07, 0), o + d * .02, o + d * .045 - Vector3(0, .075, 0), o + d * .055 - Vector3(0, .125, 0)], [.022, .052, .046, .006], Color(["#b5532f", "#c9713d", "#d99a56", "#e6c284", "#efe3c4", "#5fa89a"][y]), 8, .3, d.normalized(), 0.0, 1))
 	return r
 func attack() -> void:
 	if rig and not dead: rig.attack({"bow": "bow", "spear": "stab", "can": "use", "rod": "use"}.get(Data.items.get(held, {}).get("tool", ""), "punch" if held == "" else "swing" if Data.items[held].has("tool") else "use"))

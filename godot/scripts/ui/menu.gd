@@ -3,7 +3,6 @@ extends Node
 const Peau := preload("res://scripts/ui/skin.gd")
 const W := preload("res://scripts/ui/w.gd")
 const Hud := preload("res://scripts/ui/hud.gd")
-const Archipel := preload("res://scripts/ui/menu_archipel.gd")
 const Sobre := preload("res://scripts/ui/menu_sobre.gd")
 const PORT_PRIS := "Impossible d'ouvrir la partie aux amis : le port %d est déjà pris, sans doute par une autre partie ouverte sur ce PC."
 const ATTENTE := 10.0 ## secondes avant de renoncer a une connexion
@@ -15,7 +14,7 @@ var _decor_i := -1
 var _ecran: Control
 var ouvert := ""
 var _col: Control ## boutons du menu ; le premier prend le focus
-var _arch: Control ## menu compose d'un habillage : menu_sobre.gd ou menu_archipel.gd
+var _arch: Control ## menu compose d'un habillage : menu_sobre.gd
 var _msg := ""
 var _msg_t := 0.0
 var _mt: Control
@@ -50,7 +49,7 @@ func _batir() -> void:
 			_decor.queue_free()
 			_decor = null
 		if Peau.s.id != "sobre": # le Sobre a son propre paysage
-			_decor = load("res://scripts/ui/decor.gd").new()
+			_decor = load("res://scripts/ui/decor_sobre.gd").new()
 			add_child(_decor)
 		_decor_i = Peau.i
 	if _racine:
@@ -69,14 +68,6 @@ func _batir() -> void:
 		_arch.menu = self
 		_racine.add_child(_arch)
 		_col = _arch.avant
-		_messages()
-		return
-	if Peau.s.id == "archipel":
-		_arch = Archipel.new()
-		_arch.menu = self
-		_racine.add_child(_arch)
-		_col = _arch
-		_col.get_child(0).grab_focus.call_deferred()
 		_messages()
 		return
 	var logo := W.toile(Vector2(10, 10), _logo)
@@ -137,7 +128,7 @@ func _logo(t: Control) -> void:
 	var f := Peau.police_fenetre()
 	var x := maxf(42, t.size.x * .05)
 	var dispo := _col.position.y - 34
-	var e: Array = {"archipel": ["#ff6a55", "#8edb3a", "#35190a"], "fossile": ["#efe3c6", "#ffc23d", "#14090c"], "cyanotype": ["#f4f9fb", "#f4f9fb", "#0c2f5e"], "cernes": ["#fbf8ee", "#f7941e", "#241409"], "balise": ["#ffd23f", "#f4f2e8", "#14150f"], "rupestre": ["#9a3519", "#231a14", "#f6ecd8"], "patchwork": ["#f2eee4", "#e2a62b", "#1b2947"], "lignes": ["#eb4a98", "#1fc46b", "#0b0d10"], "vitrail": ["#eaf1e4", "#f3b83c", "#0b0a12"], "sachets": ["#d92b22", "#d92b22", "#ffffff"]}.get(Peau.s.id, ["#f2f0ea", "#f2f0ea", "#17191a"])
+	var e: Array = {"fossile": ["#efe3c6", "#ffc23d", "#14090c"], "cyanotype": ["#f4f9fb", "#f4f9fb", "#0c2f5e"], "cernes": ["#fbf8ee", "#f7941e", "#241409"], "balise": ["#ffd23f", "#f4f2e8", "#14150f"], "rupestre": ["#9a3519", "#231a14", "#f6ecd8"], "patchwork": ["#f2eee4", "#e2a62b", "#1b2947"], "lignes": ["#eb4a98", "#1fc46b", "#0b0d10"], "vitrail": ["#eaf1e4", "#f3b83c", "#0b0a12"], "sachets": ["#d92b22", "#d92b22", "#ffffff"]}.get(Peau.s.id, ["#f2f0ea", "#f2f0ea", "#17191a"])
 	var z1 := clampf(dispo * .54, 40, 150) * (1.15 if Peau.s.id == "cyanotype" else .82 if Peau.s.id in ["patchwork"] else 1.0)
 	var y := 22 + z1 * .82
 	for i in n.size():

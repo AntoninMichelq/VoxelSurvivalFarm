@@ -81,6 +81,7 @@ class Maquette extends TextureRect:
 		sv.msaa_3d = Viewport.MSAA_4X
 		sv.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		cam.fov = 24
+		cam.add_child(Models.contour(1.6))
 		var l := DirectionalLight3D.new()
 		l.basis = Basis.looking_at(Vector3(-3, -5, 4))
 		l.light_energy = 1.3

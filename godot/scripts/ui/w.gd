@@ -43,11 +43,11 @@ static func para(t: String, z := 17.0, c := "encre", al := HORIZONTAL_ALIGNMENT_
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return l
-static func couper(t: String, z: float, w: float, arch: GDScript = null) -> PackedStringArray: ## lignes d'au plus w de large ; arch : texte d'enseigne de l'Archipel
+static func couper(t: String, z: float, w: float, enseigne: GDScript = null) -> PackedStringArray: ## lignes d'au plus w de large
 	var l := PackedStringArray()
 	var c := ""
 	for m in t.split(" "):
-		if c != "" and (arch.larg(c + " " + m, z) if arch else Peau.largeur(c + " " + m, z)) > w:
+		if c != "" and (enseigne.larg(c + " " + m, z) if enseigne else Peau.largeur(c + " " + m, z)) > w:
 			l.append(c)
 			c = m
 		else:
@@ -381,8 +381,9 @@ static func champ(t: String, indice: String, f := Callable(), w := 240.0) -> Lin
 		e.text_changed.connect(f)
 	return e
 ## Touche de clavier dessinee ; renvoie sa largeur.
+static func largeur_touche(t: String, z := 15.0) -> float: return maxf(Peau.largeur(t, z) + 14, z * 1.7)
 static func touche(ci: RID, p: Vector2, t: String, c: Color, z := 15.0) -> float:
-	var w := maxf(Peau.largeur(t, z) + 14, z * 1.7)
+	var w := largeur_touche(t, z)
 	var r := Rect2(p.x, p.y - z * 1.15, w, z * 1.6)
 	Peau.remplir(ci, Peau._forme(r, 4), Color(c, .16))
 	Peau.tracer(ci, Peau._forme(r, 4), Color(c, .8), 1.4)

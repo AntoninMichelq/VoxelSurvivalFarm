@@ -44,7 +44,7 @@ func _page() -> void:
 			g.add_theme_constant_override("v_separation", 14)
 			v.add_child(g)
 			for k in Peau.PEAUX.size():
-				if not Peau.PEAUX[k].id in ["archipel", "sobre"]: # les anciens essais ne sont plus proposes
+				if Peau.PEAUX[k].id != "sobre": # les anciens essais ne sont plus proposes
 					continue
 				var b := Button.new()
 				b.flat = true

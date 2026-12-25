@@ -1,6 +1,6 @@
 # Voxel Survival Farm
 
-Un jeu de survie et de ferme en petits voxels, avec des dinosaures très méchants. Pour Windows et Linux, seul ou jusqu'à 8.
+Un jeu de survie et de ferme en dessin animé, avec des dinosaures très méchants. Pour Windows et Linux, seul ou jusqu'à 8.
 
 ![Le menu du jeu](docs/images/menu.jpg)
 
@@ -67,7 +67,6 @@ Le jeu est fait avec [Godot 4.7.1](https://godotengine.org/download/archive/4.7.
 | Dossier | Contenu |
 |---|---|
 | `godot/` | le projet Godot : scripts, modèles, sons, données |
-| `blend/` | les modèles en fichiers Blender |
 | `tools/` | les scripts Python qui fabriquent les modèles, les icônes, les sons et les données |
 | `docs/` | la description technique des systèmes |
 

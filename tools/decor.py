@@ -33,13 +33,14 @@ class G:
         for i in range(n): s.cap(pts[i],pts[i+1],ra+(rb-ra)*i/n,ra+(rb-ra)*(i+1)/n,col,code,**k)
         return s
     def ell(s,c,r,col,code=0,rough=0,ns=None,seed=None,flatb=1,under=False,holes=0):
-        """flatb<1 : dessous aplati ; holes : trous en surface"""
+        """flatb<1 : dessous aplati ; rough : bosses rondes ; holes : ignore (feuillage plein, style dessin anime)"""
+        holes=0;rough*=.55
         c=np.array(c,float);r=np.array(r if np.ndim(r) else (r,r,r),float);r=np.maximum(r,s.vs*.52);s.seed+=7;sd=s.seed if seed is None else seed;ns=ns or max(s.vs*2.3,min(r)*.42)
         def f(P):
             d=(P-c)/r
             if flatb!=1: d=d.copy();d[...,1]=np.where(d[...,1]<0,d[...,1]/flatb,d[...,1])
             q=np.sqrt((d**2).sum(-1))
-            if rough: q=q+(noise3(P,ns,sd)-.5)*2*rough+(noise3(P,s.vs*1.7,sd+3)-.5)*rough*.7
+            if rough: q=q+(noise3(P,ns,sd)-.5)*2*rough
             m=q<=1
             if holes: m&=~((q>.55)&(noise3(P,s.vs*2.1,sd+5)>1-holes))
             return m
@@ -87,133 +88,61 @@ class G:
             occ[sl][m]=True;code[sl][m]=round(k*2)
             col[sl][m]=np.clip((c(P[m]) if callable(c) else rgb(c))*255+.5,0,255)
         return occ,col,code,org
-def reduce(g,f,vs,wood=1.6,vol=1.12):
-    """LOD : blocs de f^3 voxels, seuil choisi pour garder le volume ; bois favorise pour ne pas perdre les troncs"""
-    occ,col,code,org=g;ref=np.round(org/vs).astype(int);pre=ref%f;n=np.array(occ.shape)+pre;post=(-n)%f
-    p=[(a,b) for a,b in zip(pre,post)];O=np.pad(occ,p);C=np.pad(col,p+[(0,0)]);K=np.pad(code,p)
-    m=np.array(O.shape)//f
-    def bl(a): return a.reshape(m[0],f,m[1],f,m[2],f,*a.shape[3:]).transpose(0,2,4,1,3,5,*range(6,a.ndim+3)).reshape(*m,f**3,*a.shape[3:])
-    o=bl(O);c=bl(C);k=bl(K);cov=o.mean(-1);w=((k==0)&o).mean(-1);sc=cov+w*(wood-1)
-    s=np.sort(sc[sc>0])[::-1];N=min(len(s)-1,int(occ.sum()*vol/f**3));R=sc>=max(s[N],.06)
-    from scipy.ndimage import label
-    lb,nl=label(R,np.ones((3,3,3)))
-    if nl>1: sz=np.bincount(lb.ravel());sz[0]=0;R=np.isin(lb,np.flatnonzero(sz>=max(4,sz.max()*.02))) # pas de bloc flottant
-    # teinte dominante : couleur la plus frequente du bloc parmi le code majoritaire
-    I=np.argwhere(R);cc=np.zeros((*m,3),np.uint8);kk=np.zeros(m,np.uint8)
-    for i in map(tuple,I):
-        oo=o[i];ks=k[i][oo];kb=np.bincount(ks,weights=np.where(ks==0,wood,1)).argmax();q=c[i][oo][ks==kb]
-        u,ct=np.unique(q,axis=0,return_counts=True);cc[i]=u[ct.argmax()];kk[i]=kb
-    return R,cc,kk,(ref-pre)*vs
 def fill(occ):
     """bouche les cavites fermees (faces jamais vues)"""
     from scipy.ndimage import binary_fill_holes
     return binary_fill_holes(occ)
-def macro(g,vs,k=.45,r=.55,lv=6,codes=(1,)):
-    """grande occlusion : assombrit par paliers ce qui est enfoui sous ou entre d'autres touffes"""
-    from scipy.ndimage import uniform_filter
-    occ,col,code,org=g;n=max(1,int(round(r/vs)));p=2*n;B=np.pad(occ.astype(np.float32),p)
-    b=uniform_filter(B,2*n+1);up=np.roll(b,-n,1)[p:-p,p:-p,p:-p];q=np.clip((up-.22)/.5,0,1);q=np.round(q*lv)/lv;m=occ&np.isin(code,codes);col=col.copy();col[m]=col[m]*(1-k*q[m])[:,None];return occ,col,code,org
-_D=np.array([d for d in np.stack([np.cos(np.arange(60)*2.39996)*np.sqrt(1-(1-2*(np.arange(60)+.5)/60)**2),1-2*(np.arange(60)+.5)/60,np.sin(np.arange(60)*2.39996)*np.sqrt(1-(1-2*(np.arange(60)+.5)/60)**2)],1)])
-def seen(occ,F,ax,sg,n=90):
-    """une face est gardee si au moins un rayon s'echappe"""
-    v=np.zeros(len(F),bool);sh=np.array(occ.shape)
-    for d in _D[_D[:,ax]*sg>.08]:
-        J=np.flatnonzero(~v)
-        if not len(J): break
-        p=F[J]+.5;a=np.ones(len(J),bool);out=np.zeros(len(J),bool)
-        for t in range(1,n):
-            q=np.floor(p+d*t).astype(int);o=((q<0)|(q>=sh)).any(1);out|=o&a;a&=~o
-            if not a.any(): break
-            i=np.flatnonzero(a);a[i]=~occ[tuple(q[i].T)]
-        v[J]=out|a
-    return v
-def mesh(g,vs,ao=.42,merge=True,bottom=True,keepcav=False,aolv=3,flatleaf=False,cull=False):
-    """-> quads (n,4,3), couleurs sRGB (n,4,3), uv (n,4,2), normales (n,3) ; fusion gloutonne 2D"""
+def mesh(g,vs,ao=.42,bottom=True,keepcav=False,bornes=None,cible=None,tours=12,err=.0035,flou=.42,doux=2,vif=1.18,**k):
+    """grille -> triangles lisses (V,C,U,N). bornes : boite sur laquelle les bords restent poses (pieces de construction jointives)"""
+    from lisse import lisse
     occ,col,code,org=g
     if not keepcav: occ=fill(occ)
-    occ=np.pad(occ,1);col=np.pad(col,((1,1),(1,1),(1,1),(0,0)));code=np.pad(code,1);org=org-vs;out=[]
-    full=np.argwhere(occ);ymin=full[:,1].min()
-    for ax in range(3):
-        u,v=(ax+1)%3,(ax+2)%3
-        for sg in(1,-1):
-            I=np.argwhere(occ&~np.roll(occ,-sg,ax))
-            if ax==1 and sg<0 and not bottom: I=I[I[:,1]>ymin]
-            if not len(I): continue
-            if cull: F=I.copy();F[:,ax]+=sg;I=I[seen(occ,F,ax,sg)]
-            K=np.concatenate([col[tuple(I.T)],code[tuple(I.T)][:,None]],1).astype(np.int64)
-            if ao:
-                F=I.copy();F[:,ax]+=sg;A=[]
-                def oc(du,dv): J=F.copy();J[:,u]+=du;J[:,v]+=dv;return occ[tuple(J.T)].astype(int)
-                for du,dv in((-1,-1),(1,-1),(1,1),(-1,1)): a,b,c=oc(du,0),oc(0,dv),oc(du,dv);A.append(np.where((a&b)==1,3,a+b+c))
-                A=np.stack(A,1)
-                if flatleaf: lf=(K[:,3]==1)|(flatleaf=='tout');A[lf]=np.array([0,0,0,0,1,1,1,1,2,2,2,2,3])[A[lf].sum(1)][:,None]
-                if aolv==2: A=np.array([0,0,2,3])[A]
-            else: A=np.zeros((len(I),4),int)
-            key=np.concatenate([K,A],1);lu=np.ones(len(I),int);lv=lu.copy()
-            def run(I,key,lu,lv,a,b,L,O,can):
-                od=np.lexsort((I[:,a],I[:,b],*key.T,O,I[:,ax]));I,key,lu,lv,L,O,can=[x[od] for x in(I,key,lu,lv,L,O,can)]
-                j=np.zeros(len(I),bool);j[1:]=(I[1:,ax]==I[:-1,ax])&(I[1:,b]==I[:-1,b])&(I[1:,a]==I[:-1,a]+L[:-1])&(O[1:]==O[:-1])&(key[1:]==key[:-1]).all(1)&can[1:]
-                st=np.flatnonzero(~j);cnt=np.add.reduceat(L,st);return I[st],key[st],lu[st],lv[st],cnt
-            if merge:
-                I,key,lu,lv,c=run(I,key,lu,lv,u,v,lu,lv,(key[:,4]==key[:,5])&(key[:,7]==key[:,6]));lu=c
-                I,key,lu,lv,c=run(I,key,lu,lv,v,u,lv,lu,(key[:,4]==key[:,7])&(key[:,5]==key[:,6]));lv=c
-            q=np.zeros((len(I),4,3))
-            for k,(a,b) in enumerate(((0,0),(1,0),(1,1),(0,1))): q[:,k]=I;q[:,k,ax]+=(sg>0);q[:,k,u]+=a*lu;q[:,k,v]+=b*lv
-            sh=1-ao*key[:,4:]/3.;cc=(key[:,None,:3]/255.)*sh[...,None]
-            uv=np.zeros((len(I),4,2));uv[...,0]=vs;uv[...,1]=(key[:,3]/2.)[:,None]
-            fl=(sh[:,0]+sh[:,2])<(sh[:,1]+sh[:,3])
-            for x in(q,cc): x[fl]=np.roll(x[fl],-1,1)
-            if sg<0: q=q[:,::-1];cc=cc[:,::-1]
-            N=np.zeros((len(I),3));N[:,ax]=sg;out.append((q*vs+org,cc,uv,N))
-    return [np.concatenate(x) for x in zip(*out)]
+    return lisse(occ,col/255.,code,org,vs,tours,err,cible,ao,flou,bornes,bottom,doux=doux,vif=vif,**{a:b for a,b in k.items() if a in('rayon','fidele')})
 def lin(c): return np.where(c<=.04045,c/12.92,((np.clip(c,0,1)+.055)/1.055)**2.4)
 def glb(path,parts):
-    """parts : [(nom, pivot, parent, quads)] -> GLB (couleur COLOR_0 lineaire 8 bits, UV codes)"""
+    """parts : [(nom, pivot, parent, triangles)] -> GLB (couleur COLOR_0 lineaire 8 bits, UV.y = code). Points communs soudes."""
     bv=[];ac=[];bin=b'';me=[];no=[];ix={p[0]:i for i,p in enumerate(parts)};pv={p[0]:np.array(p[1],float) for p in parts}
     def put(a,ct,ty,tg,**k):
         nonlocal bin
         b=a.tobytes();b+=b'\0'*(-len(b)%4);bv.append(dict(buffer=0,byteOffset=len(bin),byteLength=len(b),target=tg));bin+=b
         ac.append(dict(bufferView=len(bv)-1,componentType=ct,count=len(a),type=ty,**k));return len(ac)-1
     for nm,p,par,(V,C,U,N) in parts:
-        n=len(V);W=(V-pv[nm]).reshape(-1,3).astype(np.float32);c=np.full((n*4,4),255,np.uint8);c[:,:3]=lin(C.reshape(-1,3))*255+.5
-        f=(np.arange(n)[:,None]*4+np.array([0,2,1,0,3,2]))  # sens retabli plus bas si besoin
-        f=(np.arange(n)[:,None]*4+np.array([0,1,2,0,2,3])).ravel()
-        at=dict(POSITION=put(W,5126,'VEC3',34962,min=W.min(0).tolist(),max=W.max(0).tolist()),NORMAL=put(np.repeat(N,4,0).astype(np.float32),5126,'VEC3',34962),
-            TEXCOORD_0=put(U.reshape(-1,2).astype(np.float32),5126,'VEC2',34962),COLOR_0=put(c,5121,'VEC4',34962,normalized=True))
-        idx=put(f.astype(np.uint16),5123,'SCALAR',34963) if n*4<65536 else put(f.astype(np.uint32),5125,'SCALAR',34963)
+        n=len(V)*3;W=(V-pv[nm]).reshape(-1,3).astype(np.float32);c=np.full((n,4),255,np.uint8);c[:,:3]=lin(C.reshape(-1,3))*255+.5;M=N.reshape(-1,3).astype(np.float32);u=U.reshape(-1,2).astype(np.float32)
+        K=np.concatenate([np.round(W*20000),c,np.round(M*60),u*2],1).astype(np.int64);_,i0,f=np.unique(K,axis=0,return_index=True,return_inverse=True);f=f.ravel();W,c,M,u=W[i0],c[i0],M[i0],u[i0];n=len(W)
+        at=dict(POSITION=put(W,5126,'VEC3',34962,min=W.min(0).tolist(),max=W.max(0).tolist()),NORMAL=put(M,5126,'VEC3',34962),
+            TEXCOORD_0=put(u,5126,'VEC2',34962),COLOR_0=put(c,5121,'VEC4',34962,normalized=True))
+        idx=put(f.astype(np.uint16),5123,'SCALAR',34963) if n<65536 else put(f.astype(np.uint32),5125,'SCALAR',34963)
         me.append(dict(name=nm,primitives=[dict(attributes=at,indices=idx,material=0)]))
         nd=dict(name=nm,mesh=len(me)-1,translation=(pv[nm]-(pv[par] if par else 0)).tolist());ch=[ix[q[0]] for q in parts if q[2]==nm]
         if ch: nd['children']=ch
         no.append(nd)
     js=dict(asset=dict(version='2.0',generator='decor.py'),scene=0,scenes=[dict(nodes=[i for i,p in enumerate(parts) if not p[2]])],nodes=no,meshes=me,accessors=ac,bufferViews=bv,buffers=[dict(byteLength=len(bin))],
-        materials=[dict(name='vox',pbrMetallicRoughness=dict(metallicFactor=0,roughnessFactor=.92))])
+        materials=[dict(name='toon',pbrMetallicRoughness=dict(metallicFactor=0,roughnessFactor=.92))])
     j=json.dumps(js,separators=(',',':')).encode();j+=b' '*(-len(j)%4)
     open(path,'wb').write(struct.pack('<4sII',b'glTF',2,28+len(j)+len(bin))+struct.pack('<I4s',len(j),b'JSON')+j+struct.pack('<I4s',len(bin),b'BIN\0')+bin)
 def view(Q,size=96,yaw=-40,pitch=25,roll=0,bg=None,tint=None,ss=3,outline=0,fit=.94,scale=None):
-    """rendu orthographique avec tampon de profondeur, eclairage doux. Q : liste de quads"""
+    """rendu orthographique de dessin anime (paliers de lumiere, contour). Q : liste de jeux de triangles"""
     from PIL import Image
-    V=np.concatenate([q[0] for q in Q]);C=np.concatenate([q[1] for q in Q]);U=np.concatenate([q[2] for q in Q]);N=np.concatenate([q[3] for q in Q]);k=U[:,0,1]
-    C=C.copy()
+    V,C,U,N=[np.concatenate([q[i] for q in Q]) for i in range(4)];k=U[:,0,1];C=C.copy()
     if tint is not None: C[k==.5]*=rgb(tint)
     y,p,r=[math.radians(a) for a in(yaw,pitch,roll)]
     M=np.array([[math.cos(r),-math.sin(r),0],[math.sin(r),math.cos(r),0],[0,0,1]])@np.array([[1,0,0],[0,math.cos(p),-math.sin(p)],[0,math.sin(p),math.cos(p)]])@np.array([[math.cos(y),0,math.sin(y)],[0,1,0],[-math.sin(y),0,math.cos(y)]])
-    W=V@M.T;n=N@M.T;vis=n[:,2]>1e-3;W,C,k,n=W[vis],C[vis],k[vis],n[vis]
-    L=np.clip(n@(np.array([-.42,.75,.55])/1.02),0,1)*.62+.5;L=np.where(k==1,1.12,L)
+    W=V@M.T;n=N@M.T;g=np.cross(W[:,1]-W[:,0],W[:,2]-W[:,0]);vis=g[:,2]>0;W,C,k,n=W[vis],C[vis],k[vis],n[vis]
     S=size*ss;lo=W[...,:2].reshape(-1,2).min(0);hi=W[...,:2].reshape(-1,2).max(0);sc=scale*ss if scale else S*fit/max(hi-lo);c=(lo+hi)/2
-    X=(W[...,0]-c[0])*sc+S/2;Y=-(W[...,1]-c[1])*sc+S/2;Z=W[...,2]
-    zb=np.full((S,S),-1e9);im=np.zeros((S,S,4),np.float32)
-    # echantillonnage de chaque quad (parallelogramme) a pas sous-pixel
-    e1=np.hypot(X[:,1]-X[:,0],Y[:,1]-Y[:,0]);e2=np.hypot(X[:,3]-X[:,0],Y[:,3]-Y[:,0]);nu=np.maximum(1,np.ceil(e1*1.5)).astype(int);nv=np.maximum(1,np.ceil(e2*1.5)).astype(int)
-    lim=2_000_000;cnt=nu*nv;i0=0
-    while i0<len(cnt):
-        cs=np.cumsum(cnt[i0:]);i1=i0+max(1,int(np.searchsorted(cs,lim)));ct=cnt[i0:i1];id=np.repeat(np.arange(i0,i1),ct);t=np.arange(len(id))-np.repeat(np.cumsum(ct)-ct,ct)
-        a=((t%nu[id])+.5)/nu[id];b=((t//nu[id])+.5)/nv[id];w=np.stack([(1-a)*(1-b),a*(1-b),a*b,(1-a)*b],1)
-        x=(X[id]*w).sum(1).astype(int);yy=(Y[id]*w).sum(1).astype(int);z=(Z[id]*w).sum(1);ok=(x>=0)&(x<S)&(yy>=0)&(yy<S);x,yy,z,id,w=x[ok],yy[ok],z[ok],id[ok],w[ok]
-        np.maximum.at(zb,(yy,x),z);m=z>=zb[yy,x]-1e-9;x,yy,id,w=x[m],yy[m],id[m],w[m]
-        im[yy,x,:3]=np.clip((C[id]*w[...,None]).sum(1)*L[id][:,None],0,1);im[yy,x,3]=1;i0=i1
+    X=(W[...,0]-c[0])*sc+S/2;Y=-(W[...,1]-c[1])*sc+S/2;Z=W[...,2];zb=np.full((S,S),-1e9);im=np.zeros((S,S,4),np.float32);nm=np.zeros((S,S,3),np.float32);kd=np.zeros((S,S),np.float32)
+    e=np.maximum(np.hypot(X-np.roll(X,1,1),Y-np.roll(Y,1,1)).max(1),.5);m_=np.maximum(1,np.ceil(e*1.5)).astype(int)
+    for m in np.unique(m_):
+        a,b=np.meshgrid(np.arange(m),np.arange(m),indexing='ij');u=((a+.33)/m).ravel();v=((b+.33)/m).ravel();j=u+v<=1;u,v=u[j],v[j];w=np.stack([1-u-v,u,v],1);I=np.flatnonzero(m_==m)
+        for h in range(0,len(I),max(1,1_500_000//len(w))):
+            i=I[h:h+max(1,1_500_000//len(w))];x=(X[i]@w.T).ravel().astype(int);yy=(Y[i]@w.T).ravel().astype(int);z=(Z[i]@w.T).ravel();ok=(x>=0)&(x<S)&(yy>=0)&(yy<S);id=np.repeat(i,len(w))[ok];ww=np.tile(w,(len(i),1))[ok];x,yy,z=x[ok],yy[ok],z[ok]
+            np.maximum.at(zb,(yy,x),z);t=z>=zb[yy,x]-1e-9;x,yy,id,ww=x[t],yy[t],id[t],ww[t]
+            im[yy,x,:3]=(C[id]*ww[...,None]).sum(1);im[yy,x,3]=1;nm[yy,x]=(n[id]*ww[...,None]).sum(1);kd[yy,x]=k[id]
+    nm/=np.linalg.norm(nm,axis=2)[...,None]+1e-9;l=nm@(np.array([-.42,.75,.55])/1.02);st=lambda a,b:np.clip((l-a)/(b-a),0,1)
+    L=.66+.36*st(.02,.12)+.14*st(.72,.80);L=np.where(kd==1,1.12,L);im[...,:3]=np.clip(im[...,:3]*L[...,None],0,1)
     if outline:
-        from scipy.ndimage import binary_dilation
-        a=im[...,3]>0;d=binary_dilation(a,iterations=round(outline*ss))&~a;im[d]=(.07,.06,.09,.92)
+        from scipy.ndimage import binary_dilation,maximum_filter
+        a=im[...,3]>0;d=binary_dilation(a,iterations=round(outline*ss))&~a;H=float(zb[a].max()-zb[a].min()) if a.any() else 1
+        z=np.where(a,zb,-1e9);inn=a&(maximum_filter(z,max(3,int(outline*ss)|1))-z>H*.09);im[inn,:3]*=.42;im[d]=(.10,.07,.09,1)
     pm=im.copy();pm[...,:3]*=im[...,3:];pm=pm.reshape(size,ss,size,ss,4).mean((1,3));A=pm[...,3:];o=np.concatenate([pm[...,:3]/np.maximum(A,1e-6),A],-1)
     I=Image.fromarray((np.clip(o,0,1)*255+.5).astype(np.uint8),'RGBA')
     if bg: b=Image.new('RGBA',I.size,bg);b.alpha_composite(I);I=b

@@ -2,7 +2,6 @@ class_name CreatureCapture extends Node3D
 ## Betes sauvages qu'on apprivoise : sommeil, bola, curiosite devant la nourriture, bouchees. L'hote decide, tous voient.
 ## Les jauges vivent dans Game.dressage.etats ; ici elles s'ecoulent, et la bete suit (CreatureBrain.lien).
 const LIBRE := 0; const ENTRAVE := 1; const DORT := 2; const ENVOL := 3
-const VB := preload("res://scripts/player/voxbox.gd")
 const BOLA := 14.0; const HAUT := 2.2 ## duree de la prise ; taille au garrot au-dela de laquelle elle glisse
 const REPRISE := 8.0; const BLESSURE := .12 ## secondes sans fleche avant que le sommeil baisse ; part de vie perdue qui reveille
 const CALME := 3.0 ## vitesse d'un joueur qui n'effraie pas
@@ -11,7 +10,7 @@ var m: Creatures
 var _s := {} ## id -> suivi d'une bete : {fleche, qui, nourri, mache, miette, cols, hp, sol, sol_t, vy, corde}
 var _zz: Array = []; var _z_mesh: Mesh; var _sync := 0.0; var _q := PhysicsRayQueryParameters3D.new()
 func _ready() -> void:
-	name = "Capture"; _z_mesh = VB.build([[Vector3(0, .1, 0), Vector3(.14, .035, .03), "#eef3ff", 1.0], [Vector3(.035, .065, 0), Vector3(.045, .035, .03), "#eef3ff", 1.0], [Vector3(0, .035, 0), Vector3(.045, .035, .03), "#eef3ff", 1.0], [Vector3(-.035, .005, 0), Vector3(.045, .035, .03), "#eef3ff", 1.0], [Vector3(0, -.03, 0), Vector3(.14, .035, .03), "#eef3ff", 1.0]])
+	name = "Capture"; _z_mesh = Formes.garde("zzz", func(): return Formes.Peau.new().tube([Vector3(-.055, .10, 0), Vector3(.06, .10, 0)], [.019, .021], Color("#eef3ff"), 9, 1.0, Vector3.ZERO, 1.0).tube([Vector3(.055, .098, 0), Vector3(-.055, -.028, 0)], [.019, .019], Color("#eef3ff"), 9, 1.0, Vector3.ZERO, 1.0).tube([Vector3(-.06, -.03, 0), Vector3(.06, -.03, 0)], [.021, .019], Color("#eef3ff"), 9, 1.0, Vector3.ZERO, 1.0).fin())
 	Game.event.connect(_on_event)
 func suivi(id: int) -> Dictionary:
 	if not _s.has(id): _s[id] = {"fleche": -99.0, "qui": 0, "nourri": 0, "mache": -99.0, "miette": 0.0, "cols": [], "hp": 0.0, "sol": 0.0, "sol_t": 0.0, "vy": 0.0, "corde": null, "vu": m.clock}
@@ -168,13 +167,15 @@ func _decolle(b: CreatureBrain, dt: float) -> void: ## BrainFly vole au moins a 
 	if h > .9 + .36 * c.rig._size * c.size_: b.v = c.fwd() * 4.0 + Vector3(0, s.vy, 0); _libre(c, m.prey.get(s.nourri if s.nourri else s.qui))
 # ------------------------------------------------------------------ bola : trois pierres au bout de cordes
 static func bola() -> Node3D: ## noeud central et trois brins ; bras(n, angle) les leve ou les laisse pendre
-	var n := Node3D.new(); n.add_child(VB.node([[Vector3.ZERO, Vector3(.05, .05, .05), "#6e5230"]], .0125))
+	var n := Node3D.new(); n.add_child(_piece(Formes.garde("bola_noeud", func(): return Formes.Peau.new().boule(Vector3.ZERO, .028, Color("#6e5230"), 10).fin())))
 	for i in 3:
-		var a := Node3D.new(); a.rotation.y = TAU * i / 3; var b := Node3D.new(); a.add_child(b); n.add_child(a); var l := []
-		for j in 7: l.append([Vector3(0, .006 * (j % 2), -.045 - .04 * j), Vector3(.02, .02, .042), CORDE if j % 2 else "#8f6c3e"])
-		var c := Vector3(0, 0, -.36); l.append([c, Vector3(.105, .105, .105), PIERRE[i]]); l.append([c, Vector3(.13, .07, .07), PIERRE[(i + 1) % 3]]); l.append([c, Vector3(.07, .13, .07), PIERRE[i]]); l.append([c, Vector3(.07, .07, .13), PIERRE[(i + 1) % 3]]); l.append([c, Vector3(.115, .028, .115), CORDE])
-		b.add_child(VB.node(l, .0125))
+		var a := Node3D.new(); a.rotation.y = TAU * i / 3; var b := Node3D.new(); a.add_child(b); n.add_child(a); var l := PackedVector3Array()
+		for j in 8: l.append(Vector3(0, .005 * (j % 2), -.02 - .04 * j))
+		b.add_child(_piece(Formes.garde("bola%d" % i, func(): return _pierre(Formes.Peau.new().tube(l, [.011, .010, .011, .010, .011, .010, .011, .010], Color(CORDE), 8), Vector3(0, 0, -.36), .062, i).fin())))
 	return n
+static func _piece(m: Mesh) -> MeshInstance3D: var n := MeshInstance3D.new(); n.mesh = m; n.material_override = Models.mat; return n
+static func _pierre(p: Formes.Peau, o: Vector3, g: float, i: int) -> Formes.Peau: ## galet dodu ceint d'une corde
+	return p.boule(o, g, Color(PIERRE[i]), 12).boule(o + Vector3(g * .3, g * .22, g * .1), g * .78, Color(PIERRE[(i + 1) % 3]), 10).tube([o - Vector3(0, g * .1, 0), o + Vector3(0, g * .1, 0)], [g * 1.07, g * 1.07], Color(CORDE), 14, 1.0, Vector3.ZERO, 0.0, 1)
 static func bras(n: Node3D, angle: float, rayon := 1.0) -> void: ## 0 : a plat, -PI/2 : pendants
 	for i in 3: var b: Node3D = n.get_child(i + 1).get_child(0); b.rotation.x = angle; b.scale = Vector3(1, 1, rayon)
 ## Autour des pattes : une boucle de corde par tour, et les pierres qui finissent leur course contre elle.
@@ -191,14 +192,12 @@ func _enroule(c: Creature, s: Dictionary) -> void:
 	var ce := (lo + hi) * .5; var ax := (hi - lo) * .5 + Vector2(gr + ep * .8, gr * 1.3 + ep * .8); var o := Node3D.new(); o.position = Vector3(ce.x, ny if ny > 0.0 else y * .30, ce.y); r.add_child(o)
 	var tours := []
 	for t in 3: # trois tours, legerement decales
-		var q := []; var n := clampi(int((ax.x + ax.y) * 3.2 / maxf(ep, .03)), 16, 44)
-		for i in n:
-			var a := TAU * i / n; var b := TAU * (i + 1) / n; var u := Vector3(cos(a) * ax.x, 0, sin(a) * ax.y); var v := Vector3(cos(b) * ax.x, 0, sin(b) * ax.y); var k := (v - u).abs()
-			q.append([(u + v) * .5 + Vector3(0, ep * .35 * float(i % 2), 0), Vector3(maxf(k.x, ep) * 1.05, ep, maxf(k.z, ep) * 1.05), CORDE if i % 2 else "#8f6c3e"])
-		var w := VB.node(q, .02); w.position.y = (t - 1) * ep * 1.4; w.rotation = Vector3([.10, -.13, .05][t], 0, [-.08, .06, .14][t]); w.scale = Vector3.ONE * .01; o.add_child(w); tours.append(w)
+		var q := []; var e := []; var n := clampi(int((ax.x + ax.y) * 3.2 / maxf(ep, .03)), 16, 32)
+		for i in n + 1: var a := TAU * i / n; q.append(Vector3(cos(a) * ax.x, ep * .18 * float(i % 2), sin(a) * ax.y)); e.append(ep * (.56 if i % 2 else .48))
+		var w := _piece(Formes.Peau.new().tube(q, e, Color(CORDE), 7, 1.0, Vector3.UP, 0.0, 1).fin()); w.position.y = (t - 1) * ep * 1.4; w.rotation = Vector3([.10, -.13, .05][t], 0, [-.08, .06, .14][t]); w.scale = Vector3.ONE * .01; o.add_child(w); tours.append(w)
 	var pierres := []
 	for i in 3:
-		var g := ep * 3.4; var w := VB.node([[Vector3.ZERO, Vector3(g, g, g), PIERRE[i]], [Vector3.ZERO, Vector3(g * 1.24, g * .66, g * .66), PIERRE[(i + 1) % 3]], [Vector3.ZERO, Vector3(g * .66, g * 1.24, g * .66), PIERRE[i]], [Vector3.ZERO, Vector3(g * 1.08, g * .24, g * 1.08), CORDE], [Vector3(0, g * .9, 0), Vector3(ep * .6, g * .9, ep * .6), CORDE]], .02); o.add_child(w); pierres.append(w)
+		var g := ep * 3.4; var w := _piece(_pierre(Formes.Peau.new(), Vector3.ZERO, g * .58, i).tube([Vector3(0, g * .5, 0), Vector3(0, g * 1.35, 0)], [ep * .3, ep * .3], Color(CORDE), 7).fin()); o.add_child(w); pierres.append(w)
 	s.corde = o; s.corde_t = 0.0; s.ax = ax; s.tours = tours; s.pierres = pierres; s.ep = ep
 func _serre(_c: Creature, s: Dictionary, reste: float, dt: float) -> void:
 	s.corde_t += dt; var t: float = s.corde_t; var u := clampf(t / .55, 0.0, 1.0); var lache := clampf(1.0 - reste / 2.0, 0.0, 1.0) # les tours cedent sur la fin

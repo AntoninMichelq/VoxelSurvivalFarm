@@ -1,11 +1,11 @@
-"""Harnachement des montures et collier des compagnons, ajustes a chaque espece d'apres son modele voxel.
+"""Harnachement des montures et collier des compagnons, ajustes a chaque espece d'apres son modele.
 python3 sieges.py [especes...]   -> data/sieges.json (place de l'assise, posture du cavalier, ancres des renes) et data/harnais.json (maillages comprimes)
 Repere : celui du modele au repos, en metres ; -Z = avant. Les selles gardent la taille d'un cavalier de 1,80 m ; tapis et sangles epousent le corps."""
 import os,sys,json,zlib,base64
 from multiprocessing import Pool
-from scipy.ndimage import distance_transform_edt as edt,binary_opening,binary_dilation,binary_erosion,label
+from scipy.ndimage import distance_transform_edt as edt,binary_opening,binary_dilation,binary_erosion,label,gaussian_filter,map_coordinates
 from decor import *
-import creatures as CR
+import creatures as CR, peau
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/godot/data/'
 C=json.load(open(R+'creatures.json'))
 FESSES=.53 # hauteur de l'assise au-dessus des pieds du modele joueur, posture « sit »
@@ -46,6 +46,10 @@ class Corps:
     def i(s,P): return tuple(np.clip(np.floor((P[...,j]-s.org[j])/s.v).astype(int),0,s.n[j]-1) for j in range(3))
     def dessus(s,x,z): i=np.clip(np.floor((np.asarray(x)-s.org[0])/s.v).astype(int),0,s.n[0]-1);j=np.clip(np.floor((np.asarray(z)-s.org[2])/s.v).astype(int),0,s.n[2]-1);return s.T[i,j]
     def dist(s,P): return s.D[s.i(P)]
+    def fin(s,P):
+        """distance a la peau, lissee et interpolee"""
+        if not hasattr(s,'Dl'): s.Dl=gaussian_filter(s.D,.8)
+        return map_coordinates(s.Dl,((P-s.org)/s.v-.5).reshape(-1,3).T,order=1,mode='nearest').reshape(P.shape[:-1])
     def arc(s,P):
         """longueur du dos au flanc, mesuree sur la peau"""
         i=s.i(P);t=s.T[s.n[0]//2][i[2]];return np.hypot(P[...,0],0)*.9+np.maximum(t-P[...,1],0)*.9
@@ -102,7 +106,7 @@ class H(G):
     def peau(s,cond,col,ep=1.05,code=0,z=(-9,9)):
         """couche posee sur la peau (ep en voxels) la ou cond(P,arc,u) est vrai ; u = distance a l'assise le long du corps"""
         c=s.c;v=s.vs;lo=s.lo.copy();hi=s.hi.copy();lo[2]=max(lo[2],s.S[2]+z[0]-v);hi[2]=min(hi[2],s.S[2]+z[1]+v)
-        def f(P): D=c.dist(P);m=(D>-1.3*v)&(D<=ep*v);r=np.zeros(m.shape,bool);Q=P[m];r[m]=cond(Q,c.arc(Q),Q[:,2]-s.S[2]);return r
+        def f(P): D=c.fin(P);m=(D>-1.3*v)&(D<=ep*v);r=np.zeros(m.shape,bool);Q=P[m];r[m]=cond(Q,c.arc(Q),Q[:,2]-s.S[2]);return r
         return s.add(lo,hi,f,col,code)
     def pile(s,x0,x1,z0,z1,haut,col,code=0,bas=None):
         """remplit du dos jusqu'a haut (nombre ou fonction de x,u) ; x en valeur absolue si x0 >= 0 ; bas : dessous de la forme"""
@@ -205,7 +209,7 @@ FORMES=dict(cheval=cheval,siege=siege,nacelle=nacelle,genoux=genoux)
 STYLE=dict(selle=(CU,CF,'#e2d6ba','#a8362c',OR,('#a8362c','#7a2620'),W2),selle_grande=(CU,CF,'#2f5f7a','#e8c45a',OR,('#c9a24a','#a07c30'),W2),
     selle_mer=(MER,MF,'#dfe9e4','#c8643c',NA,('#c8643c','#9a4526'),['#c9bfa4','#e8e0cc','#f4eee0']),selle_vol=(VOL,VF,'#efe6d2','#3a6fb0',OR,('#3a6fb0','#28508a'),W3))
 def selle(k):
-    """-> (fiche de siege, quads) d'une espece montable"""
+    """-> (fiche de siege, grille) d'une espece montable"""
     q=C[k];m=MAIN.get(k,{});c=Corps(k,.03);_,fr,z,t,re,_=place(c,k);f=forme(c,k,z,t+re)
     if f=='cheval' and posture(c,np.array([0,t+re+.07,z]),f)[2]>-.75 and 'f' not in m: f='siege' if q['k']!='swim' else 'genoux'
     v={'nacelle':.036,'siege':.031}.get(f,.027);c=Corps(k,v);t=m.get('y',c.haut(.07,z-.1,z+.12,False));re=m.get('h',max(0,c.haut(.16,z-.24,z+.24)-t))
@@ -231,33 +235,54 @@ def collier(k):
             if len(Q)<8: continue
             pris=dans(d,autres,Q).mean();co=pris*3+len(Q)*w*w/(ep*2)/(.6+(t1-t0))*.35+(0 if suite else abs(f-.3)*.5+(n=='tail1')*(.15 if C[k]['k']=='fish' else 2))+(n=='neck' and 'neck2' in d)*.12
             if best is None or co<best[0]: best=(co,n,c,ax,ep,b,o,org,w,piv,Q)
-    co,n,c,ax,ep,b,o,org,w,piv,Q=best;col=np.zeros((*o.shape,3),np.uint8);code=np.zeros(o.shape,np.uint8);col[b]=rgb('#efe9dc')*255;code[b]=1
-    # medaille de laiton sous la gorge
-    B=np.argwhere(b);P=org+(B+.5)*w;bas=-np.eye(3)[1] if abs(ax[1])<.8 else np.array([0,0,-1.]);g=P@bas-np.abs(P[:,0])*3;i=B[g.argmax()];M=np.zeros_like(b)
-    q=np.abs(np.argwhere(b)-i).max(1)<=1;M[tuple(B[q].T)]=1;col[M]=rgb(OR)*255;code[M]=0;j=tuple(i+np.round(bas).astype(int));
-    if not o[j]: b=b.copy();b[j]=1;col[j]=rgb('#e8bf55')*255
+    co,n,c,ax,ep,b,o,org,w,piv,Q=best
+    # bandeau lisse : rayon de la peau mesure tout autour du cou
+    g=gaussian_filter(o.astype(np.float32),.9);m=Q.mean(0);m=m+ax*(c-m@ax)
+    if n[:4]=='neck' and not C[k]['k']=='swim': # cou coude : le bandeau se met en travers du cou, pas de l'axe general
+        Z=org+(np.argwhere(o)+.5)*w;q=np.median(np.linalg.norm(Q-m,axis=1));Z=Z[np.linalg.norm(Z-m,axis=1)<q*2.2]
+        if len(Z)>20:
+            m2=Z.mean(0);a2=np.linalg.eigh(np.cov((Z-m2).T))[1][:,-1];a2=a2*np.sign(a2@ax)
+            if a2@ax>.35: ax=a2;pr=Z[np.abs((Z-m)@ax)<w*1.5];m=pr.mean(0) if len(pr) else m
+    bas=-np.eye(3)[1] if abs(ax[1])<.8 else np.array([0,0,-1.]);x=bas-ax*(bas@ax);x/=np.linalg.norm(x);y=np.cross(ax,x);nu=28;e=max(.6*w,.004);l=ep*.95
+    an_=np.arange(nu)*2*math.pi/nu;D=np.cos(an_)[:,None]*x+np.sin(an_)[:,None]*y;pas=np.arange(0,2*np.abs(Q-m).max()+4*w,w*.2);r=[]
+    for h in(-l,l):
+        k=map_coordinates(g,((m+ax*h+D[:,None]*pas[:,None]-org)/w-.5).reshape(-1,3).T,order=1).reshape(nu,-1)>.5;p=k.argmax(1);z=~k&(np.arange(k.shape[1])>=p[:,None]);k=np.where(k.any(1)&z.any(1),z.argmax(1),np.nan)*w*.2;k=np.where(np.isnan(k),np.nanmedian(k) if (~np.isnan(k)).any() else np.linalg.norm(Q-m,axis=1).mean(),k);k=np.median([np.roll(k,j) for j in(-1,0,1)],0);r.append((np.roll(k,1)+2*k+np.roll(k,-1))/4)
+    A=np.concatenate([m+ax*h+D*(r[i]+q)[:,None] for i,h,q in((0,-l,-e),(0,-l*.9,e),(1,l*.9,e),(1,l,-e))]);F=[]
+    for i in range(3):
+        for j in range(nu): p,q=i*nu+j,i*nu+(j+1)%nu;F+=[(p,q,q+nu),(p,q+nu,p+nu)]
+    F=np.array(F);N=peau.normales(A,F);
+    if (N*np.tile(D,(4,1))).sum()<0: F=F[:,::-1];N=-N
+    un=lambda V,N,F,c,k:(V[F],np.broadcast_to(rgb(c),(len(F),3,3)).copy(),np.broadcast_to([0,k],(len(F),3,2)).copy(),N[F]);t=max(l*1.15,e*1.6)
+    M=peau.boule(np.zeros(3),np.array([1.,1,1]),10,6)[:3];bs=np.stack([ax,x,np.cross(ax,x)],1);X=m+x*((r[0][0]+r[1][0])/2+e+t*.35);T=[un(A,N,F,'#efe9dc',.5),un((M[0]*[t,t,t*.45])@np.stack([ax,x*.55+bas*.2,np.cross(ax,x)],1).T+X,M[1]@bs.T,M[2],OR,0)]
+    T=[np.concatenate(z) for z in zip(*T)];G=np.cross(T[0][:,1]-T[0][:,0],T[0][:,2]-T[0][:,0]);k=(G*T[3].mean(1)).sum(1)<0;T=[np.where(k[:,None,None],z[:,::-1],z) for z in T]
     cote=Q[np.abs(Q[:,0]).argmax()];an=np.array([abs(cote[0])+w*.5,np.median(Q[:,1]),np.median(Q[:,2])]);an[0]=np.abs(Q[np.abs(Q-an).__getitem__((slice(None),1))<w*2][:,0]).max()+w*.4 if (np.abs(Q[:,1]-an[1])<w*2).any() else an[0]
-    return n,(b,col,code,org),w,piv,an,o
+    return n,T,piv,an
 # ------------------------------------------------------------------ maillage
-def mailler(occ,col,code,org,v,corps,aolv=2):
-    """faces visibles du harnais seul, ombrees par le corps. -> quads (coins en voxels), palette [r,g,b,code], indices, ombres 0..3, normales ; corps(P) -> dedans"""
-    G_=np.stack(np.meshgrid(*[org[i]+(np.arange(occ.shape[i])+.5)*v for i in range(3)],indexing='ij'),-1);B=corps(G_);occ=occ&~binary_erosion(B,iterations=2) # une epaisseur de voxel reste noyee dans la peau : aucun jour entre les deux
-    lb,n=label(occ,np.ones((3,3,3)));z=np.bincount(lb.ravel());z[0]=0;occ=np.isin(lb,np.flatnonzero(z>=6));B&=~occ;K=np.concatenate([col[occ]//6*6+3,code[occ][:,None]],1);pal_,ix=np.unique(K,axis=0,return_inverse=True);assert len(pal_)<255,len(pal_)
-    co=np.full(occ.shape,255,np.uint8);co[occ]=ix.ravel();P,A,U,N=mesh((occ|B,np.full((*occ.shape,3),255,np.uint8),co,org),v,keepcav=True,aolv=aolv,cull=True);i=np.round(U[:,0,1]*2).astype(int);k=i<255
-    k[k]=~corps(P[k].mean(1)+N[k]*v*.5) # faces noyees sous la peau
-    return P[k],pal_,i[k],np.round((1-A[k][...,0])/.42*3).astype(int),N[k]
-OMB=1-.42*np.arange(4)/3
-def coder(q,v,piv):
-    """8 octets par quad, ranges par champ : x y z du dv, axe et sens et rotation, couleur, ombres"""
-    P,p,i,a,N=q;o=P.reshape(-1,3).min(0);I=np.round((P-o)/v).astype(int);ax=np.abs(N).argmax(1);sg=N[np.arange(len(N)),ax]>0;r=np.arange(len(P));lo=I.min(1);d=I.max(1)-lo;u,w=(ax+1)%3,(ax+2)%3
-    # premier coin : numero parmi (0,0) (1,0) (1,1) (0,1)
-    e=I[:,0]-lo;eu=(e[r,u]>0).astype(int);ew=(e[r,w]>0).astype(int);n=np.where(ew==0,eu,3-eu);A=np.array([lo[:,0],lo[:,1],lo[:,2],d[r,u],d[r,w],ax+4*sg+8*n,i,a[:,0]+4*a[:,1]+16*a[:,2]+64*a[:,3]]);assert A.max()<256 and A.min()>=0,(A.max(1),A.min(1))
-    b=np.concatenate([p.astype(np.uint8).ravel(),A.astype(np.uint8).ravel()]).tobytes();return dict(v=round(float(v),5),o=[round(float(x),4) for x in o-piv],c=len(p),n=len(P),d=base64.b64encode(zlib.compress(b,9)).decode())
+def mailler(g,c,cible=3400):
+    """harnais -> triangles lisses en aplats, tenus juste au-dessus de la peau ; ce qui est noye dans le corps disparait"""
+    v=g.vs;g.vs=w=v/2;occ,col,code,org=g.grid();X=np.stack(np.meshgrid(*[org[i]+(np.arange(occ.shape[i])+.5)*w for i in range(3)],indexing='ij'),-1);B=dans(c.d,['body'],X);occ&=~binary_erosion(B,iterations=3)
+    lb,n=label(occ,np.ones((3,3,3)));z=np.bincount(lb.ravel());z[0]=0;occ=np.isin(lb,np.flatnonzero(z>=40));K=np.concatenate([col/255.,code[...,None]/2],-1);pl=peau.regroupe(K[occ],.10,20)
+    V,N,F,M,f,o=peau.maille(occ,K,org,w,pl,7,.9,3);d=c.fin(V);e=np.stack([c.fin(V+v*.5*a)-c.fin(V-v*.5*a) for a in np.eye(3)],1);e/=np.linalg.norm(e,axis=1)[:,None]+1e-9
+    k=(d<v*.55)&(d>-v*1.6)&((N*e).sum(1)>.3);V[k]+=e[k]*(v*.55-d[k])[:,None] # le cuir epouse la peau sans passer dessous
+    return garde(peau.aplats(V,N,F,M,pl,peau.ombreur(np.pad(occ|B,3).astype(np.float32),o,w),cible,.05,.04),lambda P:c.fin(P)>-v*.35)
+def garde(T,vu): k=vu(T[0]).any(1);return [z[k] for z in T]
+def coder(T,piv):
+    """triangles indexes : par point, position 12 bits (pas t), normale octaedrique 2 x 6 bits, couleur 8 bits (palette rgb + code), ombre 8 bits ; indices 16 bits en ecarts. Un champ apres l'autre, octets hauts puis bas"""
+    V,C,U,N=[z.reshape(-1,z.shape[-1]) for z in T];lo=V.min(0);t=float(np.ptp(V,axis=0).max());q=np.round((V-lo)/t*4095).astype(np.int64)
+    m=C.max(1);h=np.concatenate([np.round(C/np.maximum(m,1e-6)[:,None]*24)*255/24,np.round(U[:,1:]*2)],1).astype(np.uint8);pl,ic=np.unique(h,axis=0,return_inverse=True);ic=ic.ravel()
+    if len(pl)>255: raise ValueError(len(pl))
+    n=N/(np.abs(N).sum(1)[:,None]+1e-9);s=np.where(n[:,:2]>=0,1,-1);n=np.where(n[:,2:]<0,(1-np.abs(n[:,1::-1]))*s,n[:,:2]);O=np.clip(np.round(n*31)*4+128,0,255).astype(np.int64)
+    P=np.concatenate([q,O,ic[:,None],(np.round(m*31)*255/31).astype(np.int64)[:,None]],1);u,i0,ix=np.unique(P,axis=0,return_index=True,return_inverse=True);ix=ix.ravel();ordre=np.full(len(u),-1);k=0
+    for i in ix:
+        if ordre[i]<0: ordre[i]=k;k+=1
+    W=np.empty_like(u);W[ordre]=u;I=ordre[ix].reshape(-1,3);I=I[(I[:,0]!=I[:,1])&(I[:,1]!=I[:,2])&(I[:,0]!=I[:,2])].ravel();dI=np.diff(I,prepend=0)&65535
+    d=np.concatenate([pl.ravel(),*[W[:,a]>>8 for a in range(3)],*[W[:,a]&255 for a in range(3)],*[W[:,a] for a in range(3,7)],dI>>8,dI&255]).astype(np.uint8).tobytes()
+    return dict(t=round(t/4095,8),o=[round(float(x),4) for x in lo-piv],c=len(pl),n=len(W),i=len(I),d=base64.b64encode(zlib.compress(d,9)).decode())
 def fiche(k):
     """-> (siege ou None, maillages)"""
-    r={};s=None;pc,g,w,piv,an,_=collier(k);d=pieces(k);r['col']=dict(coder(mailler(*g,w,lambda P:dans(d,[pc],P),3),w,piv),p=pc)
+    r={};s=None;pc,g,piv,an=collier(k);r['col']=dict(coder(g,piv),p=pc)
     if 'monte' in C[k]:
-        c,S,f,p,G_=selle(k);q=mailler(*G_.grid(),G_.vs,lambda P:dans(d,['body'],P));r['selle']=coder(q,G_.vs,c.piv);s=dict(p=[round(float(x),3) for x in S-c.piv],e=1,h=round(float(S[1]),3),f=f,j=[round(float(x),3) for x in p])
+        c,S,f,p,G_=selle(k);r['selle']=coder(mailler(G_,c),c.piv);s=dict(p=[round(float(x),3) for x in S-c.piv],e=1,h=round(float(S[1]),3),f=f,j=[round(float(x),3) for x in p])
         if pc[:4]=='neck': s['r']=[pc,*[round(float(x),3) for x in an-piv]]
     return k,s,r
 if __name__=='__main__':
@@ -267,4 +292,4 @@ if __name__=='__main__':
             B[k]=r
             if s: A[k]=s
     for n,x in(('sieges.json',A),('harnais.json',B)): open(R+n,'w').write('{\n'+',\n'.join(json.dumps(k)+':'+json.dumps(x[k],separators=(',',':')) for k in C if k in x)+'\n}\n')
-    q=[B[k]['selle']['n'] for k in B if 'selle' in B[k]];print(len(A),'montures,',len(B),'colliers ; quads par selle',int(np.mean(q or [0])),'max',max(q or [0]),'; harnais.json',os.path.getsize(R+'harnais.json')//1024,'Ko')
+    q=[B[k]['selle']['i']//3 for k in B if 'selle' in B[k]];print(len(A),'montures,',len(B),'colliers ; triangles par selle',int(np.mean(q or [0])),'max',max(q or [0]),'; harnais.json',os.path.getsize(R+'harnais.json')//1024,'Ko')

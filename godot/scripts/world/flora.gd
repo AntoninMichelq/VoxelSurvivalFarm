@@ -151,7 +151,7 @@ func _skip(k: Vector2i, n: int) -> Dictionary: ## ressources absentes de la zone
 		if c.x >= k.x and c.y >= k.y and c.x < k.x + n and c.y < k.y + n: r[id] = true
 	return r
 func update(p: Vector3, dt: float) -> void:
-	_ct -= dt; _reduce()
+	_ct -= dt
 	if _ct <= 0: _ct = .2; _colliders(p)
 	if Vector2(p.x - _p.x, p.z - _p.z).length() < 3.0 and not _again: return
 	_p = p; _again = false; _stamp += 1; var gs := S * GN; var r := ceili(r_far / gs); var o := Vector2i(floori(p.x / gs), floori(p.z / gs))
@@ -214,58 +214,6 @@ func _pose(c: FCell, id: int, main: bool, ombre: bool, on := true) -> void:
 func _mm(nm: String, buf: PackedFloat32Array, o: Vector3, lod: int, box: AABB) -> MultiMeshInstance3D:
 	var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = true; m.use_custom_data = true; m.mesh = _mesh(nm, lod); m.instance_count = buf.size() / 20; m.buffer = buf; m.custom_aabb = box
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = m; mi.position = o; mi.material_override = _mat(nm); mi.custom_aabb = box; add_child(mi); return mi
-## Reduit un modele voxel : reechantillonne sa surface sur une grille div fois plus grossiere que sa taille.
-static func coarse(m: Mesh, div: float) -> ArrayMesh:
-	var ar := []; for s in m.get_surface_count(): ar.append(m.surface_get_arrays(s))
-	return _to_mesh(coarse_arrays(ar, m.get_aabb(), div))
-static func _to_mesh(a: Array) -> ArrayMesh:
-	if a.is_empty(): return null
-	var r := ArrayMesh.new(); r.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); return r
-static func coarse_arrays(src: Array, bb: AABB, div: float, dense := .4) -> Array: ## pur calcul, tout fil
-	var vs := maxf(bb.size.y, maxf(bb.size.x, bb.size.z)) / div; var w := {}; var cr := {}
-	for a: Array in src:
-		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var c: PackedColorArray = a[Mesh.ARRAY_COLOR] if a[Mesh.ARRAY_COLOR] else PackedColorArray(); var u: PackedVector2Array = a[Mesh.ARRAY_TEX_UV] if a[Mesh.ARRAY_TEX_UV] else PackedVector2Array(); var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
-		if c.is_empty(): return []
-		for t in range(0, ix.size(), 3):
-			var p := v[ix[t]]; var e := v[ix[t + 1]] - p; var f := v[ix[t + 2]] - p; var nn := f.cross(e); var ar := nn.length() * .5
-			if ar < 1e-9: continue
-			nn = nn / (ar * 2.0) * vs * .25; var n := clampi(ceili(maxf(e.length(), f.length()) / vs), 1, 24); var q := ar / (n * n); var col := c[ix[t]]; var code := u[ix[t]].y if u else 0.0
-			for i in n: for j in n - i:
-				for h in 2:
-					if h == 1 and j >= n - i - 1: continue
-					var o := (.333 if h == 0 else .667); var k := Vector3i(((p + e * ((i + o) / n) + f * ((j + o) / n) - nn) / vs).floor())
-					w[k] = w.get(k, 0.0) + q; cr[k] = cr.get(k, Vector4.ZERO) + Vector4(col.r, col.g, col.b, code) * q
-	var lim := vs * vs * dense
-	for k in w.keys(): if w[k] < lim: w.erase(k)
-	var V := PackedVector3Array(); var N := PackedVector3Array(); var C := PackedColorArray(); var U := PackedVector2Array(); var I := PackedInt32Array()
-	for k: Vector3i in w:
-		var x: Vector4 = cr[k] / w[k]; var cc := Color(x.x, x.y, x.z) * 1.12; var uu := Vector2(vs, 1.0 if x.w > .7 else (.5 if x.w > .22 else 0.0)); var o := Vector3(k) * vs
-		for f in 6:
-			var ax := f >> 1; var sg := 1 if f & 1 else -1; var d := Vector3i.ZERO; d[ax] = sg
-			if w.has(k + d) or (ax == 1 and sg < 0 and k.y <= 0): continue
-			var a1 := Vector3.ZERO; a1[(ax + 1) % 3] = vs; var a2 := Vector3.ZERO; a2[(ax + 2) % 3] = vs; var b := o + (Vector3(d) * vs if sg > 0 else Vector3.ZERO); var z := V.size(); var sh := 1.0 if ax == 1 and sg > 0 else (.62 if ax == 1 else .88)
-			V.append_array([b, b + a1, b + a1 + a2, b + a2]); for r in 4: N.append(Vector3(d)); C.append(Color(cc.r * sh, cc.g * sh, cc.b * sh)); U.append(uu)
-			I.append_array([z, z + 2, z + 1, z, z + 3, z + 2] if sg > 0 else [z, z + 1, z + 2, z, z + 2, z + 3])
-	if V.is_empty(): return []
-	var A := []; A.resize(Mesh.ARRAY_MAX); A[Mesh.ARRAY_VERTEX] = V; A[Mesh.ARRAY_NORMAL] = N; A[Mesh.ARRAY_COLOR] = C; A[Mesh.ARRAY_TEX_UV] = U; A[Mesh.ARRAY_INDEX] = I
-	return A
-var _low := {}; var _todo := {}
-func _coarse(nm: String, src: Mesh, div: float) -> Mesh:
-	if _low.has(nm): return _low[nm]
-	_todo[nm] = [src, div]; return src # construit plus tard, un par image
-func _reduce() -> void:
-	if _todo.is_empty(): return
-	var nm: String = _todo.keys()[0]; var e: Array = _todo[nm]; _todo.erase(nm); var src: Mesh = e[0]; var ar := []; _low[nm] = src
-	for i in src.get_surface_count(): ar.append(src.surface_get_arrays(i))
-	jobs.add(coarse_arrays.bind(ar, src.get_aabb(), e[1]), _reduced.bind(nm), 1.0)
-func _reduced(a: Array, nm: String) -> void:
-	var m := _to_mesh(a)
-	if m == null or m.surface_get_array_index_len(0) > _low[nm].surface_get_array_index_len(0) * .7: return
-	_low[nm] = m
-	for g: Group in groups.values(): for mi in g.nodes: if mi.get_meta("nm") == nm: mi.multimesh.mesh = _low[nm]
-	for c: FCell in cells.values():
-		for q in c.nodes: if q[1] == nm: c.lod = -1; c.key = -1; q[5] = -1
-	_again = true
 ## prechauffe les modeles dans le fil de travail pour eviter les a-coups
 var _warm := {}; var _wm := Mutex.new()
 func _preload(c: FCell) -> void:
@@ -273,13 +221,12 @@ func _preload(c: FCell) -> void:
 		_wm.lock(); var ok := _warm.has(nm); _warm[nm] = _warm.get(nm, null); _wm.unlock()
 		if ok: continue
 		var r := []
-		for p in ["trees/%s_lod2" % nm, "trees/%s_lod1" % nm, "trees/%s_lod0" % nm, "props/" + nm]:
+		for p in ["trees/%s_lod3" % nm, "trees/%s_lod2" % nm, "trees/%s_lod1" % nm, "trees/%s_lod0" % nm, "props/" + nm, "props/%s_loin" % nm]:
 			var f := "res://models/%s.glb" % p
 			if ResourceLoader.exists(f): r.append(ResourceLoader.load(f))
 		_wm.lock(); _warm[nm] = r; _wm.unlock()
 func _mesh(nm: String, lod: int) -> Mesh:
-	if lod == 3: var m := _mesh(nm, 2); var b := m.get_aabb().size; return _coarse(nm, m, clampf(maxf(b.y, maxf(b.x, b.z)), 6.0, 17.0))
-	if lod == 1 and Models.has("props/" + nm): return _coarse(nm, Models.mesh("props/" + nm), 10.0) if not nm in SMALL else Models.mesh("props/" + nm)
+	if lod >= 1 and Models.has("props/%s_loin" % nm): return Models.mesh("props/%s_loin" % nm)
 	for l in range(lod, -1, -1): if Models.has("trees/%s_lod%d" % [nm, l]): return Models.mesh("trees/%s_lod%d" % [nm, l])
 	return Models.mesh("props/" + nm)
 func _mat(nm: String) -> Material:

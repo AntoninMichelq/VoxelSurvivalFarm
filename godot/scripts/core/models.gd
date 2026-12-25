@@ -1,5 +1,5 @@
 extends Node
-## Chargement des modeles voxel. Un modele absent donne un cube magenta, jamais une erreur.
+## Chargement des modeles. Un modele absent donne un cube magenta, jamais une erreur.
 var _mesh := {}; var _scene := {}; var mat: ShaderMaterial; var mat_vent: ShaderMaterial
 func _ready() -> void:
 	mat = ShaderMaterial.new(); mat.shader = load("res://shaders/voxel.gdshader")
@@ -25,7 +25,7 @@ func scene(id: String) -> PackedScene:
 		_scene[id] = load(p) if ResourceLoader.exists(p) else null
 	return _scene[id]
 func has(id: String) -> bool: return scene(id) != null
-## Instance hierarchique (creatures) avec le materiau voxel ; own=true donne un materiau propre (flash de degats).
+## Instance hierarchique (creatures) avec le materiau commun ; own=true donne un materiau propre (flash de degats).
 func instance(id: String, own := false) -> Node3D:
 	var s := scene(id); var n: Node3D
 	if s: n = s.instantiate()
@@ -35,3 +35,11 @@ func instance(id: String, own := false) -> Node3D:
 	for c in n.find_children("*", "MeshInstance3D", true, false): c.material_override = mm
 	n.set_meta("mat", mm)
 	return n
+var _traits: Array[ShaderMaterial] = []
+func brume(fin: float, courbe: float) -> void: ## le trait noir se perd dans le brouillard du monde
+	for m in _traits: m.set_shader_parameter("brume", fin); m.set_shader_parameter("courbe", courbe)
+## Trait noir de dessin anime, a poser dans une camera. monde : la camera regarde le vrai monde et son brouillard.
+func contour(epais := 1.5, monde := false) -> MeshInstance3D:
+	var q := MeshInstance3D.new(); var m := QuadMesh.new(); var s := ShaderMaterial.new(); s.shader = load("res://shaders/contour.gdshader"); s.set_shader_parameter("epais", epais); s.render_priority = -100
+	if monde: _traits.append(s); q.tree_exited.connect(func(): _traits.erase(s))
+	q.name = "Contour"; q.mesh = m; q.material_override = s; q.extra_cull_margin = 16384.0; q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; q.position.z = -1.0; return q
