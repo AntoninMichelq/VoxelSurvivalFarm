@@ -123,7 +123,7 @@ func _unhandled_input(e: InputEvent) -> void:
 func select(i: int) -> void:
 	if actions.site(): actions.site().quitter()
 	if i == slot or i < 0 or i > 8: return
-	slot = i; actions.cancel(); slot_changed.emit(i)
+	slot = i; actions.cancel(); slot_changed.emit(i); Sfx.play("degaine" if actions.tool() in ["axe", "pick", "sword", "spear"] else "glisser", -5)
 func held() -> Variant: return inv.slots[slot]
 func held_id() -> String: return inv.slots[slot].id if inv.slots[slot] != null else ""
 
@@ -204,7 +204,7 @@ func _walk(dir: Vector3, want_jump: bool, _g: float, depth: float, dt: float) ->
 		if gliding: velocity.y = maxf(velocity.y, lerpf(velocity.y, -1.7 - maxf(0, -pitch) * 3.5, 6 * dt)); _peak = position.y; tire(2.2 * dt)
 	velocity.y = maxf(velocity.y, -9.0 if douce else -55.0)
 	if _jump_buf > 0 and (on_ground or _air_t < .12) and _breathless <= 0 and not dead:
-		_jump_buf = 0; _air_t = 1.0; on_ground = false; velocity.y = JUMP * (.9 if crouching else 1.0); tire(5); _calm = minf(_calm, 6)
+		_jump_buf = 0; _air_t = 1.0; on_ground = false; velocity.y = JUMP * (.9 if crouching else 1.0); tire(5); _calm = minf(_calm, 6); Sfx.play("esquive", -10)
 	_depen_slope(dt)
 
 ## Echelle : avancer vers elle fait monter, reculer fait descendre, sauter lache prise. En haut, on prend pied tout seul.
@@ -233,7 +233,7 @@ func _climb(iv: Vector2, dir: Vector3, dt: float) -> bool:
 		velocity = (e.vers as Vector3) * 2.6 + Vector3.UP * (1.6 if position.y < e.haut + .1 else -.4); on_ground = false; _air_t = 0; _peak = position.y; return true
 	velocity = Vector3(v.x, monte * CLIMB * (1.0 if stam > 5 else .6), v.z); on_ground = false; _air_t = 0; _peak = position.y; tire(absf(monte) * dt * 1.5)
 	_step_d += absf(velocity.y) * dt
-	if _step_d > .8: _step_d = 0; Sfx.at("coup_bois", global_position, -20, randf_range(1.5, 1.8))
+	if _step_d > .8: _step_d = 0; Sfx.at("grimpe", global_position, -3)
 	return true
 
 ## Glissade sur les pentes tres raides.
@@ -336,20 +336,14 @@ func lever(vers := Vector3.ZERO) -> void: ## quitte le siege, vers une place lib
 ## Le repos profite du confort des lieux (lit ou feu entoure de tableaux, de trophees...).
 func rest() -> float: return 1.0 + (float(Game.structures.meubles.confort) if Game.structures and "meubles" in Game.structures else 0.0)
 
-func _ground_sound() -> String:
-	if -position.y > .1 and ground(position.x, position.z) < -.1: return "pas_eau"
-	if is_on_floor() and position.y > ground(position.x, position.z) + .08: return "pas_pierre"
-	var b: Dictionary = Game.world.biome_at(position.x, position.z)
-	if position.y < .9 or b.get("clim", "") in ["sec", "mer"]: return "pas_sable"
-	if b.get("clim", "") == "froid": return "pas_neige"
-	if b.get("clim", "") in ["volcan", "cristal"]: return "pas_pierre"
-	return "pas_herbe"
+func _ground_sound() -> String: return "pas_plancher" if raft else Sfx.sol(position, ground(position.x, position.z))
 func _footsteps(moved: float, _depth: float) -> void:
 	_step_d += moved
 	if swimming:
-		if _step_d > 2.6: _step_d = 0; Sfx.at("nage", global_position, -6, randf_range(.9, 1.1))
+		if _step_d > 2.6: _step_d = 0; Sfx.at("nage", global_position, -5, randf_range(.9, 1.1))
 	elif on_ground and _step_d > (2.5 if running else 1.7 if not crouching else 1.4):
-		_step_d = 0; Sfx.at(_ground_sound(), global_position, -20.0 if crouching else -6.0 if running else -11.0, randf_range(.9, 1.12))
+		_step_d = 0; Sfx.at(_ground_sound(), global_position, -20.0 if crouching else -6.0 if running else -11.0, randf_range(.92, 1.08))
+		if inv.equip.plastron != null and not crouching and Sfx.rigide(inv.equip.plastron.id): Sfx.at("pas_armure", global_position, -4.0 if running else -9.0)
 func _splash(n: int) -> void:
 	if Game.world.has_method("burst"): Game.world.burst(Vector3(position.x, .1, position.z), Color(.75, .9, 1), n)
 func _state(iv: Vector2) -> void:
@@ -492,7 +486,7 @@ func hurt(dmg: float, from := Vector3.INF, knock := 0.0, why := "") -> void:
 		for e in inv.EQUIP: if inv.equip[e] != null and inv.equip[e].has("dur"): inv.wear(e)
 		var to := (from - global_position); to.y = 0
 		if actions.guarding and to.normalized().dot(-Basis(Vector3.UP, yaw).z) > .35 and stam > 8:
-			d *= .4; tire(14); knock *= .5; Sfx.play("coup_bois"); hand.recoil(.6)
+			d *= .4; tire(14); knock *= .5; Sfx.play("parade"); hand.recoil(.6)
 		if knock > 0 and mount == 0 and to.length() > .01:
 			velocity += -to.normalized() * knock + Vector3.UP * minf(5, knock * .45); on_ground = false; _air_t = .2
 		var a := Basis(Vector3.UP, -yaw) * to.normalized()
@@ -635,20 +629,20 @@ func eat(ref: Variant = -1) -> bool:
 			heal(float(it.h))
 		_: return false
 	if it.has("buff"): buffs[it.buff[0]] = maxf(buffs.get(it.buff[0], 0.0), float(it.buff[1]))
-	inv.take(ref, 1); Sfx.play("manger" if it.k == "food" else "ramasser")
+	inv.take(ref, 1); Sfx.play("manger" if it.k == "food" else "boire" if it.k == "drink" else "equipe_cuir")
 	Game.event.emit("eat", {"id": s.id}) ## referme aussi les plaies, voir CreatureFx
 	stats_changed.emit()
 	return true
 ## Equipe une case du sac, ou retire un equipement si on donne son nom.
 func equip(ref: Variant) -> bool:
-	var ok := false
+	var ok := false; var id := "" if ref is String or inv.at(ref) == null else str(inv.at(ref).id)
 	if ref is String:
 		var f := inv.slots.find(null)
 		ok = f >= 0 and inv.move(ref, f)
 	else:
 		var s = inv.at(ref)
 		ok = s != null and Data.items[s.id].k == "armor" and inv.move(ref, Data.items[s.id].slot)
-	if ok: Sfx.play("ramasser")
+	if ok: Sfx.play("equipe_fer" if not ref is String and Sfx.rigide(id) else "equipe_cuir")
 	return ok
 ## Jette n objets d'une case (n < 0 : toute la pile).
 func drop(ref: Variant, n := -1) -> void:

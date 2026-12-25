@@ -237,7 +237,7 @@ func ouvrir(n: String) -> void:
 	_couche.add_child(_ecran)
 	_couche.move_child(_ecran, 1)
 	_col.visible = false
-	Sfx.play("ouvrir", -8)
+	Sfx.play("ouvrir", -2)
 func _ferme() -> void:
 	if _ecran:
 		_ecran.queue_free()
@@ -253,7 +253,7 @@ func _ferme() -> void:
 		_arch.reprendre()
 	elif _col.get_child_count():
 		_col.get_child(0).grab_focus()
-	Sfx.play("fermer", -8)
+	Sfx.play("fermer", -2)
 func _input(e: InputEvent) -> void:
 	if e.is_action_pressed("pause") and not e.is_echo() and ouvert != "" and _charge == null:
 		if _ecran.get("_attend") != null and _ecran._attend != "":

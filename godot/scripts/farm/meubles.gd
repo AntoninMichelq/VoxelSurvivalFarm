@@ -45,7 +45,7 @@ func _chk_assoit(d: Dictionary, peer: int) -> bool:
 func _app_assoit(d: Dictionary) -> void:
 	if d.has("id"):
 		assis[d.by] = {"id": d.id, "i": d.i, "d": d.d}
-		if s.structures.has(d.id): s.son("poser", s.structures[d.id].pos, -14.0, 0.8)
+		if s.structures.has(d.id): s.son("equipe_cuir", s.structures[d.id].pos, -5.0, 0.9)
 	else: assis.erase(d.by)
 	if s.moi(d): Game.event.emit("assis", {"id": d.get("id", 0)})
 func _parti(id: int) -> void: ## siege detruit ou deplace : tout le monde se leve

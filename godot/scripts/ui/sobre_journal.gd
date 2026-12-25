@@ -62,7 +62,7 @@ class Case extends Control:
 	func _gui_input(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 			if ecran.choisi != id:
-				Sfx.play("clic", -6)
+				Sfx.play("onglet")
 			grab_focus(true)
 			ecran.choisir(id)
 			accept_event()
@@ -85,7 +85,7 @@ func _construire() -> void:
 		l.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 		l.draw.connect(_dessine_rang.bind(l, k))
 		l.focus_entered.connect(_montrer.bind(k))
-		l.pressed.connect(func(): Sfx.play("clic", -6); _montrer(k))
+		l.pressed.connect(func(): Sfx.play("onglet"); _montrer(k))
 		_rangs[k] = poser(l, Rect2(64, 128 + i * 56, 220, 48))
 		var p := Control.new()
 		p.mouse_filter = MOUSE_FILTER_IGNORE
@@ -268,7 +268,7 @@ func _page_bestiaire(p: Control) -> void:
 		b.text = k
 		b.toggle_mode = true
 		b.mouse_default_cursor_shape = CURSOR_POINTING_HAND
-		b.pressed.connect(func(): Sfx.play("clic", -6); _milieu = k; _filtrer())
+		b.pressed.connect(func(): Sfx.play("onglet"); _milieu = k; _filtrer())
 		var w := So.larg(k, 19) + 30
 		_filtres[k] = _mettre(p, b, Rect2(x, 120, w, 42))
 		x += w + 6
@@ -300,7 +300,7 @@ func _page_bestiaire(p: Control) -> void:
 		b.toggle_mode = true
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.mouse_default_cursor_shape = CURSOR_POINTING_HAND
-		b.pressed.connect(func(): Sfx.play("clic", -6); _volet = e[0]; choisir(choisi))
+		b.pressed.connect(func(): Sfx.play("onglet"); _volet = e[0]; choisir(choisi))
 		_volets[e[0]] = _mettre(p, b, Rect2(FX + 176, 148 + _volets.size() * 48, 160, 42))
 	_butin = Control.new()
 	_butin.mouse_filter = MOUSE_FILTER_IGNORE

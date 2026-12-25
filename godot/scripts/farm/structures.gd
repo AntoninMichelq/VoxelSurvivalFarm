@@ -49,6 +49,9 @@ func a_portee(peer: int, p: Vector3, r := PORTEE) -> bool:
 	return q != null and q.distance_to(p) <= r
 func comp(nom: String) -> float: ## effet de competence du joueur local
 	return Game.player.fx(nom) if Game.player and Game.player.has_method("fx") else 0.0
+func son_mat(n: String, b: String) -> String: ## coup, casser ou poser selon la matiere de la construction
+	var m: String = fab.matiere(b); if n == "coup": return {"bois": "coup_bois", "fer": "coup_metal"}.get(m, "coup_pierre")
+	return n if m == "bois" else ("poser_fer" if m == "fer" and n == "poser" else n + "_pierre")
 func son(nom: String, p: Vector3, v := 0.0, pitch := 1.0) -> void: Sfx.at(nom, p, v, pitch)
 func dire(peer: int, t: String, k := "info") -> void:
 	if peer == Net.me(): Game.toast.emit(t, k)
@@ -174,7 +177,7 @@ func _app_place(d: Dictionary) -> void:
 	var hp: float = def(d.b).hp * (1.0 + d.sk)
 	var st := {"id": d.id, "b": d.b, "pos": d.pos, "rot": d.rot, "hp": hp, "max": hp, "data": d.data, "g": d.g, "c": d.c}
 	_ajoute(st); _finit([st])
-	fx.pose(st); son("poser", st.pos); built.emit(st.id)
+	fx.pose(st); son(son_mat("poser", st.b), st.pos); built.emit(st.id)
 	if moi(d): Game.event.emit("place", {"b": d.b, "id": d.id})
 func _grille_neuve(d: Dictionary) -> void:
 	if d.g > 0 and not grids.has(d.g): grids[d.g] = {"o": d.o, "yaw": d.get("yaw", d.rot), "cells": {}, "stab": {}, "porte": {}, "ancre": {}}; _ngrid = maxi(_ngrid, d.g + 1)
@@ -184,7 +187,7 @@ func replace(d: Dictionary) -> void:
 	fx._eclats(st.pos + Vector3.UP * 0.3, fx._teinte(st.b), 8); _retire(d.id); if grids.has(g0): grille.stabilise(grids[g0]); fab.toits(grids[g0])
 	_grille_neuve(d); st.pos = d.pos; st.rot = d.rot; st.c = d.c; st.g = d.g; st.erase("sol"); st.data.erase("sur")
 	if d.get("sur", 0): st.data.sur = d.sur
-	_ajoute(st); _finit([st]); fx.pose(st); son("poser", st.pos); built.emit(st.id)
+	_ajoute(st); _finit([st]); fx.pose(st); son(son_mat("poser", st.b), st.pos); built.emit(st.id)
 func _finit(l: Array) -> void: ## apres une pose : solidite, toits, herbe et parcelles
 	var gs := {}
 	for st in l:
@@ -312,7 +315,7 @@ func _app_damage_build(d: Dictionary) -> void:
 	if not structures.has(d.id): return
 	var st: Dictionary = structures[d.id]; st.hp = d.hp
 	if st.hp <= 0: _app_remove(d); return
-	fx.touche(st); son({"bois": "coup_bois", "fer": "coup_metal"}.get(fab.matiere(st.b), "coup_pierre"), st.pos + Vector3.UP, 2.0)
+	fx.touche(st); son(son_mat("coup", st.b), st.pos + Vector3.UP, 2.0)
 func damage_near(pos: Vector3, r: float, dmg: float) -> int: ## hote ; renvoie le nombre de constructions touchees
 	var l := []
 	for id in near(pos, r + 4.5):
@@ -367,7 +370,7 @@ func _chk_door(d: Dictionary, peer: int) -> bool:
 	if st.is_empty() or not def(st.b).get("door", false) or not a_portee(peer, st.pos): return false
 	d.o = not st.data.get("o", false); return true
 func _app_door(d: Dictionary) -> void:
-	if structures.has(d.id): structures[d.id].data.o = d.o; _rafraichit(d.id); son("porte", structures[d.id].pos + Vector3.UP)
+	if structures.has(d.id): structures[d.id].data.o = d.o; _rafraichit(d.id); son("porte" if d.o else "porte_ferme", structures[d.id].pos + Vector3.UP)
 func refuel(id: int, n := 5) -> bool:
 	n = mini(n, have("bois"))
 	if n <= 0: Game.toast.emit("Il faut du bois pour nourrir le feu", "mal"); return false
@@ -654,11 +657,11 @@ func interact(cible: Variant) -> bool:
 	if d.get("door", false): Net.op("door", {"id": id}); return true
 	if d.has("siege"): return meubles.interact(id)
 	if d.has("piege"): return defenses.interact(id)
-	if d.has("container"): son("ouvrir", st.pos); Game.event.emit("open_chest", {"id": id}); return true
-	if d.get("shop", false): son("ouvrir", st.pos); Game.event.emit("open_shop", {"id": id}); return true
+	if d.has("container"): son("coffre_ouvre", st.pos); Game.event.emit("open_chest", {"id": id}); return true
+	if d.get("shop", false): Sfx.play("comptoir"); Game.event.emit("open_shop", {"id": id}); return true
 	if d.get("bed", false):
 		Net.op("sleep" if peut_dormir() else "bed", {"id": id}); return true
-	if d.get("well", false): son("boire", st.pos); Game.event.emit("refill", {"id": id}); return true
+	if d.get("well", false): Sfx.play("remplir"); Sfx.play("boire", -3); Game.event.emit("refill", {"id": id}); return true
 	if d.get("ecrit", false): Game.event.emit("open_sign", {"id": id, "texte": str(st.data.get("texte", ""))}); return true
 	if d.get("nest", false): return enclos.interact(id)
 	if d.get("raft", false): raft.enter(id); return true
@@ -676,7 +679,7 @@ func interact(cible: Variant) -> bool:
 		if eteint: return true
 	if d.has("station"):
 		if not allume(st): Game.toast.emit("Le feu est éteint : il faut du bois", "mal"); return false
-		son("ouvrir", st.pos, -4.0); Game.event.emit("open_station", {"st": d.station, "id": id}); return true
+		son(Sfx.poste(d.station), st.pos); Game.event.emit("open_station", {"st": d.station, "id": id}); return true
 	return repair(id)
 ## Clic avec un objet en main. Renvoie l'action faite : till, plant, water, fertilize, feed, compost, fuel, repair ou "".
 ## Graines, compost, bois... sont retires par l'hote ; l'usure de la houe et l'eau de l'arrosoir restent au joueur.

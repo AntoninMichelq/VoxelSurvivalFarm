@@ -49,7 +49,7 @@ func _change(t: String) -> void:
 		var c := _champ.caret_column - (t.length() - _bon.length())
 		_champ.text = _bon
 		_champ.caret_column = maxi(0, c)
-		Sfx.play("clic", -8, .6)
+		Sfx.play("refuser", -2)
 		t = _bon
 	_bon = t
 	var vide := t.strip_edges() == ""

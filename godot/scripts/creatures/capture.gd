@@ -210,7 +210,7 @@ func _serre(_c: Creature, s: Dictionary, reste: float, dt: float) -> void:
 func _denoue(s: Dictionary, c: Creature) -> void: ## la corde cede
 	if s.corde == null: return
 	if is_instance_valid(s.corde):
-		if c: m.fx.burst((s.corde as Node3D).global_position, [m.fx.lin(CORDE), m.fx.lin(PIERRE[0]), m.fx.lin("8f6c3e")], 16, s.ep * .8, 2.2); Sfx.at("casser", c.pos, -8.0, 1.4)
+		if c: m.fx.burst((s.corde as Node3D).global_position, [m.fx.lin(CORDE), m.fx.lin(PIERRE[0]), m.fx.lin("8f6c3e")], 16, s.ep * .8, 2.2); Sfx.at("equipe_cuir", c.pos, 4.0, .8)
 		s.corde.queue_free()
 	s.corde = null
 # ------------------------------------------------------------------ bouchees et sommeil, a l'image

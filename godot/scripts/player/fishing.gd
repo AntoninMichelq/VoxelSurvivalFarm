@@ -12,9 +12,10 @@ func _ready() -> void:
 	_bob = VB.node([[Vector3(0, .05, 0), Vector3(.1, .06, .1), "#e8e2d0"], [Vector3(0, -.01, 0), Vector3(.12, .07, .12), "#c8362c"], [Vector3(0, .11, 0), Vector3(.025, .08, .025), "#3a2a1c"]], .02); add_child(_bob)
 	_line.mesh = _im; var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(.92, .92, .88); _line.material_override = m; add_child(_line)
 	visible = false
+var _cric := 0.0 ## cliquetis du moulinet
 func active() -> bool: return state != ""
 func cast(from: Vector3, dir: Vector3, power: float) -> void:
-	state = "vol"; _t = 0; _bob.global_position = from; _v = dir * lerpf(7, 15, power) + Vector3.UP * 3; visible = true; Sfx.play("balayage", -6); _send()
+	state = "vol"; _t = 0; _bob.global_position = from; _v = dir * lerpf(7, 15, power) + Vector3.UP * 3; visible = true; Sfx.play("balayage_lance", -6, .8); _send()
 func stop(result := "", more := {}) -> void:
 	if state == "": return
 	state = ""; visible = false; data = {"state": result if result != "" else "fin"}; data.merge(more)
@@ -45,13 +46,13 @@ func tick(dt: float, pressed: bool, held: bool) -> void:
 			if b.y <= maxf(g, 0):
 				if g > -.25: b.y = g; _bob.global_position = b; Game.toast.emit("La ligne doit tomber dans l'eau", "mal"); stop(); return
 				b.y = 0; state = "attente"; _t = 0; _nib = randf_range(3.0, 9.0) * (.7 if p._pluie else 1.0)
-				Sfx.at("plouf", b, -10, 1.5); if Game.world.has_method("burst"): Game.world.burst(b, Color(.8, .92, 1), 6)
+				Sfx.at("ploc", b, 2); if Game.world.has_method("burst"): Game.world.burst(b, Color(.8, .92, 1), 6)
 				_send()
 		"attente":
 			b.y = sin(_t * 2.2) * .02 - (.05 if fmod(_t, 1.7) > 1.55 and _nib - _t < 3 else 0.0)
 			if pressed: stop(); return
 			if _t > _nib:
-				state = "touche"; _t = 0; Sfx.at("plouf", b, -4, 1.3); Game.toast.emit("Ça mord ! Ferre !", "bien"); p.shake(.1); _send()
+				state = "touche"; _t = 0; Sfx.at("poisson", b, 3); Game.toast.emit("Ça mord ! Ferre !", "bien"); p.shake(.1); _send()
 				if Game.world.has_method("burst"): Game.world.burst(b, Color(.8, .92, 1), 10)
 		"touche":
 			b.y = -.16 + sin(_t * 26) * .05
@@ -63,7 +64,8 @@ func tick(dt: float, pressed: bool, held: bool) -> void:
 			elif _t > 1.1: Game.toast.emit("Trop tard, il est parti", "mal"); stop("rate"); return
 		"lutte":
 			_pt -= dt
-			var hard := clampf(.5 + _kg * .12, .5, 1.5)
+			var hard := clampf(.5 + _kg * .12, .5, 1.5); _cric -= dt * (1.0 if held else 0.0)
+			if _cric <= 0: _cric = .42; Sfx.play("moulinet", -4, lerpf(.85, 1.25, data.tension))
 			if _pt <= 0: _pt = randf_range(.4, 1.1); _pull = randf_range(-.35, .75) * hard
 			var ten: float = data.tension + ((.95 if held else -.85) + _pull * .8) * dt
 			var ok := ten > .35 and ten < .72
@@ -75,7 +77,7 @@ func tick(dt: float, pressed: bool, held: bool) -> void:
 			if to.length() > 3.0 and ok: b += to.normalized() * dt * 1.6
 			_emit -= dt
 			if _emit <= 0: _emit = .05; _send()
-			if ten >= 1: Game.toast.emit("La ligne a cassé", "mal"); Sfx.play("casser", -6); p.actions._wear(5); stop("rate"); return
+			if ten >= 1: Game.toast.emit("La ligne a cassé", "mal"); Sfx.play("arc", 0, 1.5); p.actions._wear(5); stop("rate"); return
 			if prog <= 0: Game.toast.emit("Le poisson s'est échappé", "mal"); stop("rate"); return
 			if prog >= 1: _catch(); return
 	_bob.global_position = b
@@ -94,4 +96,4 @@ func _catch() -> void:
 	p.receive({"poisson_cru": n}, 12 + int(_kg * 4), 0)
 	if randf() < .06: p.receive({["ambre", "cristal", "os", "cuir"].pick_random(): 1}, 5, 0); Game.toast.emit("Un trésor était pris dans la ligne !", "bien")
 	p.actions._wear(1)
-	stop("pris", {"id": _fish, "fish": c.n, "kg": _kg, "n": n})
+	Sfx.at("poisson", _bob.global_position, 5.0, .8); stop("pris", {"id": _fish, "fish": c.n, "kg": _kg, "n": n})

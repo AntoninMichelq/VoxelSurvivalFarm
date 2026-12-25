@@ -178,7 +178,7 @@ func _lab(t: String, z: int, c := "encre", titre_ := false) -> void:
 	_corps.add_child(l)
 func _apprendre() -> void:
 	if not Game.player.learn(choisi):
-		Sfx.play("clic", -6, .6)
+		Sfx.play("refuser")
 		return
 	for i in 30:
 		_eclats.append([_c[choisi], Vector2.from_angle(randf() * TAU) * randf_range(60, 240), randf_range(.5, 1.0), 4.0 * randi_range(1, 2)])

@@ -389,9 +389,9 @@ func maj_cases() -> void:
 func deposer(d: Dictionary, c: Control) -> void:
 	if d.src == "inv" and c.src == "inv":
 		if Game.player.inv.move(d.ref, c.ref):
-			Sfx.play("clic", -8)
+			Sfx.play("deposer")
 		else:
-			Sfx.play("clic", -8, .7)
+			Sfx.play("refuser", -2)
 func rapide(c: Control) -> void: ## Maj-clic : equiper, ou passer du sac a la barre et inversement
 	var p := Game.player
 	var s = c.contenu()
@@ -404,17 +404,17 @@ func rapide(c: Control) -> void: ## Maj-clic : equiper, ou passer du sac a la ba
 	for i in de:
 		var o = p.inv.at(i)
 		if o != null and o.id == s.id and o.n < p.inv.stack(s.id) and p.inv.mergeable(s, o):
-			p.inv.move(c.ref, i)
+			p.inv.move(c.ref, i); Sfx.play("deposer")
 			if p.inv.at(c.ref) == null:
 				return
 	for i in de:
 		if p.inv.at(i) == null:
-			p.inv.move(c.ref, i)
+			p.inv.move(c.ref, i); Sfx.play("deposer")
 			return
 func diviser(c: Control) -> void:
 	if c.src == "inv" and c.ref is int and not Game.player.inv.split(c.ref):
 		if c.contenu() != null and c.contenu().n > 1: # sac plein : on voulait diviser, pas manger
-			Sfx.play("clic", -8, .7)
+			Sfx.play("refuser", -2)
 		else:
 			utiliser_droit(c)
 func utiliser_droit(c: Control) -> void:

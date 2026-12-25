@@ -77,7 +77,7 @@ func _lien(t: String, sous: String, y: float, f: Callable, fort: bool) -> Button
 	var w := maxf(So.larg(t, z, g), So.larg(sous, 19) if sous != "" else 0.0)
 	b.position = Vector2(X - 16, y - 8)
 	b.size = Vector2(w + 32, z * 1.2 + (43 if sous != "" else 16))
-	b.pressed.connect(func(): _dernier = b; Sfx.play("clic", -6); f.call())
+	b.pressed.connect(func(): _dernier = b; Sfx.play("valider" if fort else "clic"); f.call())
 	for s in [b.focus_entered, b.focus_exited, b.mouse_entered, b.mouse_exited, b.button_down, b.button_up]:
 		s.connect(b.queue_redraw)
 	b.draw.connect(func():

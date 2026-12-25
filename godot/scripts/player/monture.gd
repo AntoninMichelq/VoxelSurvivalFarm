@@ -94,7 +94,7 @@ func _descend() -> void:
 	for s in _formes: s.disabled = true
 	p.shape.disabled = false; p.collision_mask = 2 | 4 | 8
 	p.global_position = q; p.velocity = Vector3.ZERO; p.swimming = eau; p.on_ground = not haut and not eau; p._air_t = 0.0; p._peak = q.y; p._smooth = 0.0; p.state = "nage" if eau else "repos"
-	p.head.position = Vector3(0, p.EYE, 0); p.decale(oeil); p.actions._held = Input.is_action_pressed("attaquer"); Sfx.at("poser", q, -10.0, 1.2)
+	p.head.position = Vector3(0, p.EYE, 0); p.decale(oeil); p.actions._held = Input.is_action_pressed("attaquer"); Sfx.at("equipe_cuir", q, -4.0)
 ## Une place libre a cote de la monture, d'abord du cote ou l'on regarde : jamais dans un mur, un arbre ou le sol.
 func sortie() -> Vector3:
 	var o := p.global_position; var h: float = _d.siege.y if not en_vol else 0.0; var cote := 1.0 if wrapf(p.yaw - cap, -PI, PI) >= 0.0 else -1.0
@@ -220,7 +220,7 @@ func _respire(dt: float) -> void:
 	else:
 		_repos -= dt
 		if _repos <= 0.0: souffle = minf(100.0, souffle + (11.0 if absf(v) > 1.0 else 16.0) * dt)
-	if souffle <= 0.0 and not _essouffle: _essouffle = true; Sfx.at("souffle", p.global_position, -4.0, .8); _dire("souffle", "Elle est à bout de souffle")
+	if souffle <= 0.0 and not _essouffle: _essouffle = true; Sfx.at("souffle_court", p.global_position, 6.0, .55); _dire("souffle", "Elle est à bout de souffle")
 	elif souffle > 28.0: _essouffle = false
 	_effort = 0.0
 ## Direction demandee -> [cap vise, sens (1 avance, -1 recule, 0 rien)]. Reculer sans tourner reste toujours possible : on ne reste jamais coince.
@@ -268,7 +268,7 @@ func _marche(dem: Array, court: bool, libre: bool, vit: Vector2, dt: float) -> v
 		p._jump_buf = 0.0
 		if genre == "air": _decolle(); return
 		if _essouffle or souffle < 8.0: _dire("souffle", "Elle est à bout de souffle")
-		else: vy = sqrt(2.0 * GRAV * clampf(1.7 - h * .22, .45, 1.35)); _au_sol = false; souffle -= 8.0; _repos = .8; Sfx.at("balayage", o, -8.0, .7)
+		else: vy = sqrt(2.0 * GRAV * clampf(1.7 - h * .22, .45, 1.35)); _au_sol = false; souffle -= 8.0; _repos = .8; Sfx.at("galop", o, -3.0, .8)
 	# a plat : murs, arbres, falaises et eau profonde l'arretent
 	_obstacle(f); var m := _relief(o, f * v * dt + _ecarte(dt), h); _glisse(m, true); var q := p.global_position; q.y = o.y
 	if _refuse(o, q, h): q = o # une glissade ne la jette pas a l'eau
@@ -295,7 +295,7 @@ func _marche(dem: Array, court: bool, libre: bool, vit: Vector2, dt: float) -> v
 		q.y += dy
 		if q.y <= y and vy <= 0.0: # retombe : elle plie, son cavalier ne sent presque rien
 			q.y = y; _au_sol = true; _sy = 0.0
-			if vy < -5.0: Sfx.at("pas_geant" if h > 1.6 else "pas_herbe", q, clampf(-vy * .5 - 6.0, -8.0, 2.0), .9)
+			if vy < -5.0: Sfx.at("pas_geant" if h > 1.6 else "galop", q, clampf(-vy * .5 - 6.0, -8.0, 2.0), .9)
 			vy = 0.0
 	p.global_position = q
 	var k := .4 if _f_def().k == "biped" else .75; var pt := 0.0; var rl := 0.0
@@ -373,7 +373,7 @@ static func _echoue(o: Vector3, m: Vector3, creux: float) -> bool: ## pas assez 
 func _decolle() -> void:
 	if _essouffle or souffle < 6.0: _dire("souffle", "Elle est à bout de souffle"); return
 	if p.test_move(p.global_transform, Vector3.UP * 2.5): _dire("plafond", "Pas la place de décoller ici"); return
-	en_vol = true; _au_sol = false; vy = 5.5; souffle -= 5.0; _repos = .8; _reste = _d.jambes; _forme(); Sfx.at("balayage", p.global_position, 0.0, .5)
+	en_vol = true; _au_sol = false; vy = 5.5; souffle -= 5.0; _repos = .8; _reste = _d.jambes; _forme(); Sfx.at("ailes", p.global_position, 2.0)
 func _vole(dem: Array, court: bool, libre: bool, vit: Vector2, dt: float) -> void:
 	var o := p.global_position; var sol := _sous(o, .5); var eau := sol < -.05; sol = maxf(sol, 0.0); var alt: float = o.y - sol - _d.jambes
 	var up := libre and Input.is_action_pressed("sauter"); var down := (libre and Input.is_action_pressed("accroupir")) or _pose_auto; court = court and not down

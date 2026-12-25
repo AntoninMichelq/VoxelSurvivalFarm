@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Synthetise tous les sons du jeu (numpy/scipy, aucun echantillon externe).
+"""Synthese (numpy/scipy, aucun echantillon externe). Depuis la 0.4 le jeu ne garde d'ici que les sons de GARDES ;
+les autres viennent d'enregistrements (sons_banque.py). Nommer un son le fabrique quand meme.
 usage : sons.py [motif...]   ex. sons.py cri_ mus_   ; sons.py --controle analyse les fichiers produits."""
 import sys, os, zlib, subprocess, tempfile, multiprocessing as mp
 import numpy as np
@@ -9,6 +10,7 @@ from scipy.io import wavfile
 SR = 44100
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'godot', 'sounds')
 TAU = 2 * np.pi
+GARDES = ('niveau', 'competence', 'objectif', 'apprivoise', 'oiseau', 'sifflet')
 R = np.random.default_rng(1)
 def rs(a, b): return R.uniform(a, b)
 
@@ -765,6 +767,6 @@ def controle():
 if __name__ == '__main__':
     a = sys.argv[1:]; os.makedirs(OUT, exist_ok=True)
     if a == ['--controle']: sys.exit(controle() > 0)
-    L = [k for k in [*M_, *A, *S] if not a or any(k.startswith(q) for q in a)]
+    L = [k for k in [*M_, *A, *S] if any(k.startswith(q) for q in a or GARDES)]
     with mp.Pool(3) as p:
         for k in p.imap_unordered(job, L): print(k, flush=True)

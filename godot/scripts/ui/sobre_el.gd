@@ -99,7 +99,7 @@ class Choix extends Control:
 	func pas(d: int) -> void:
 		i = wrapi(i + d, 0, noms.size())
 		queue_redraw()
-		Sfx.play("clic", -6)
+		Sfx.play("clic")
 		f.call(i)
 	func _gui_input(e: InputEvent) -> void:
 		if e is InputEventMouseMotion:
@@ -135,7 +135,7 @@ class Bascule extends Button:
 		mouse_default_cursor_shape = CURSOR_POINTING_HAND
 		for e in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 			add_theme_stylebox_override(e, StyleBoxEmpty.new())
-		toggled.connect(func(x: bool): Sfx.play("clic", -6); queue_redraw(); g.call(x))
+		toggled.connect(func(x: bool): Sfx.play("clic"); queue_redraw(); g.call(x))
 	func _draw() -> void:
 		var ci := get_canvas_item()
 		var y := size.y * .5

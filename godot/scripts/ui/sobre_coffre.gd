@@ -73,7 +73,7 @@ static func _entre(s: Dictionary, cases_: Array) -> int:
 	return int(s.n) - n
 func _dire(colonne: String, t: String) -> void:
 	_mot = [colonne, t, 4.0]
-	Sfx.play("clic", -8, .7)
+	Sfx.play("refuser", -2)
 	_dessin.queue_redraw()
 func prendre(i: int, n := 999) -> void: ## ne sort du coffre que ce qui tient dans le sac
 	var s = pile("coffre", i)
@@ -85,7 +85,7 @@ func prendre(i: int, n := 999) -> void: ## ne sort du coffre que ce qui tient da
 	if n <= 0:
 		_dire("coffre", "Ton sac est plein.")
 		return
-	Game.structures.chest_take(id, i, n)
+	Sfx.play("ramasser"); Game.structures.chest_take(id, i, n)
 func ranger(ref: Variant, n := -1, vers := -1) -> void:
 	if butin or Game.player.inv.at(ref) == null:
 		return
@@ -95,7 +95,7 @@ func ranger(ref: Variant, n := -1, vers := -1) -> void:
 	if n <= 0:
 		_dire("inv", "Il n'y a plus de place ici.")
 		return
-	Game.structures.chest_store(id, Game.player.inv.take(ref, n), vers)
+	Sfx.play("deposer"); Game.structures.chest_store(id, Game.player.inv.take(ref, n), vers)
 func deposer(d: Dictionary, c: Control) -> void:
 	if d.src == "inv" and c.src == "coffre":
 		ranger(d.ref, -1, c.ref)
@@ -170,7 +170,7 @@ func _tout_prendre() -> void:
 			var n := _entre(l[i], sim)
 			reste = reste or n < l[i].n
 			if n > 0:
-				Game.structures.chest_take(id, i, n)
+				Sfx.play("ramasser"); Game.structures.chest_take(id, i, n)
 	if reste:
 		_dire("coffre", "Ton sac est plein, le reste est toujours ici.")
 func _semblables() -> Array: ## cases du sac dont le coffre contient deja l'objet
@@ -187,7 +187,7 @@ func _ranger() -> void:
 		var n := _entre(s, sim)
 		reste = reste or n < s.n
 		if n > 0:
-			Game.structures.chest_store(id, Game.player.inv.take(i, n))
+			Sfx.play("deposer"); Game.structures.chest_store(id, Game.player.inv.take(i, n))
 	if reste:
 		_dire("inv", "Il n'y a plus de place ici.")
 

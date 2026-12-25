@@ -55,7 +55,7 @@ func _pancarte(t: String, sous: String, pal: String, r: Rect2, f: Callable) -> v
 	b.focus_mode = FOCUS_ALL
 	b.position = r.position - Vector2(0, 11)
 	b.size = r.size + Vector2(11, 11)
-	b.pressed.connect(func(): Sfx.play("clic", -6))
+	b.pressed.connect(func(): Sfx.play("clic"))
 	b.pressed.connect(f)
 	b.mouse_entered.connect(b.grab_focus)
 	for s in [b.focus_entered, b.focus_exited, b.button_down, b.button_up]:

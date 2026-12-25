@@ -118,7 +118,7 @@ func _craft_tick(dt: float) -> void:
 	var q: Dictionary = queue.pop_front(); var r: Dictionary = Data.recipes[q.i]
 	p.give_or_drop(r.out, int(r.q))
 	stats.fabriques += int(r.q)
-	Sfx.play("fabriquer")
+	Sfx.play(Sfx.poste(r.get("st", ""), true))
 	Game.event.emit("craft", {"id": r.out, "n": int(r.q)})
 	gain(2 + int(sqrt(float(Data.items[r.out].get("v", 1)) * int(r.q))))
 	p.craft_changed.emit()

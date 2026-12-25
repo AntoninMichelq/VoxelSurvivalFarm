@@ -109,7 +109,7 @@ func pose(st: Dictionary) -> void:
 	_eclats(st.pos + Vector3.UP * 0.2, _teinte(st.b), 8); var n: Node3D = s.node(st.id).get_node("Modele")
 	var z := n.scale; n.scale = z * 0.82; create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(n, "scale", z, 0.22)
 func casse(st: Dictionary) -> void: ## la construction eclate
-	var z: Array = s.def(st.b).size; var bs := Basis(Vector3.UP, st.rot); s.son("casser", st.pos + Vector3.UP, 3.0)
+	var z: Array = s.def(st.b).size; var bs := Basis(Vector3.UP, st.rot); s.son(s.son_mat("casser", st.b), st.pos + Vector3.UP, 3.0)
 	for i in clampi(int(z[0] * z[1]), 2, 9): _eclats(st.pos + bs * Vector3((randf() - .5) * z[0], randf() * z[1], (randf() - .5) * z[2]), _teinte(st.b) * randf_range(.75, 1.2), 14)
 func touche(st: Dictionary) -> void:
 	_barre(st); _eclats(st.pos + Vector3.UP * minf(1.4, s.def(st.b).size[1] * 0.6), _teinte(st.b), 6); _clignote(st, s.fab.mat_flash, 0.1)

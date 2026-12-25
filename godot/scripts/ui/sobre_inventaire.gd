@@ -431,7 +431,7 @@ class EnCours extends Control: ## une fabrication de la file ; la prendre l'annu
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT or fen.entree(e):
 			var g: Array = fen.groupes()
 			if k < g.size():
-				Sfx.play("clic", -6)
+				Sfx.play("clic")
 				Game.player.cancel_craft(g[k][2])
 			accept_event()
 

@@ -80,7 +80,7 @@ func _fiche() -> void:
 func _supprimer(e: Dictionary) -> void:
 	demander("Supprimer « %s » ?" % e.slot, "%sCette partie sera perdue pour toujours." % (Menu.resume(e) + ". " if e.has("meta") else ""), "Garder", "Supprimer", func():
 		Save.remove(e.slot)
-		Sfx.play("casser", -8)
+		Sfx.play("fermer", 0, .8)
 		_choix = ""
 		if menu._arch and menu._arch.has_method("refaire_liens"):
 			menu._arch.refaire_liens()

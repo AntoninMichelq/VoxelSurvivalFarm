@@ -36,7 +36,7 @@ func interrupt() -> void:
 	_draw *= .4
 func say(t: String) -> void: ## message d'aide, sans repetition
 	if _warn > 0: return
-	_warn = 1.5; Game.toast.emit(t, "mal")
+	_warn = 1.5; Sfx.play("refuser", -5); Game.toast.emit(t, "mal")
 
 func _physics_process(dt: float) -> void:
 	if not Game.running or Game.world == null: return
@@ -183,7 +183,7 @@ func _flask() -> int:
 # ------------------------------------------------------------------ coups
 func swing(kind: String, dur: float, fn: Callable, cost := 0.0) -> void:
 	var tired: bool = p.stam < cost
-	if tired: dur *= 1.35
+	if tired: dur *= 1.35; Sfx.play("effort", -3)
 	p.tire(cost)
 	_sw = {"t": 0.0, "hit": dur * .42, "dur": dur, "done": false, "fn": fn, "tired": tired}
 	cd = dur; p.hand.swing(kind, dur); p.body.attack(); Game.players_root.acted()
@@ -196,12 +196,12 @@ func _tick_swing(dt: float) -> void:
 func _primary(it: Dictionary, k: String, t: String, just: bool) -> void:
 	match t:
 		"axe": swing("chop", it.spd, _hit, 4); Sfx.play("balayage", -8, .9)
-		"pick": swing("pick", it.spd, _hit, 4); Sfx.play("balayage", -8, .8)
-		"sword": swing("slash", it.spd, _hit, 5); Sfx.play("balayage", -5, 1.15 if it.spd < .6 else .75)
-		"spear": swing("thrust", it.spd, _hit, 5); Sfx.play("balayage", -6, 1.3)
+		"pick": swing("pick", it.spd, _hit, 4); Sfx.play("balayage_lourd", -9)
+		"sword": swing("slash", it.spd, _hit, 5); Sfx.play("balayage_epee" if it.spd < .6 else "balayage_lourd", -5)
+		"spear": swing("thrust", it.spd, _hit, 5); Sfx.play("balayage_lance", -6)
 		"torch": swing("chop", it.spd, _hit, 4); Sfx.play("balayage", -8)
-		"hoe": swing("hoe", it.spd, _till, 2)
-		"shovel": swing("dig", it.spd, _dig.bind(1), 3)
+		"hoe": swing("hoe", it.spd, _till, 2); Sfx.play("balayage", -13, .85)
+		"shovel": swing("dig", it.spd, _dig.bind(1), 3); Sfx.play("balayage", -13, .8)
 		"can": swing("pour", it.spd, _pour, 0)
 		_:
 			match k:
@@ -217,6 +217,7 @@ func _secondary(k: String, t: String) -> void:
 	if t == "shovel": swing("dig", item().spd, _dig.bind(-1), 3)
 	elif k in ["food", "heal", "drink"]: _start_eat()
 func _start_eat() -> void:
+	if item().k == "heal": Sfx.play("equipe_cuir", -6, 1.15)
 	_eat = .85 if item().k == "food" else 1.1 if item().k == "heal" else .5
 	p.hand.swing("eat", _eat + .1)
 
@@ -239,9 +240,9 @@ func _hit() -> void:
 		_wear(1); return
 	match h.get("kind", ""):
 		"ressource": _harvest(h)
-		"structure": p.hand.impact(true); p.shake(.08); Sfx.at("coup_bois", h.pos, -6)
+		"structure": p.hand.impact(true); p.shake(.08); Sfx.at(Game.structures.son_mat("coup", h.b), h.pos, -5)
 		"sol": if h.dist < MELEE: p.hand.impact(false); Sfx.at("creuser", h.pos, -12, 1.2); Game.world.burst(h.pos, Game.world.map_color(h.pos.x, h.pos.z), 4)
-		"eau": Sfx.at("plouf", h.pos, -14, 1.4)
+		"eau": Sfx.at("ploc", h.pos, -2)
 ## Applique un coup a une creature : critiques, alphas, retour a l'ecran.
 func strike(c: Dictionary, dmg: float, extra := 0.0) -> void:
 	var n = Game.creatures.list.get(c.id)
@@ -251,7 +252,7 @@ func strike(c: Dictionary, dmg: float, extra := 0.0) -> void:
 	if crit: dmg *= 1.75
 	Game.creatures.hit(c.id, dmg, p.global_position, "joueur")
 	p._calm = 0
-	p.hand.impact(crit); p.shake(.22 if crit else .12); p.hit_landed.emit(dmg, crit, c.pos)
+	p.hand.impact(crit); p.shake(.22 if crit else .12); p.hit_landed.emit(dmg, crit, c.pos); Sfx.play("coup_chair", -2 if crit else -5, .85 if crit else 1.05)
 func _harvest(h: Dictionary) -> void:
 	var i: Dictionary = Game.world.hit_info(h.id)
 	if i.is_empty(): return
@@ -296,7 +297,7 @@ func _pour() -> void:
 	if s == null: return
 	if h.get("kind", "") == "eau":
 		if not fresh(h.pos): say("L'eau de mer brûlerait tes cultures : cherche une rivière ou un lac"); return
-		s.data = {"eau": int(item().cap)}; p.inv.changed.emit(); Sfx.play("plouf", -8, 1.3); return
+		s.data = {"eau": int(item().cap)}; p.inv.changed.emit(); Sfx.play("remplir", -2, .9); return
 	if _water() <= 0: say("L'arrosoir est vide : remplis-le dans l'eau ou au puits"); return
 	if _use() == "water": s.data.eau = _water() - 1; p.inv.changed.emit()
 ## Puits : boire, remplir gourdes et arrosoirs.
@@ -324,7 +325,7 @@ func _drink(pos: Vector3) -> void:
 	if not fresh(pos): say("L'eau de mer est salée : cherche une rivière ou un lac"); return
 	var f := _flask()
 	if f >= 0 and p.thirst > 80:
-		p.inv.slots[f].data = {"eau": int(Data.items.gourde.cap)}; p.inv.changed.emit(); Sfx.play("plouf", -8, 1.4); Game.toast.emit("Gourde remplie", "info"); return
+		p.inv.slots[f].data = {"eau": int(Data.items.gourde.cap)}; p.inv.changed.emit(); Sfx.play("remplir", -2, 1.15); Game.toast.emit("Gourde remplie", "info"); return
 	if p.thirst >= 99: return
 	p.thirst = minf(100, p.thirst + 16); Sfx.play("boire"); p.stats_changed.emit()
 
@@ -460,11 +461,11 @@ func _ammo() -> String: ## la fleche choisie avec « tourner », sinon la meille
 func _autre_fleche() -> void:
 	var l := FLECHES.filter(func(f: String) -> bool: return p.inv.has(f))
 	if l.size() < 2: say("Tu n'as qu'une sorte de flèches" if l else "Tu n'as plus de flèches"); return
-	_fl = l[(l.find(_ammo()) + 1) % l.size()]; _draw = 0.0; p.hand.draw = 0.0; Sfx.play("clic", -10.0); Game.toast.emit("%s : %d" % [Data.item_name(_fl), p.inv.count(_fl)], "info")
+	_fl = l[(l.find(_ammo()) + 1) % l.size()]; _draw = 0.0; p.hand.draw = 0.0; Sfx.play("glisser"); Game.toast.emit("%s : %d" % [Data.item_name(_fl), p.inv.count(_fl)], "info")
 func _bow(a: bool, b: bool, dt: float) -> void:
 	var it := item(); var cross: bool = p.held_id() == "arbalete"
 	_aim = b; if Input.is_action_just_pressed("tourner"): _autre_fleche()
-	if not _loaded and _reload <= 0: _loaded = true; if cross: Sfx.play("porte", -12, 1.6)
+	if not _loaded and _reload <= 0: _loaded = true; if cross: Sfx.play("arbalete_arme")
 	if _ammo() == "":
 		if a: say("Tu n'as plus de flèches")
 		_draw = 0; p.hand.draw = 0; return
@@ -472,6 +473,7 @@ func _bow(a: bool, b: bool, dt: float) -> void:
 		p.hand.draw = 1.0 if _loaded else 0.0
 		if a and _loaded: _shoot(1.0, 58.0, it)
 	elif a and _loaded:
+		if _draw <= 0: Sfx.play("arc_tend", -2)
 		_draw = minf(1, _draw + dt / float(it.spd) * (1.0 if p.stam > 5 else .5)); p.tire(dt * 3); p.hand.draw = _draw
 	elif _draw > 0:
 		if _draw > .25: _shoot(_draw, lerpf(16, 44, _draw), it)
@@ -486,7 +488,7 @@ func _shoot(power: float, speed: float, it: Dictionary) -> void:
 	if dodo > 0.0: dmg = dodo * lerpf(.4, 1.0, power) * (1.2 if p.held_id() == "arbalete" else 1.0)
 	Game.players_root.shoot(r[0] + d * .5 - p.head.global_basis.y * .08, d * speed + p.velocity * .5, am, dmg, power * .08 if power >= 1 else 0.0)
 	_loaded = false; _reload = float(it.spd) if p.held_id() == "arbalete" else .35
-	Sfx.play("arc", 0, 1.0 if p.held_id() == "arc" else .8); p.hand.recoil(.8); p.kick(0, .015); p.body.attack(); _wear(1)
+	Sfx.play("arc" if p.held_id() == "arc" else "arbalete"); p.hand.recoil(.8); p.kick(0, .015); p.body.attack(); _wear(1)
 	if Game.creatures.has_method("noise"): Game.creatures.noise(p.global_position, 10.0)
 func _rod(ap: bool, a: bool, dt: float) -> void:
 	_aim = false

@@ -186,7 +186,7 @@ func ouvrir(n: String, a := {}) -> void:
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	vue.masquer(n != "mort" or true)
-	Sfx.play("ouvrir", -8)
+	Sfx.play("ouvrir", -2)
 	_arret()
 ## Chaque habillage peut avoir ses propres ecrans : sobre_<nom>.gd pour le sobre, a defaut l'ecran commun.
 func _ecran(n: String) -> GDScript:
@@ -215,7 +215,7 @@ func fermer() -> void:
 		return
 	Game.ui_open = false
 	vue.masquer(false)
-	Sfx.play("fermer", -8)
+	Sfx.play("coffre_ferme" if etait == "coffre" else "fermer", -2)
 	if DisplayServer.get_name() != "headless" and _pret:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 func _arret() -> void:

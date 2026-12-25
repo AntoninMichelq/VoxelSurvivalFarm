@@ -269,7 +269,7 @@ func _sous() -> void: ## biome vise par la souris, par le viseur du clavier, ou 
 # ------------------------------------------------------------------ actions
 func _repere(m: Vector2) -> void:
 	hud.reperes.append({"x": m.x, "z": m.y, "c": COULEURS[_coul]})
-	Sfx.play("clic")
+	Sfx.play("valider")
 	_dessus.queue_redraw()
 func _enlever(p: Vector2, loin := 22.0) -> void:
 	var best := -1
@@ -280,7 +280,7 @@ func _enlever(p: Vector2, loin := 22.0) -> void:
 			best = i
 	if best >= 0:
 		hud.reperes.remove_at(best)
-		Sfx.play("clic", 0, .7)
+		Sfx.play("deposer")
 		_dessus.queue_redraw()
 func _entree(e: InputEvent) -> void:
 	if e is InputEventMouseButton:
@@ -317,7 +317,7 @@ func _couleur(i: int) -> void: ## au clavier, valider pose aussitot le repere au
 	if _clavier and _rep[i].has_focus(true) and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		_repere(_centre)
 	else:
-		Sfx.play("clic", -6)
+		Sfx.play("clic")
 func _touche_couleur(e: InputEvent, i: int, b: Button) -> void:
 	if e is InputEventMouseButton and e.pressed:
 		_clavier = false
@@ -330,10 +330,10 @@ func _touche_couleur(e: InputEvent, i: int, b: Button) -> void:
 		b.accept_event()
 func _vers_biome(id: int) -> void:
 	if _ou.has(id):
-		Sfx.play("clic", -6)
+		Sfx.play("clic")
 		_aller(_ou[id])
 	else:
-		Sfx.play("clic", -6, .6)
+		Sfx.play("refuser")
 func _raccourcis() -> void: ## moi, maison, sac perdu, amis : refaits seulement quand la liste change
 	var l := [["Moi", "", _moi]]
 	for q in hud.points():

@@ -62,7 +62,7 @@ static func btn(t: String, f: Callable, ic := "", var_ := "", z := 18.0) -> Butt
 	if var_ != "":
 		b.theme_type_variation = var_
 	b.add_theme_font_size_override("font_size", Peau.px(z))
-	b.pressed.connect(func(): Sfx.play("clic", -6); f.call())
+	b.pressed.connect(func(): Sfx.play("clic"); f.call())
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	return b
 static func hb(s := 10) -> HBoxContainer:

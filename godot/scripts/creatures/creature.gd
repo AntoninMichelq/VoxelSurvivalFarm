@@ -27,7 +27,7 @@ var _snap: Array = [] ## invites : [temps, pos, yaw, pitch, roll]
 var seen := 0.0 ## invites : age du dernier paquet
 var _bar: CreatureBar; var _body: AnimatableBody3D; var _shape: CollisionShape3D
 var _death := 0.0; var _song := randf_range(2, 14); var _step := 0.0; var _last := Vector3.ZERO; var _vis_t := randf(); var _cam_d := 0.0
-var _rank := 0; var _glide := randf() * 7.0; var _fall := 0.0; var _murmur := randf_range(6, 25)
+var _rank := 0; var _glide := randf() * 7.0; var _fall := 0.0; var _murmur := randf_range(6, 25); var _aile := 0.0
 func setup(id_: int, k: String, a: bool, m: Node3D, v := 0) -> void:
 	id = id_; kind = k; alpha = a; variant = v; mgr = m; def = Data.creatures[k]; name = "C%d" % id
 	size_ = 1.35 if alpha else (randf_range(.94, 1.06) if def.k != "fish" else 1.0)
@@ -135,7 +135,19 @@ func _sounds(dt: float) -> void:
 		_murmur -= dt
 		if _murmur <= 0.0:
 			_murmur = randf_range(14, 40) if height > .7 else randf_range(22, 60)
-			if _cam_d < 70.0: cry(-9.0, 1.1)
+			if _cam_d < 70.0: murmure()
+	if st == St.VOL and def.k == "fly" and _cam_d < 60.0: ## grands battements d'ailes
+		_aile -= dt
+		if _aile <= 0.0: _aile = clampf(.45 + height * .12, .5, 1.5); Sfx.at("ailes", position, clampf(height * 1.2 - 6.0, -8.0, 4.0), clampf(1.5 - height * .09, .6, 1.5))
+func murmure() -> void: ## un predateur gronde, les autres appellent doucement
+	if (def.get("cri", []) as Array).any(func(x: Variant) -> bool: return x in Sfx.GROGNEURS): Sfx.at("grogne_geant" if height > 2.0 else "grogne", head_pos(), 0.0, clampf(1.25 - height * .1, .75, 1.35))
+	else: cry(-9.0, 1.05)
+func _assaut(t: float, coup: String, vol := 0.0) -> void: ## avertit au debut du geste, frappe quand il porte
+	Sfx.at("assaut_geant" if height > 2.0 else "assaut", head_pos(), clampf(height * 2.0 - 5.0, -5.0, 3.0), clampf(1.35 - height * .12, .78, 1.4))
+	_tard(t, coup, vol)
+func _tard(t: float, coup: String, vol := 0.0) -> void: get_tree().create_timer(maxf(t, .02), false).timeout.connect(_porte.bind(coup, vol))
+func _porte(n: String, vol: float) -> void:
+	if not dead and is_inside_tree(): Sfx.at(n, head_pos(), clampf(height * 1.5 - 4.0, -6.0, 3.0) + vol, clampf(1.25 - height * .1, .7, 1.25))
 func cry(vol := 0.0, p := 1.0) -> void: ## cri de l'espece : def.cri = [son, hauteur, volume]
 	var s: Array = def.get("cri", []); if s.is_empty(): return
 	Sfx.at(s[0], head_pos(), float(s[2]) + vol, float(s[1]) * p * (.85 if alpha else 1.0) * randf_range(.95, 1.05))
@@ -146,27 +158,27 @@ func play_act(type: String, to: Vector3, t: float) -> void:
 	match type:
 		"cry": rig.roar(.8); cry()
 		"roar": rig.roar(1.5); cry(3.0)
-		"bite", "wall": rig.attack("bite", t / .45 if t > 0.0 else 0.0); if randf() < .4: cry(-6.0, 1.15) # impact du rig a 45 % de la duree
-		"claw": rig.attack("claw", t / .45); if randf() < .4: cry(-6.0, 1.15)
-		"headbutt": rig.attack("horn", t / .45)
-		"tail": rig.attack("tail", t / .45); Sfx.at("balayage", position, 2.0, .6)
-		"stomp": rig.attack("stomp", t / .45)
+		"bite", "wall": rig.attack("bite", t / .45 if t > 0.0 else 0.0); _assaut(t, "morsure") # impact du rig a 45 % de la duree
+		"claw": rig.attack("claw", t / .45); _assaut(t, "griffe")
+		"headbutt": rig.attack("horn", t / .45); cry(-3.0, 1.1); _tard(t, "coup_corne")
+		"tail": rig.attack("tail", t / .45); cry(-4.0, 1.1); _tard(t * .5, "queue")
+		"stomp": rig.attack("stomp", t / .45); cry(-3.0, .95); _tard(t, "pas_geant", 5.0)
 		"boom": mgr.fx.ring(to, t); Sfx.at("pas_geant", to, 8.0, .7)
 		"leap": rig.attack("leap", .9); cry(-2.0, 1.2)
 		"charge": rig.roar(t); cry(1.0, .9)
 		"dive": rig.roar(.4); cry(2.0)
 		"spit":
-			mgr.fx.spit(head_pos() + fwd() * .3, to, t); Sfx.at("arc", position, 0.0, .6)
-		"crache": rig.attack("spit", t / .45)
+			mgr.fx.spit(head_pos() + fwd() * .3, to, t); Sfx.at("crachat", head_pos(), 2.0)
+		"crache": rig.attack("spit", t / .45); cry(-4.0, 1.2)
 		"splash": Sfx.at("plouf", position, 2.0, .8)
 		"grab": rig.attack("grab", t / .45); cry(-3.0, .8)
-		"secoue": rig.attack("shake", .5); Sfx.at("coup_chair", head_pos(), -2.0, .8)
+		"secoue": rig.attack("shake", .5); Sfx.at("morsure", head_pos(), 0.0, .8)
 		"souffle": rig.inhale(t, to.x > .5); cry(-2.0, .6); mgr.fx.gather(self, t, int(to.x))
 		"jet": mgr.fx.jet(self, t, int(to.x)); Sfx.at("souffle", head_pos(), 4.0, .75 if to.x > .5 else 1.25)
 		"appel": rig.roar(t); cry(5.0, 1.18); mgr.fx.ring(position, 6.0 + height)
 		"affut": mgr.fx.rustle(position, height, int(t))
-		"eclat": rig.attack("bite", t / .45); mgr.fx.spark(self, t, false)
-		"decharge": mgr.fx.spark(self, t, true); Sfx.at("coup_metal", position, 2.0, 1.7)
+		"eclat": rig.attack("bite", t / .45); _tard(t, "decharge", -6.0); mgr.fx.spark(self, t, false)
+		"decharge": mgr.fx.spark(self, t, true); Sfx.at("decharge", position, 3.0, .85)
 		"gratte": rig.attack("scrape", t); Sfx.at("creuser", position, 1.0, .7); mgr.fx.rustle(position, height, 0)
 func play_hit(ratio: float, from: Vector3, crit: bool, mine := false) -> void:
 	rig.hurt_flash()
@@ -175,11 +187,11 @@ func play_hit(ratio: float, from: Vector3, crit: bool, mine := false) -> void:
 	_bar.ping(ratio)
 	var c := position + Vector3(0, height * .55, 0); var o := (c - from).normalized() if from != Vector3.ZERO else Vector3.ZERO
 	mgr.fx.burst(head_pos() if crit else c - o * radius * .5, mgr.fx.colors_of(self), 22 if crit else 12, clampf(height * .035, .03, .11), 3.0, -o * .5)
-	if not mine: Sfx.at("coup_chair", position, 1.0, 1.25 if crit else 1.0) # le tireur l'entend deja
+	if not mine: Sfx.at("coup_chair", position, 1.0, .85 if crit else 1.0) # l'attaquant l'entend par Actions.strike
 func die() -> void:
 	if dead: return
 	dead = true; _death = 0.0; if _shape: _shape.disabled = true
-	rig.speed = 0.0; rig.look = Vector3.INF; rig.die(); cry(0.0, .72)
+	rig.speed = 0.0; rig.look = Vector3.INF; rig.die(); cry(0.0, .78)
 	if _bar: _bar.ping(0)
 func _dying(dt: float) -> void:
 	_death += dt
@@ -191,7 +203,7 @@ func _dying(dt: float) -> void:
 	else: _fall = 0.0; position.y = g
 	if not def.k in ["biped", "quad"]: pitch = lerpf(pitch, 0.0, minf(dt * 5, 1)); roll = lerpf(roll, 0.0, minf(dt * 5, 1)); apply_pose()
 	if _death > wait:
-		mgr.fx.dissolve(self); Sfx.at("casser", position, -4.0, .7); queue_free()
+		mgr.fx.dissolve(self); Sfx.at("bruisse", position, -3.0, .7); queue_free()
 # --- invites
 func push(now: float, p: Vector3, y: float, pi: float, r: float, sp: float, s: int, lk: int) -> void:
 	seen = 0.0; speed = sp; st = s as St; look_at_peer = lk
