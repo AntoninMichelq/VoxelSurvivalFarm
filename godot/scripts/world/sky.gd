@@ -31,8 +31,8 @@ func setup(w: Node3D, noise: Texture2D) -> void:
 	_particles(); _clouds()
 func configure(quality: int, dist: float, shadows: bool) -> void:
 	q = quality; view_dist = dist; (water.mesh as PlaneMesh).size = Vector2.ONE * maxf(2400.0, dist * 2.0 + 200.0)
-	sun.shadow_enabled = shadows and q > 0; sun.directional_shadow_mode = [DirectionalLight3D.SHADOW_ORTHOGONAL, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS][q]
-	sun.directional_shadow_max_distance = [40.0, 70.0, 130.0, 220.0][q]; sun.directional_shadow_split_1 = .08; sun.directional_shadow_split_2 = .22; sun.directional_shadow_split_3 = .5
+	sun.shadow_enabled = shadows and q > 0; sun.directional_shadow_mode = [DirectionalLight3D.SHADOW_ORTHOGONAL, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS][q]
+	sun.directional_shadow_max_distance = [40.0, 60.0, 100.0, 180.0][q]; sun.directional_shadow_split_1 = .08 if q == 3 else .2; sun.directional_shadow_split_2 = .22; sun.directional_shadow_split_3 = .5
 	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 4096, 8192][q], q < 3)
 	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM][q])
 	env.ssao_enabled = q >= 2 and not compat; env.ssao_radius = 1.4; env.ssao_intensity = 2.0; env.ssao_power = 1.4; env.ssao_light_affect = .08; env.ssao_detail = .6

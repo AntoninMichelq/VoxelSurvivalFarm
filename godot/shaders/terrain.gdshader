@@ -1,11 +1,11 @@
 shader_type spatial;
-// Sol voxel : gabarit 64x64 cellules etire par la texture de hauteur. Aucune geometrie sur le processeur.
+// Sol voxel : gabarit 40x40 cellules etire par la texture de hauteur. Aucune geometrie sur le processeur.
 render_mode diffuse_burley, specular_schlick_ggx, cull_back;
 uniform sampler2D haut : filter_nearest, repeat_disable; // RG32F : hauteur, profondeur creusee (marge de 2 cellules)
 uniform sampler2D bio : filter_nearest, repeat_disable;  // treillis 8 m : biome A, biome B, poids, riviere
 uniform sampler2D pal : filter_nearest, repeat_disable;  // palettes lineaires
 uniform sampler2D bruit : filter_linear, repeat_enable;  // 4 bruits raccordables
-uniform float cs = .125;      // taille de cellule
+uniform float cs = .2;        // taille de cellule
 uniform vec2 org = vec2(0.0); // origine mondiale de la tuile
 uniform float bn = 3.0;       // cote de la texture bio
 uniform vec2 fondu = vec2(1e6, 2e6); // debut et fin de fusion vers le niveau superieur
@@ -22,12 +22,12 @@ float h1(ivec3 p){ return float(hu(p) & 0xffffu) / 65536.0; }
 float raw(ivec2 c){ return texelFetch(haut, c + 2, 0).r; }
 float q(float h, float s){ return floor(h / s + .5) * s; }
 float H(ivec2 c){
-	float h = raw(c), f = q(h, min(cs, .25)); // pas vertical fin partout : le sol plat garde sa hauteur a tous les niveaux
+	vec2 hc = texelFetch(haut, c + 2, 0).rg; float h = hc.r, f = hc.g != 0.0 ? h : q(h, .2); // un sol creuse ou aplani garde sa hauteur exacte
 	vec2 w = org + (vec2(c) + .5) * cs;
 	float m = clamp((max(abs(w.x - w_centre.x), abs(w.y - w_centre.z)) - fondu.x) / (fondu.y - fondu.x), 0.0, 1.0);
 	if (m <= 0.0) return f;
 	ivec2 b = ((c + 2) >> 1 << 1) - 2;
-	float g = q((raw(b) + raw(b + ivec2(1,0)) + raw(b + ivec2(0,1)) + raw(b + ivec2(1,1))) * .25, .25);
+	float g = q((raw(b) + raw(b + ivec2(1,0)) + raw(b + ivec2(0,1)) + raw(b + ivec2(1,1))) * .25, .2);
 	return mix(f, g, m);
 }
 void vertex(){
@@ -35,7 +35,7 @@ void vertex(){
 	float y0 = H(c), y = y0, haut_ = y0, b_ = y0; ivec2 own = c; v_n = vec3(0.0, 1.0, 0.0); v_ao = 1.0;
 	if (k == 0) {
 		ivec2 s = ivec2(int(VERTEX.x + .5) > c.x ? 1 : -1, int(VERTEX.z + .5) > c.y ? 1 : -1);
-		float e = y0 + min(cs, .25) * .4;
+		float e = y0 + min(cs, .2) * .4;
 		float a1 = step(e, H(c + ivec2(s.x, 0))), a2 = step(e, H(c + ivec2(0, s.y))), a3 = step(e, H(c + s));
 		v_ao = 1.0 - (a1 + a2 > 1.5 ? 3.0 : a1 + a2 + a3) * .17;
 	} else {
@@ -56,7 +56,7 @@ void vertex(){
 	ivec2 g = ivec2(floor(org / cs + .5)) + own;
 	vec2 gr = vec2(raw(own + ivec2(1,0)) - raw(own - ivec2(1,0)), raw(own + ivec2(0,1)) - raw(own - ivec2(0,1))) / (2.0 * cs);
 	// creux et cretes : adoucit les vallees, eclaire les aretes
-	float mo = raw(clamp(own + ivec2(5,0), ivec2(-2), ivec2(65))) + raw(clamp(own - ivec2(5,0), ivec2(-2), ivec2(65))) + raw(clamp(own + ivec2(0,5), ivec2(-2), ivec2(65))) + raw(clamp(own - ivec2(0,5), ivec2(-2), ivec2(65)));
+	float mo = raw(clamp(own + ivec2(5,0), ivec2(-2), ivec2(41))) + raw(clamp(own - ivec2(5,0), ivec2(-2), ivec2(41))) + raw(clamp(own + ivec2(0,5), ivec2(-2), ivec2(41))) + raw(clamp(own - ivec2(0,5), ivec2(-2), ivec2(41)));
 	v_ao *= clamp(1.0 + (raw(own) * 4.0 - mo) / (4.0 * 5.0 * cs) * .55, .62, 1.12);
 	// biome : tirage pondere d'un noeud du treillis, ce qui fond les bordures voxel par voxel
 	vec2 lp = ((vec2(own) + .5) * cs) / 8.0; ivec3 hs = ivec3(g, 7);
@@ -125,7 +125,7 @@ void fragment(){
 		vec2 e = top ? u.xz : (abs(n.x) > .5 ? u.zy : u.xy); vec2 m = min(e, 1.0 - e);
 		c *= 1.0 - .20 * f * (1.0 - smoothstep(.0, .09, min(m.x, m.y)));
 		ivec3 sv = ivec3(floor((wp - n * cs * .25) / (cs * .5) + .001));
-		c *= 1.0 + (h1(sv) - .5) * .16 * f;
+		c *= 1.0 + (h1(sv) - .5) * .07 * f;
 	}
 	float ao = v_ao;
 	if (top) ao *= mix(1.0, .55, smoothstep(1.4, 3.5, pente)); // les corniches d'une falaise restent discretes

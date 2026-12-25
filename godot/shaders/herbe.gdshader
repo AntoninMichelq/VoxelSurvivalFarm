@@ -17,7 +17,7 @@ void vertex(){
 	if (r < .95 && abs(p.y - w_centre.w) < 1.4) dep += normalize(e + 1e-4) * (.95 - r) * .75 * min(haut * 2.5, 1.0);
 	p.xz += dep; p.y -= dot(dep, dep) * .5;
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(p, 1.0)).xyz;
-	vec2 vx = (floor(w.xz / .125) + .5) * .125; vec4 na = texture(bruit, vx / 46.0), nb = texture(bruit, vx / 13.0 + .37);
+	vec2 vx = (floor(w.xz / .2) + .5) * .2; vec4 na = texture(bruit, vx / 46.0), nb = texture(bruit, vx / 13.0 + .37);
 	vec3 c = mix(texelFetch(pal, id, 0).rgb, texelFetch(pal, id + ivec2(1, 0), 0).rgb, smoothstep(.42, .60, na.x * .65 + nb.y * .35));
 	c = mix(c, texelFetch(pal, id + ivec2(2, 0), 0).rgb, smoothstep(.57, .66, na.z * .6 + nb.w * .4) * .85);
 	vec4 p10 = texelFetch(pal, id + ivec2(10, 0), 0);

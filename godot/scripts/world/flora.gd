@@ -346,7 +346,7 @@ func _fared(r: Variant, g: Group) -> void:
 		var mi := _mm(nm, r[0][nm][0], Vector3(g.k.x * S * GN, 0, g.k.y * S * GN), 3, AABB(Vector3(-8, r[1] - 2, -8), Vector3(S * GN + 16, r[2] - r[1] + 8, S * GN + 16))); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visible = false; mi.set_meta("nm", nm); g.nodes.append(mi)
 	_again = true
 func configure(q: int, dist: float, sh: bool) -> void:
-	r_far = minf([190.0, 290.0, 420.0, 640.0][q] * dist, 900.0); r_prop = [40.0, 56.0, 80.0, 110.0][q]; r_small = [18.0, 26.0, 38.0, 54.0][q]; lods = [[6.0, 14.0, 60.0], [14.0, 26.0, 90.0], [23.0, 42.0, 130.0], [36.0, 70.0, 190.0]][q]; r_near = maxf(r_prop, lods[2]) + 4.0; shadows = sh and q > 0
+	r_far = minf([190.0, 290.0, 420.0, 640.0][q] * dist, 900.0); r_prop = [40.0, 56.0, 80.0, 110.0][q]; r_small = [18.0, 26.0, 38.0, 54.0][q]; lods = [[6.0, 14.0, 46.0], [11.0, 22.0, 62.0], [17.0, 34.0, 88.0], [30.0, 60.0, 150.0]][q]; r_near = maxf(r_prop, lods[2]) + 4.0; shadows = sh and q > 0
 	for c: FCell in cells.values(): c.lod = -1
 	_again = true
 # --- acces aux ressources

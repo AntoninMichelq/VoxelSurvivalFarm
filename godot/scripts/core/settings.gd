@@ -3,7 +3,7 @@ extends Node
 signal changed
 const PATH := "user://reglages.cfg"
 const SOBRE := 10 ## habillage par defaut (skin.gd)
-var v := {"qualite": 2, "distance": 1.0, "ombres": true, "volume": 0.8, "musique": 0.5, "sensibilite": 0.25, "fov": 78, "plein_ecran": false, "inverser_y": false, "nom": "Survivant", "difficulte": 1, "vsync": true, "interface": 1.0,
+var v := {"qualite": 2, "distance": 1.0, "ombres": true, "volume": 0.8, "musique": 0.5, "sensibilite": 0.25, "fov": 68, "fov_v": 0, "plein_ecran": false, "inverser_y": false, "nom": "Survivant", "difficulte": 1, "vsync": true, "interface": 1.0,
 	"habillage": SOBRE, "habillage_v": 0, "effets": 1.0, "ambiance": 1.0, "viseur": true, "discret": true, "auto": true, "echelle": 1.0, "signet": true, "conseils": true}
 ## action -> [libelle, touche physique ou -bouton souris]
 const KEYS := {
@@ -26,6 +26,9 @@ func _init() -> void:
 	if int(v.habillage_v) < 2: # 0.2 : la nouvelle interface remplace l'ancienne, la carte suit la lettre M
 		v.habillage = SOBRE; v.habillage_v = 2
 		if code_of("carte") == KEY_M: _bind("carte", origine("carte"))
+	if int(v.fov_v) < 1: # 0.4 : champ resserre, les cubes paraissent plus gros ; un choix personnel est garde
+		v.fov_v = 1
+		if int(v.fov) == 78: v.fov = 68
 	for i in 9: _bind("case_%d" % (i + 1), KEY_1 + i)
 	_bind("pause", KEY_ESCAPE)
 ## Position de la touche qui porte cette lettre (en AZERTY, le M n'est pas a sa place du QWERTY).

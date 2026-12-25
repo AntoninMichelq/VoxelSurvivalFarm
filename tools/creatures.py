@@ -679,6 +679,7 @@ def angp(S,Z):
         u=(P[:,2]/S-Z(0))/.72;c=np.repeat(A('#6b3fd6')[None],len(P),0);k=np.sin(u*30+np.abs(h)*3)>.1;c[k]=A('#58d6ff');c[u<.22]=A('#ffb03a');c[np.abs(u-.24)<.03]=A('#1c1240');c[u>.86]=A('#ffb03a');return c
     f.aux=1;return f
 sal=[(0,-.004,.012,.012,.012),(.06,0,.034,.036,.036),(.18,.002,.052,.060,.062),(.38,.002,.060,.082,.086),(.60,.002,.050,.070,.072),(.82,.002,.028,.040,.040),(1,.002,.014,.026,.026)]
+GROS=1.45 # version 0.4 : voxels plus gros, a taille egale
 CREA={
 # id:(fabrique, voxel)
 'tyrannosaure':(theropod(3.1,'#6e4d31','#c9ab7c','#3a2618',kind='rex',hl=.66,arm=.42,fing=2,bulk=1.14,legr=1.12,feat=('plates','boss'),seed=3,eye='#ffb000',scars=3,ps=1.1),.0585),
@@ -722,6 +723,7 @@ CREA={
 }
 # --- complements : chaque creatures_*.py ajoute ses especes a CREA (un fichier en cours d'ecriture n'empeche pas les autres)
 if __name__=='creatures':
+    CREA.update({_k:(_p,_v*GROS) for _k,(_p,_v) in CREA.items()})
     import glob as _gl,os as _os,importlib as _il,sys as _sy
     for _f in sorted(_gl.glob(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)),'creatures_*.py'))):
         try: _il.import_module(_os.path.basename(_f)[:-3])

@@ -7,7 +7,10 @@ const LB := 482.0 ## largeur de la barre
 const MARGE := 28.0
 const ECARTS := {"touche": 11.0, "t": 14.0, "objet": 8.0, "picto": 8.0, "jauge": 10.0}
 const FOND_LONG := Color(.059, .067, .063, .78) ## derriere les textes longs (construction)
-const SEUIL := .35 ## sous ce niveau, une jauge passe au rouge
+const SEUIL := .35 ## sous ce niveau, une jauge clignote et affiche son chiffre
+## Une couleur par besoin, pour ne jamais les confondre
+const TEINTES := {"vie": Color("#ff5d5d"), "faim": Color("#f79a3c"), "soif": Color("#4db4ff"), "temperature": Color("#7ed67c"), "patte": Color("#c79bff"), "souffle": Color("#ffe066"), "air": Color("#8fe9f2")}
+const FROID := Color("#a9d4ff"); const CHAUD := Color("#ff8b4a")
 const MATIERES := {"bois": "Bois", "pierre": "Pierre", "brique": "Brique", "fer": "Fer"}
 const HAUTEURS := {"touches": 42.0, "touches2": 42.0, "titre": 38.0, "etat": 28.0, "peche": 104.0}
 const RANGS := {"titre": 0, "etat": 1, "touches": 2, "touches2": 3, "peche": 4}
@@ -438,19 +441,23 @@ func _d_jauges(c: Control) -> void: ## les jauges sont a (30, 26) dans ce contro
 	for i in 4:
 		var x := 42 + i * (bw + 18)
 		var bas: bool = (_vie if i == 0 else e[i][1]) < SEUIL
-		var k := So.DANGER if bas else So.ENCRE
-		So.picto(ci, e[i][0], Rect2(x, 33, 18, 18), k)
-		var d := 24.0
+		var k: Color = TEINTES[e[i][0]]
+		if e[i][0] == "temperature" and absf(p.exposure) > .2:
+			k = k.lerp(FROID if p.exposure < 0 else CHAUD, clampf(absf(p.exposure) * 1.6, 0, 1))
+		if bas: # bat doucement vers le clair
+			k = k.lerp(Color.WHITE, .5 - .5 * cos(_t * 6.0))
+		So.picto(ci, e[i][0], Rect2(x - 1, 32, 20, 20), k)
+		var d := 25.0
 		if bas:
 			d = 28 + So.ecrit(ci, Vector2(x + 23, 31), e[i][2], 19, k, 0, 600)
-		So.jauge(ci, Rect2(x + d, 40, bw - d, 5), e[i][1], k)
+		So.jauge(ci, Rect2(x + d, 38, bw - d, 8), e[i][1], k)
 	var y := 16.0
 	var s: float = p.stam / maxf(1, p.max_stam)
 	if s < .99:
-		_trait_haut(ci, y, s, So.ENCRE)
+		_trait_haut(ci, y, s, TEINTES.souffle)
 		y -= 10
 	if p.air < 99.5:
-		var k := So.DANGER if p.air < SEUIL * 100 else So.ENCRE
+		var k: Color = So.DANGER if p.air < SEUIL * 100 else TEINTES.air
 		So.pave(ci, Rect2(4, 3, 22, 22), So.FOND_JEU)
 		So.picto(ci, "souffle", Rect2(6, 5, 18, 18), k)
 		_trait_haut(ci, y, p.air / 100.0, k)

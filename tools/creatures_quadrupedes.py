@@ -1,7 +1,7 @@
 """Quadrupedes : ceratopsiens, sauropodes, stegosauriens, ankylosauriens, synapsides, crocodiliens et autres reptiles.
 Complete CREA de creatures.py (memes outils, memes noms d'os). Unites normalisees par S (hauteur du dos ou de la hanche), avant = -Z."""
 from creatures import *
-from creatures import CREA
+from creatures import CREA,GROS
 # --------------------------------------------------------------------------------------------- outils
 _hide=hide
 def hide(*a,fine=1.,**k): return _hide(*a,fine=fine*1.35,**k)      # grain un peu plus large : maillages plus legers
@@ -601,4 +601,4 @@ for _i,(_P,_v) in Q.items():
     for _p in _P:
         if _p.name in('head','jaw'): _p.fin=FIN.get(_i,1.)
         if _p.name.startswith('low_'): _p.fn((-9,-3,-30),(9,-.2*_v,30),lambda G,v=_v:(G[...,1]+.2*v,G[...,1]),BLACK,mode='cut')      # semelle plate au niveau du sol
-CREA.update(Q)
+CREA.update({_k:(_p,_v*GROS) for _k,(_p,_v) in Q.items()})

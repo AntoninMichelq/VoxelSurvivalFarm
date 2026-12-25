@@ -8,7 +8,7 @@ class Patch:
 	var k: Vector2i; var mi: MultiMeshInstance3D; var busy := false; var dirty := false; var stamp := 0; var n := 0
 func setup(g: WorldGen, j: Jobs, pal: Texture2D, bruit: Texture2D) -> void:
 	gen = g; jobs = j; mat.shader = load("res://shaders/herbe.gdshader"); mat.set_shader_parameter("pal", pal); mat.set_shader_parameter("bruit", bruit)
-	_m = [_tuft(9, 3, .032, .42), _tuft(6, 1, .05, .36)]; _ph.seed = 5; _ph.frequency = .11
+	_m = [_tuft(6, 3, .05, .42), _tuft(4, 1, .075, .36)]; _ph.seed = 5; _ph.frequency = .11
 static func _tuft(blades: int, seg: int, w: float, hh: float) -> ArrayMesh: ## brins faits de cubes decales
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var r := RandomNumberGenerator.new(); r.seed = 4
 	for i in blades:
@@ -65,7 +65,7 @@ func _make(k: Vector2i, d: float, no: Dictionary, ed: bool) -> Array:
 		if h < 1.35 + q or h > b.snow - 3.0 + q * 6.0: continue
 		if absf(gen.height(x + .4, z) - h) + absf(gen.height(x, z + .4) - h) > .42: continue
 		if ed and absf(gen.natural(x, z) - h) > .06: continue
-		h = floorf(h / .125 + .5) * .125; var cc := cos(a) * sc; var ss := sin(a) * sc
+		h = floorf(h / .2 + .5) * .2; var cc := cos(a) * sc; var ss := sin(a) * sc
 		o.append_array([cc, 0.0, ss, u, 0.0, sc, 0.0, h, -ss, 0.0, cc, v, 1.0, 1.0, 1.0, 1.0, float(b.id), q / maxf(b.grass, .01), b.grass_h * (.7 + .5 * _ph.get_noise_2d(x * .4 + 90.0, z * .4) + .3) * r.randf_range(.7, 1.25) * .95, 0.0]); c += 1; lo = minf(lo, h); hi = maxf(hi, h)
 	return [o, c, lo, hi]
 func _done(r: Variant, t: Patch) -> void:

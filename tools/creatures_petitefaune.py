@@ -961,7 +961,7 @@ def titanis():
     for i in range(9): a=(i%3-1)*.35;q=i//3;h.cap((math.sin(a)*.05,y+.115,z-.10+.055*q),(math.sin(a)*.13,y+.26-.035*q,z+.05+.09*q),.018,.007,['#d9542a','#f0a23a','#3a2014'][(i+q)%3],hard=True)
     j.loft([(z-.10,y-.050,.062,.02,.035),(z-.24,y-.052,.052,.018,.040),(z-.38,y-.062,.040,.016,.034),(z-.49,y-.085,.024,.013,.024)],bk,hard=True,p=2.5);j.pivot=np.array([0,y-.035,z-.09])*S;j.loft([(z-.18,y-.036,.03,.008,.008),(z-.44,y-.055,.018,.008,.008)],GUM,mode='paint');return P
 N['titanis']=(titanis(),.0425)
-_c.CREA.update(N)
+_c.CREA.update({_k:(_p,_v*_c.GROS) for _k,(_p,_v) in N.items()})
 # ------------------------------------------------------------------------------------------------ OS empruntes (pour rig.gd, qui choisit le plan selon les os presents)
 # - Serpents : plan quadrupede ; leg_*/low_* minuscules caches dans le corps (portent le corps a la bonne hauteur), tail1-4 = quatre troncons qui ondulent, neck = avant du corps.
 # - Crabe, scorpion, araignee, scarabee, arthropleura : plan quadrupede ; leg_*/low_* = groupes de une a deux paires de pattes par cote ; pinces et pattes-machoires sur neck.

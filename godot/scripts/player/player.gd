@@ -21,7 +21,7 @@ const Avatar := preload("res://scripts/player/avatar.gd")
 
 const WALK := 4.6; const RUN := 7.6; const CROUCH := 2.3; const SWIM := 3.1; const SWIM_FAST := 5.2
 const JUMP := 7.6; const GRAVITY := 20.0; const STEP := .55
-const EYE := 1.62; const EYE_CROUCH := 1.05; const FLOAT := 1.38 ## profondeur des pieds quand on flotte
+const EYE := 1.48; const EYE_CROUCH := .96; const FLOAT := 1.25 ## profondeur des pieds quand on flotte
 const BUFF_NAMES := {"chaud": "Bien au chaud", "regen": "Régénération", "force": "Force", "vigueur": "Vigueur", "vitesse": "Vitesse"}
 
 var inv := Inventory.new()
@@ -397,7 +397,7 @@ func _camera_arm(dt: float) -> void:
 	if _tp < .02: cam.position = Vector3.ZERO; _bras = 1.0; return
 	var o := head.global_position; var b := head.global_basis
 	var loin: Vector2 = monture.recul() if mount else Vector2.ZERO
-	var want := (b.z * (3.7 + loin.x) + b.y * (.35 + loin.y) + b.x * .55) * _tp
+	var want := (b.z * (3.3 + loin.x) + b.y * (.16 + loin.y) + b.x * .55) * _tp
 	var k := 1.0; var n := 8 if mount == 0 else 16; var m0 := o.y - ground(o.x, o.z) - .25
 	for i in range(1, n + 1):
 		var q := o + want * (float(i) / n); var m1 := q.y - ground(q.x, q.z) - .25

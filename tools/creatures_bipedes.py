@@ -659,4 +659,4 @@ ESPECES={
 'olorotitan':(lambda:hadro(2.6,'#e4e1d4','#faf8f0','#23242a','pie',1.5,79,nl=1.34,ny=.06,hs=1.0,B=.98,tl=1.1,becc='#d8963a',cret=x_oloro,poly=False,eye='#ff5a2a'),.0550),
 }
 FINES={}
-for _k,(_fab,_vs) in ESPECES.items(): VOX[0]=_vs;FIN[0]=FINES.get(_k,.72);_cr.CREA[_k]=(_fab(),_vs)
+for _k,(_fab,_vs) in ESPECES.items(): _vs*=_cr.GROS;VOX[0]=_vs;FIN[0]=FINES.get(_k,.72);_cr.CREA[_k]=(_fab(),_vs)

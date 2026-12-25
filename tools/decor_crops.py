@@ -112,4 +112,4 @@ def fruit_ambre(g,s,rs):
         if s==3: q=e-(0,.12,0);g.cap(e,q,.012,.012,'#7a4a30');g.ell(q-(0,.03,0),(.062,.075,.062),pal(['#e87808','#ffa41a','#ffd24a'],.05,i),1)
 CROPS=['ble','carotte','pomme_terre','fraise','tomate','mais','piment','citrouille','melon','fruit_ambre']
 VS=dict(carotte=.035,pomme_terre=.035,tomate=.035,mais=.035)
-def make(n,s): v=VS.get(n,.03);g=G(v);globals()[n](g,s,np.random.default_rng(7+s));return mesh(g.grid(),v,bottom=False,flatleaf='tout',cull=True),v
+def make(n,s): v=VS.get(n,.03)*1.5;g=G(v);globals()[n](g,s,np.random.default_rng(7+s));return mesh(g.grid(),v,bottom=False,flatleaf='tout',cull=True),v

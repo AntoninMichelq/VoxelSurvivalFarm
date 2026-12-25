@@ -259,7 +259,8 @@ def corail(vs):
 # taille de voxel du LOD0 ; les LOD1/2 sont la meme grille reduite x2 et x4
 V=.125;TREES={n:(globals()[n],v) for n,v in dict(chene=.145,bouleau=V,erable=.14,cerisier=V,pin=V,sapin=.145,sapin_neige=.14,sequoia=.195,palmier=.1,jungle=.18,fougere_arbo=.1,bambou=V,acacia=V,baobab=.135,cactus=.08,saule=.135,mangrove=V,mort=.1,brule=.1,champi_geant=V,cristal_geant=V,corail=.08).items()}
 LODK=dict(bouleau=(7,1.12),bambou=(2,2.6),saule=(2,1.75),mort=(2,2.4),brule=(2,2.4),palmier=(2.5,1.6),fougere_arbo=(2,1.6),mangrove=(3.5,1.3),pin=(4,1.2),sapin=(3,1.2),sapin_neige=(2.2,1.2),sequoia=(2,1.2),jungle=(1.7,1.25),acacia=(3.5,1.25),corail=(1.6,1.5))
+GROS=1.5 # version 0.4 : voxels plus gros
 def make(n):
-    f,vs=TREES[n];g=f(vs).grid();g=(fill(g[0]),*g[1:]);g=macro(g,vs,codes=(0,1) if n in('erable','cerisier') else (1,));out=[(mesh(g,vs,bottom=False,flatleaf=True,cull=True),vs)]
-    for k in(2,4): out.append((mesh(reduce(g,k,vs,*LODK.get(n,(1.6,1.12))),vs*k,bottom=False,flatleaf=True,cull=True,ao=.36 if k==2 else .28),vs*k))
+    f,vs=TREES[n];vs*=GROS;g=f(vs).grid();g=(fill(g[0]),*g[1:]);g=macro(g,vs,codes=(0,1) if n in('erable','cerisier') else (1,));out=[(mesh(g,vs,bottom=False,flatleaf=True,cull=True),vs)]
+    for k in(2,3): out.append((mesh(reduce(g,k,vs,*LODK.get(n,(1.6,1.12))),vs*k,bottom=False,flatleaf=True,cull=True,ao=.36 if k==2 else .28),vs*k))
     return out

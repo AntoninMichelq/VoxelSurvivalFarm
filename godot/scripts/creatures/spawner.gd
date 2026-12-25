@@ -2,7 +2,7 @@ class_name CreatureSpawner extends RefCounted
 ## Peuplement autour de chaque joueur (hote). Chaque biome a SA faune : une liste d'especes tiree une fois pour toutes de la graine et du biome,
 ## parmi celles qui supportent son climat. La menace (danger, jour, niveau, eloignement, heure), l'altitude et la profondeur choisissent dedans.
 var m: Creatures; var _t := 2.0; var _turn := 0; var enabled := true; var _start := Vector3.INF; var _grace := 0.0
-const MAX_DINO := 30; const MAX_MINI := 14; const MAX_BIRD := 24; const MAX_FISH := 36 ## plafonds simultanes, tous joueurs confondus
+const MAX_DINO := 30; const MAX_HERBI := 12; const MAX_MINI := 40; const MAX_BIRD := 38; const MAX_FISH := 52 ## plafonds simultanes, tous joueurs confondus
 const ROLES := {"dino": [[0, 2], [1, 4], [2, 4], [3, 4], [4, 3], [5, 2]], "mer": [[0, 3], [1, 3], [2, 3], [3, 3], [4, 2], [5, 2]], "vol": [[0, 2], [1, 2], [2, 2], [3, 1], [4, 1], [5, 1]], "mini": [[0, 6]], "elevage": [[0, 9]], "oiseau": [[0, 5]], "poisson": [[0, 9]]} ## categorie -> [tier, nombre d'especes retenues par biome]
 var _pool := {} ## categorie -> tier -> especes
 var _last: Array[String] = [] ## dernieres troupes terrestres
@@ -21,13 +21,15 @@ func tick(dt: float) -> void:
 	if _start == Vector3.INF: _start = Game.world.find_spawn()
 	var ids := m.prey.keys(); _turn += 1; var p: CreaturePrey = m.prey[ids[_turn % ids.size()]]
 	var share := clampf(1.0 / ids.size() + .15, .3, 1.0)
-	var n := {"dino": 0, "mer": 0, "vol": 0, "oiseau": 0, "poisson": 0, "elevage": 0, "mini": 0}; var tot := n.duplicate()
+	var n := {"dino": 0, "mer": 0, "vol": 0, "oiseau": 0, "poisson": 0, "elevage": 0, "mini": 0, "herbi": 0}; var tot := n.duplicate()
 	for c: Creature in m.list.values():
 		if m.allie(c.id): continue # les compagnons ne prennent la place de personne
 		var k: String = c.def.cat; tot[k] += 1
+		if k == "dino" and c.def.get("regime", "") == "herbi" and not c.hunting: # les brouteurs paisibles sont comptes a part
+			tot.herbi += 1; if c.pos.distance_squared_to(p.pos) < 32400.0: n.herbi += 1
 		if c.pos.distance_squared_to(p.pos) < 32400.0: n[k] += 1
 	for e: Dictionary in m.queued(): var k := cat(e.kind); tot[k] += 1; n[k] += 1
-	var big: int = tot.dino + tot.mer + tot.vol; var small: int = tot.mini + tot.elevage
+	var paix: int = mini(tot.herbi, MAX_HERBI); var big: int = tot.dino + tot.mer + tot.vol - paix; var small: int = tot.mini + tot.elevage
 	var b: Dictionary = Game.world.biome_at(p.pos.x, p.pos.z); var danger := float(b.get("danger", 1))
 	var pow_ := power(p, danger); var diff: float = [.6, 1.0, 1.2, 1.45][m.difficulty]
 	var hours := Game.total_hours() - 7.0; var secs := hours / 24.0 * Game.DAY_SECONDS
@@ -36,15 +38,16 @@ func tick(dt: float) -> void:
 	if early: want = 5.0
 	match _turn / ids.size() % 8:
 		0, 3, 6:
-			if not calm and big < MAX_DINO and n.dino < want: _land(p, pow_, early, MAX_DINO - big)
+			if _turn / ids.size() % 8 == 6 and not early and tot.herbi < MAX_HERBI and n.herbi < 9 * share: _land(p, pow_, early, MAX_HERBI - tot.herbi, true); return
+			if not calm and big < MAX_DINO and n.dino - mini(n.herbi, MAX_HERBI) < want: _land(p, pow_, early, MAX_DINO - big)
 		1:
-			if n.elevage < 3 and tot.elevage < 8: _small(p, "elevage", MAX_MINI - small + 3)
+			if n.elevage < 7 and tot.elevage < 16: _small(p, "elevage", MAX_MINI - small + 3)
 		2:
-			if tot.oiseau < MAX_BIRD and n.oiseau < 14 * share + 4: _birds(p)
+			if tot.oiseau < MAX_BIRD and n.oiseau < 24 * share + 4: _birds(p)
 		4:
-			if tot.poisson < MAX_FISH and n.poisson < 30 * share + 4: _fish(p); _t = .2
+			if tot.poisson < MAX_FISH and n.poisson < 44 * share + 4: _fish(p); _t = .2
 		5:
-			if small < MAX_MINI and n.mini < 9 * share + 1: _small(p, "mini", MAX_MINI - small)
+			if small < MAX_MINI and n.mini < 22 * share + 1: _small(p, "mini", MAX_MINI - small)
 		7:
 			if not calm and big < MAX_DINO:
 				if n.mer < (3 if danger < 3 else 4): _sea(p, pow_)
@@ -144,13 +147,13 @@ func _group(kind: String, q: Vector3, n: int, spread: float, alpha_ok: bool, y :
 		var al := alpha_ok and not used and randf() < .05; used = used or al
 		m.enqueue(kind, o, al, herd)
 func _size(k: String) -> int: var r: Array = Data.creatures[k].herd; return randi_range(int(r[0]), int(r[1]))
-func _land(p: CreaturePrey, pw: float, early: bool, room: int) -> void:
+func _land(p: CreaturePrey, pw: float, early: bool, room: int, herbi := false) -> void:
 	for i in 5:
 		var q := _ring(p, 52, 128); var bank := q.y < .5 and q.y > -2.2 # berge : territoire des betes amphibies
 		if (q.y < .6 and not bank) or not _hidden(q, 2.0) or not _off_base(q, 42.0): continue
 		if absf(m.h(q.x + 2, q.z) - q.y) > 2.0 or absf(m.h(q.x, q.z + 2) - q.y) > 2.0: continue
 		var tmax := 0 if early else clampi(int(floor(pw + .75)), 0, 5); var y := q.y
-		var k := pick("dino", Game.world.biome_at(q.x, q.z), clampf(pw - 3.6, 0, 2), tmax, pw, false, func(d: Dictionary) -> bool: return (bool(d.get("swim", false)) if bank else d.get("embuscade", "") != "eau" or y < 4.0) and fits(d, y))
+		var k := pick("dino", Game.world.biome_at(q.x, q.z), clampf(pw - 3.6, 0, 2), tmax, pw, false, func(d: Dictionary) -> bool: return (not herbi or d.get("regime", "") == "herbi") and (bool(d.get("swim", false)) if bank else d.get("embuscade", "") != "eau" or y < 4.0) and fits(d, y))
 		if k == "": continue
 		var h := float(Data.creatures[k].h)
 		if h >= 2.0 and not _hidden(q, h * 1.7): continue # h : taille au garrot, la tete depasse

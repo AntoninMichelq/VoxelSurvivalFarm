@@ -1,6 +1,6 @@
 class_name Terrain extends Node3D
-## Anneaux de tuiles (arbre quaternaire) : 8 m a 0,125 m pres du joueur, jusqu'a 256 m a 4 m au loin.
-const N := 64
+## Anneaux de tuiles (arbre quaternaire) : 8 m a 0,2 m pres du joueur, jusqu'a 256 m a 6,4 m au loin.
+const N := 40 ## cellules de 0,2 m pres du joueur
 const TOP := 5 ## niveau racine
 class Tile:
 	var k: Vector3i; var ready := false; var busy := false; var dirty := false; var node: MeshInstance3D; var mat: ShaderMaterial; var th: ImageTexture; var tb: ImageTexture
@@ -78,6 +78,7 @@ func _done(r: Variant, t: Tile) -> void:
 	t.mat.set_shader_parameter("cs", cs); t.mat.set_shader_parameter("org", Vector2(t.k.x * s, t.k.y * s)); t.mat.set_shader_parameter("bn", float(r[1].get_width()))
 	t.mat.set_shader_parameter("fin", t.k.z == 0); _fade(t)
 	t.node.position = Vector3(t.k.x * s, 0, t.k.y * s); t.ready = true
+	t.node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _ombre(t) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if t.dirty: _request(t)
 	_redo = true
 func _fade(t: Tile) -> void:
@@ -88,7 +89,9 @@ func _node(t: Tile) -> void:
 		t.node = MeshInstance3D.new(); t.mat = ShaderMaterial.new(); t.mat.shader = shader; t.th = ImageTexture.new(); t.tb = ImageTexture.new()
 		t.node.mesh = mesh; t.node.material_override = t.mat; t.mat.set_shader_parameter("haut", t.th); t.mat.set_shader_parameter("bio", t.tb); t.mat.set_shader_parameter("pal", pal); t.mat.set_shader_parameter("bruit", bruit); add_child(t.node)
 	t.node.visible = false
-	t.node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows and t.k.z <= 3 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	t.node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _ombre(t) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+## Un sol presque plat ne porte d'ombre sur rien : seuls les reliefs passent dans la carte d'ombres.
+func _ombre(t: Tile) -> bool: return shadows and t.k.z <= 3 and (not t.ready or t.hi - t.lo > [.9, 2.5, 7.0, 14.0][t.k.z])
 func refresh() -> void: ## apres un tour de travaux
 	if _redo: _redo = false; _resolve()
 ## Choisit ce qui est affiche : une tuile grossiere reste tant que ses filles ne sont pas toutes pretes, et inversement.
@@ -133,5 +136,5 @@ func ready_at(x: float, z: float) -> bool:
 	return false
 func configure(r: float, k: float, sh: bool) -> void:
 	radius = r; kdist = k; shadows = sh
-	for t: Tile in tiles.values(): if t.node: _fade(t); t.node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if sh and t.k.z <= 3 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for t: Tile in tiles.values(): if t.node: _fade(t); t.node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _ombre(t) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if _c.x < 1e8: update(Vector3(_c.x, 0, _c.y), true)

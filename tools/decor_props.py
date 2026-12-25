@@ -224,5 +224,6 @@ def _(vs):
         c=['#d8443a','#f2ede2'][a-1]
         g.ib(-a,0,15+a,-a+1,1,23,c);g.ib(a,0,15+a,a+1,1,23,c);g.ib(0,a,15+a,1,a+1,23,c);g.ib(0,-a,15+a,1,-a+1,23,c)
     return g
+GROS=1.5;FINS=('fougere','roseau','algue','fleche') # dessines voxel par voxel : gardent leur taille
 def make(n):
-    f,vs,k=P[n];return mesh(f(vs).grid(),vs,**k),vs
+    f,vs,k=P[n];vs*=1 if n in FINS or n.startswith(('fleur','nuage')) else GROS;return mesh(f(vs).grid(),vs,**k),vs
