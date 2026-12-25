@@ -6,7 +6,7 @@ from PIL import Image,ImageDraw
 def jeu(a):
     k,n=a.split('/');n,_,l=n.partition(':');l=int(l or 0)
     if k=='c':
-        import creatures as c,vox,export_creatures as X;P,vs=c.CREA[n];return [vox.peau_lisse(p,vs*X.FIN) for p in P],(-128,14,0)
+        import export_creatures as X;return [q[3] for q in X.pieces(n)],(-128,14,0)
     if k=='a': import decor_trees as T;return [T.make(n)[l][0]],(-40,12,0)
     if k=='p': import decor_props as P;return [P.make(n)[0]],(-40,18,0)
     if k=='r': import decor_crops as C;return [C.make(n,l)[0]],(-40,18,0)

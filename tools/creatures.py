@@ -530,7 +530,7 @@ def shark():
         f=new('fin_f'+l,(s*.065,-.035,-.14),'body');f.poly((s*.055,-.032,-.16),(0,0,1),(s,-.38,.0),[(-.01,0),(.06,.12),(.115,.21),(.13,.21),(.115,.10),(.105,0)],.009,ramp([base,base,base,dark]),th2=.006)
         b.poly((s*.03,-.055,.05),(0,0,1),(s*.6,-1,0),[(0,0),(.03,.05),(.05,.055),(.05,0)],.006,dark)
         for i in range(5): b.scar((s*.080,.030,-.235+i*.020),(s*.080,-.030,-.228+i*.020),.0045,'#27313a')
-        b.ell((s*.060,.020,-.345),(.012,.012,.012),'#0c0f12',hard=True);b.box((s*.066,.026,-.350),(.006,.004,.004),'#ffffff',0);b.box((s*.022,-.012,-.435),(.006,.005,.008),BLACK)
+        b.box((s*.060,.020,-.345),(.014,.014,.014),'#c8d4da',1);b.box((s*.066,.020,-.350),(.008,.008,.008),BLACK);b.box((s*.022,-.012,-.435),(.006,.005,.008),BLACK)
         b.scar((s*.07,.045,-.29),(s*.08,.01,-.25),.005)
         for i in range(8): x=s*(.012+.0055*i);z=-.415+.0105*i;b.cap((x,-.034-.0012*i,z),(x,-.056-.0012*i,z+.003),.006,.002,T,hard=True)
     b.dab((0,-.045,-.385),(.042,.022,.045),MOUTH)
@@ -600,7 +600,7 @@ def dodo():
     return P
 def human():
     """explorateur, 1,8 m. Tissu de la veste teintable (code .5, teinte par defaut posee par le rig)."""
-    P,new=rig(1.,.02);sk=tone('#d6a07a',1,.05,2,.05);skd='#b97f5c';cl='#dcdcdc';cloth=tone(cl,1,.07,3,.04);pants=tone('#5a4c36',1,.08,4,.05);pd='#473b29';le=tone('#6b4527',1,.09,5,.05);ld='#3f2817';hair=tone('#3b2617',1,.16,6,.028);met='#d6b04a'
+    P,new=rig(1.,.02);sk='#eab084';cl='#dcdcdc';cloth=cl;pants='#6f5a3a';pd='#56452c';le='#7d4a24';ld='#3f2817';met='#d6b04a'
     b=new('body',(0,.95,0))
     # veste : buste en V, poches, col, coutures
     st=lambda y,w,d,z=0:(y,w,d,z)
@@ -627,21 +627,20 @@ def human():
     for s in(-1,1): b.cap((s*.09,1.425,.185),(s*.105,1.425,.185),.057,.057,ld,hard=True);b.cap((s*.150,1.425,.185),(s*.160,1.425,.185),.030,.030,'#5f6d3e',hard=True)
     b.cap((-.178,.90,.03),(-.178,.99,.03),.040,.036,tone('#8d9aa0',1,.08),hard=True).cap((-.178,1.0,.03),(-.178,1.03,.03),.016,.016,ld,hard=True)
     b.box((.172,.90,.035),(.012,.075,.020),ld).box((.174,1.0,.035),(.013,.034,.014),'#c9b48a')
-    # tete
-    h=new('head',(0,1.475,.0),'body');h.k=.012
-    h.cap((0,1.44,.01),(0,1.54,.005),.055,.055,sk);h.ell((0,1.665,.005),(.098,.128,.112),sk).ell((0,1.60,-.028),(.076,.080,.078),sk);h.box((0,1.655,-.02),(.080,.055,.082),sk,hard=False)
-    h.ell((0,1.552,-.082),(.040,.026,.026),sk)                                                    # menton
-    h.cap((0,1.665,-.108),(0,1.622,-.128),.011,.017,sk,hard=True)
+    # tete : bonne bouille ronde, grands yeux, sourire, tignasse
+    h=new('head',(0,1.475,.0),'body');h.k=.02;h.soin=4.5;ck='#4a2c18';hr='#5a361d';hl='#6d4425'
+    h.cap((0,1.44,.01),(0,1.56,.005),.052,.055,'#d99a6c').ell((0,1.672,.004),(.112,.118,.114),'#eab084').ell((0,1.606,-.020),(.090,.076,.090),'#eab084').ell((0,1.560,-.055),(.050,.034,.046),'#eab084')
+    h.ell((0,1.632,-.122),(.021,.018,.022),'#e79a72',hard=True)                                     # nez
+    h.tube([(-.044,1.594,-.106),(-.020,1.580,-.117),(.020,1.580,-.117),(.044,1.594,-.106)],[.006,.008,.008,.006],'#8c3f32',hard=True)
     for s in(-1,1):
-        h.dab((s*.040,1.662,-.10),(.030,.020,.04),skd);h.box((s*.041,1.660,-.094),(.020,.0135,.012),'#f7f4ee').box((s*.0405,1.660,-.097),(.0068,.0135,.012),'#1f4f68')
-        h.cap((s*.020,1.686,-.106),(s*.064,1.692,-.094),.008,.006,'#2c1c10',hard=True);h.ell((s*.099,1.648,.012),(.012,.026,.018),skd,hard=True)
-        h.dab((s*.062,1.612,-.08),(.026,.018,.04),'#cf8e6c')
-    h.dab((0,1.585,-.09),(.030,.0095,.05),'#a4574a')
-    bd=mix('#d6a07a','#3b2617',.45);h.fn((-.1,1.52,-.13),(.1,1.60,.03),lambda G:(np.maximum(np.maximum(np.abs(G[...,1]-1.55)-.040,G[...,2]+.012),-np.maximum(np.abs(G[...,0])-.030,np.abs(G[...,1]-1.583)-.012)),G[...,1]),bd,0,False,'paint')   # barbe courte
-    h.ell((0,1.728,.020),(.106,.082,.112),hair,rough=.06,hard=True).ell((0,1.675,.070),(.100,.105,.062),hair,rough=.06,hard=True)
-    for s in(-1,1): h.box((s*.098,1.680,.0),(.010,.042,.026),hair)
-    for i in range(9): x=-.08+.02*i;h.cap((x,1.775,-.055),(x*1.12+.012,1.728+.012*(i%3),-.112+.10*abs(x)),.020,.009,hair,hard=True)
-    for i in range(6): h.cap((-.05+.02*i,1.79,.0),(-.03+.022*i,1.822,-.035+.012*(i%2)),.016,.007,hair,hard=True)
+        h.ell((s*.112,1.640,.012),(.016,.032,.024),'#eab084',hard=True).ell((s*.123,1.640,.006),(.008,.018,.013),'#cf8762',hard=True);h.dab((s*.066,1.610,-.088),(.022,.015,.03),'#ee9478')
+        h.ell((s*.043,1.660,-.104),(.020,.024,.012),'#4d9ad0',hard=True).ell((s*.040,1.660,-.116),(.012,.014,.008),BLACK,hard=True)
+        h.tube([(s*.020,1.709,-.110),(s*.045,1.717,-.105),(s*.072,1.705,-.090)],[.0085,.0105,.006],ck,hard=True)
+        h.tube([(s*.108,1.735,.0),(s*.113,1.690,-.012),(s*.108,1.655,-.014)],[.022,.018,.008],hr,hard=True)
+    h.ell((0,1.728,.022),(.120,.086,.116),hr,hard=True).ell((0,1.672,.066),(.110,.104,.066),hr,hard=True)
+    for x,e,y,z,c in((-.075,-.098,1.716,-.074,hr),(-.045,-.066,1.730,-.106,hl),(-.010,-.022,1.734,-.118,hr),(.030,.034,1.738,-.116,hl),(.066,.092,1.722,-.086,hr)): h.tube([(x*.7+.02,1.788,-.030),(x+.01,1.792,-.082),(e,y,z)],[.034,.032,.009],c,hard=True)
+    h.tube([(-.02,1.800,.020),(.012,1.838,.004),(.050,1.846,-.024)],[.030,.021,.006],hl,hard=True).tube([(-.05,1.795,.035),(-.045,1.828,.030),(-.066,1.846,.020)],[.026,.018,.005],hr,hard=True)
+    for x in(-.06,0,.06): h.tube([(x*.8,1.66,.118),(x,1.605,.112),(x*1.15,1.560,.088)],[.034,.028,.010],hr if x else hl,hard=True)
     for s,l in((-1,'L'),(1,'R')):
         x=s*.232;a=new('arm_'+l,(s*.215,1.385,0),'body');a.ell((s*.222,1.385,0),(.062,.066,.070),cloth,.5).tube([(s*.225,1.38,0),(x,1.27,.004),(x,1.13,.006)],[.060,.054,.048],cloth,.5)
         a.box((x+s*.052,1.30,.0),(.006,.028,.024),'#b8432f')
@@ -730,3 +729,12 @@ if __name__=='creatures':
         _b.VOX[0]=_v
         for _p in _P:
             if hasattr(_p,'rang'): _b.dents(_p,*_p.rang)
+    # regard : paupiere froncee des predateurs, bonne tete des autres
+    for _k,_n in dict(tortue=1.1,glyptodon=1.1,meiolania=1.3,raie_pastenague=1.3,sinosauropteryx=1.3,ammonite=1.3,meganeura=1.2,joueur=1.3).items(): # motifs fins
+        for _p in CREA.get(_k,((),))[0]: _p.flou=_n
+    for _k in '''velociraptor dilophosaure utahraptor carnotaure allosaure baryonyx spinosaure tyrannosaure giganotosaure troodon coelophysis guanlong masiakasaure deinonychus
+        cryolophosaure irritator monolophosaure ceratosaure megalosaure majungasaure suchomimus concavenator austroraptor albertosaure gorgosaure yutyrannus carcharodontosaure tarbosaure
+        acrocanthosaure dimetrodon inostrancevia kaprosuchus postosuchus megalania sarcosuchus deinosuchus serpent_corail cobra araignee scorpion titanoboa loup smilodon titanis entelodonte
+        ours_cavernes requin mosasaure requin_marteau helicoprion dunkleosteus tylosaure liopleurodon kronosaure basilosaure megalodon hatzegopteryx quetzalcoatlus aigle vautour piranha
+        brochet murene lanterne'''.split():
+        for _p in CREA.get(_k,((),))[0]: _p.mechant=True

@@ -3,7 +3,7 @@ extends Node3D
 ## Formes et places : data/harnais.json et data/sieges.json (tools/sieges.py). Les maillages se preparent hors du fil principal.
 const TISSUS: Array[String] = ["d8452f", "2f7fd0", "f0a81e", "3f9a4a", "8a4fc0", "e8e2d2", "1fa5a0", "e0609a", "3a4a5a", "a5642c"] ## un maitre, une couleur
 const VU := 75.0; const VU_COL := 42.0; const VU_RENES := 26.0 ## distances d'affichage, pour une bete de 2 m
-static var _places := {}; static var _donnees := {}; static var _mailles := {}; static var _file := {}; static var _mats := {}; static var _cuir: StandardMaterial3D; static var _sangle: BoxMesh; static var _lie := 0
+static var _places := {}; static var _donnees := {}; static var _mailles := {}; static var _file := {}; static var _mats := {}; static var _cuir: StandardMaterial3D; static var _sangle: CapsuleMesh; static var _lie := 0
 var c: Creature; var selle := ""; var maitre := ""; var _sel: MeshInstance3D; var _col: MeshInstance3D; var _renes: MultiMeshInstance3D; var _anneau: Node3D; var _pt := Vector3.ZERO; var _t := 0.0; var _pres := false; var _vu: Array = [] ## niveau, a terre, selle, cavalier
 # ------------------------------------------------------------------ lecture
 static func _place(k: String) -> Dictionary:
@@ -75,7 +75,7 @@ func met(s: String, m: String) -> void:
 	set_process(_renes != null)
 func _pose(m: Mesh, p: Node3D, vu: float) -> MeshInstance3D:
 	var i := MeshInstance3D.new(); i.mesh = m; i.visibility_range_end = vu; i.visibility_range_end_margin = vu * .06; p.add_child(i); return i
-static func _tissu(col: Color) -> ShaderMaterial: ## matiere voxel commune, un exemplaire par couleur de maitre
+static func _tissu(col: Color) -> ShaderMaterial: ## matiere commune, un exemplaire par couleur de maitre
 	if not _mats.has(col):
 		var m: ShaderMaterial = Models.mat.duplicate(); var s := Shader.new(); s.code = Models.mat.shader.code.replace("instance uniform", "uniform"); m.shader = _mats.values()[0].shader if _mats else s
 		m.set_shader_parameter("teinte", col); _mats[col] = m
@@ -85,7 +85,7 @@ func _attelle() -> void:
 	var s := _place(c.kind); var r: Array = s.get("r", [])
 	if r.is_empty() or s.f == "genoux" or not c.parts.has(r[0]): return
 	if _sangle == null:
-		_sangle = BoxMesh.new(); _sangle.size = Vector3(.016, .034, 1.0); _cuir = StandardMaterial3D.new(); _cuir.albedo_color = Color("5a3822"); _cuir.roughness = .9; _sangle.material = _cuir
+		_sangle = CapsuleMesh.new(); _sangle.radius = .5; _sangle.height = 1.6; _sangle.radial_segments = 8; _sangle.rings = 2; _cuir = StandardMaterial3D.new(); _cuir.albedo_color = Color("5a3822"); _cuir.roughness = .9; _sangle.material = _cuir
 	_anneau = c.parts[r[0]]; _pt = Vector3(r[1], r[2], r[3])
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = _sangle; mm.instance_count = 6
 	_renes = MultiMeshInstance3D.new(); _renes.multimesh = mm; _renes.top_level = true; _renes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _renes.visible = false; add_child(_renes)
@@ -105,7 +105,7 @@ func _process(dt: float) -> void:
 		for j in 3:
 			var u := (j + 1) / 3.0; var n := a.lerp(b, u) + bas * 4.0 * u * (1.0 - u); var v := n - q
 			var bs := Basis.looking_at(v, Vector3.UP if absf(v.normalized().y) < .98 else Vector3.BACK) if v.length() > .001 else Basis()
-			_renes.multimesh.set_instance_transform(i * 3 + j, Transform3D(bs * Basis.from_scale(Vector3(e, e, v.length() + .01)), (q + n) * .5)); q = n
+			_renes.multimesh.set_instance_transform(i * 3 + j, Transform3D(bs * Basis(Vector3(.018 * e, 0, 0), Vector3(0, 0, v.length() * .68), Vector3(0, -.034 * e, 0)), (q + n) * .5)); q = n
 # ------------------------------------------------------------------ maillages
 static func _demande(k: String) -> void:
 	if _file.has(k): return
@@ -123,19 +123,14 @@ static func _pret(k: String, r: Dictionary) -> void:
 		if r.has(n): var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, r[n]); r[n] = m
 	_mailles[k] = r; _file.erase(k)
 	if Game.dressage: for h: Node in Game.dressage.get_tree().get_nodes_in_group("harnais"): if is_instance_valid(h.c) and h.c.kind == k: h.met(h.selle, h.maitre)
-## 8 octets par face, ranges par champ : x y z, largeur, hauteur, axe et sens et rotation, couleur, ombre des quatre coins (voir sieges.py, coder).
+## Triangles indexes, un champ apres l'autre (voir sieges.py, coder) : palette, position 12 bits, normale octaedrique, couleur, ombre, indices 16 bits en ecarts.
 static func _decode(e: Dictionary) -> Array:
-	var n := int(e.n); var nc := int(e.c); var d := Marshalls.base64_to_raw(e.d).decompress(nc * 4 + n * 8, FileAccess.COMPRESSION_DEFLATE); var v := float(e.v); var o := Vector3(e.o[0], e.o[1], e.o[2])
-	var pal := PackedColorArray(); var codes := PackedFloat32Array() # quatre ombres par couleur
-	for i in nc:
-		codes.append(d[i * 4 + 3] * .5)
-		for a in 4: var s := 1.0 - .42 * a / 3.0; pal.append(Color(d[i * 4] / 255.0 * s, d[i * 4 + 1] / 255.0 * s, d[i * 4 + 2] / 255.0 * s).srgb_to_linear())
-	var P := PackedVector3Array(); var N := PackedVector3Array(); var C := PackedColorArray(); var U := PackedVector2Array(); var I := PackedInt32Array(); P.resize(n * 4); N.resize(n * 4); C.resize(n * 4); U.resize(n * 4); I.resize(n * 6); var b := nc * 4
-	const COINS := [[0, 0], [1, 0], [1, 1], [0, 1]]
+	var n := int(e.n); var nc := int(e.c); var ni := int(e.i); var d := Marshalls.base64_to_raw(e.d).decompress(nc * 4 + n * 10 + ni * 2, FileAccess.COMPRESSION_DEFLATE); var o := Vector3(e.o[0], e.o[1], e.o[2]); var t := float(e.t); var b := nc * 4
+	var P := PackedVector3Array(); var N := PackedVector3Array(); var C := PackedColorArray(); var U := PackedVector2Array(); var I := PackedInt32Array(); P.resize(n); N.resize(n); C.resize(n); U.resize(n); I.resize(ni)
 	for i in n:
-		var f := d[b + n * 5 + i]; var ax := f & 3; var pos := (f & 4) != 0; var r := f >> 3; var ou := Vector3(d[b + i], d[b + n + i], d[b + n * 2 + i]); var du := Vector3.ZERO; var dv := Vector3.ZERO; du[(ax + 1) % 3] = d[b + n * 3 + i]; dv[(ax + 2) % 3] = d[b + n * 4 + i]
-		var no := Vector3.ZERO; no[ax] = 1.0 if pos else -1.0; var ic := d[b + n * 6 + i]; var om := d[b + n * 7 + i]; var uv := Vector2(v, codes[ic]); var j := i * 4
-		for q in 4:
-			var w: Array = COINS[(r + q) % 4 if pos else (r - q + 4) % 4]; P[j + q] = o + (ou + du * w[0] + dv * w[1]) * v; N[j + q] = no; C[j + q] = pal[ic * 4 + ((om >> (q * 2)) & 3)]; U[j + q] = uv
-		var t := i * 6; I[t] = j; I[t + 1] = j + 2; I[t + 2] = j + 1; I[t + 3] = j; I[t + 4] = j + 3; I[t + 5] = j + 2 # sens horaire
+		var j := b + i; P[i] = o + Vector3(d[j] * 256 + d[j + n * 3], d[j + n] * 256 + d[j + n * 4], d[j + n * 2] * 256 + d[j + n * 5]) * t
+		var x := (d[j + n * 6] - 128) / 124.0; var y := (d[j + n * 7] - 128) / 124.0; var z := 1.0 - absf(x) - absf(y); var r := maxf(-z, 0.0); N[i] = Vector3(x - r if x >= 0.0 else x + r, y - r if y >= 0.0 else y + r, z).normalized()
+		var k := d[j + n * 8] * 4; var s := d[j + n * 9] / 65025.0; C[i] = Color(d[k] * s, d[k + 1] * s, d[k + 2] * s).srgb_to_linear(); U[i] = Vector2(0, d[k + 3] * .5)
+	var q := b + n * 10; var v := 0
+	for i in ni: v = (v + d[q + i] * 256 + d[q + ni + i]) & 65535; I[i + [0, 1, -1][i % 3]] = v # sens horaire
 	var r := []; r.resize(Mesh.ARRAY_MAX); r[Mesh.ARRAY_VERTEX] = P; r[Mesh.ARRAY_NORMAL] = N; r[Mesh.ARRAY_COLOR] = C; r[Mesh.ARRAY_TEX_UV] = U; r[Mesh.ARRAY_INDEX] = I; return r

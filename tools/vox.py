@@ -52,7 +52,7 @@ class Part:
                 if D is None: D,H=d,h
                 else: k=d<D;D=np.where(k,d,D);H=np.where(k,h,H)
             return D,H
-        e=max(R.max(),1e-4)*max(1,sx);return s.fn(Q.min(0)-e,Q.max(0)+e,f,col,code,hard,mode)
+        f.exact=('tube',Q,R,sx);e=max(R.max(),1e-4)*max(1,sx);return s.fn(Q.min(0)-e,Q.max(0)+e,f,col,code,hard,mode)
     def poly(s,o,u,v,pts,th,col,code=0,hard=True,mode='add',th2=None):
         """plaque : polygone pts (a,b) dans le repere o+a*u+b*v, demi-epaisseur th (th2 a l'extremite b max). h = b relatif 0..1"""
         o,u,v=[np.array(k,float) for k in(o,u,v)];u=u/np.linalg.norm(u);v=v-u*(v@u);v=v/np.linalg.norm(v);w=np.cross(u,v);pts=np.array(pts,float)
@@ -64,7 +64,7 @@ class Part:
                 ex,ey=x1-x0,y1-y0;t=np.clip(((a-x0)*ex+(b-y0)*ey)/max(ex*ex+ey*ey,1e-12),0,1);dd=np.minimum(dd,np.hypot(a-x0-t*ex,b-y0-t*ey))
             d=np.where(ins,-dd,dd-s.vs0*.25);T=np.maximum(th if th2 is None else th+(th2-th)*np.clip(b/mb,0,1),s.vs0*.505*tilt)
             return np.maximum(d,c-T),b/mb
-        C=o+pts[:,:1]*u+pts[:,1:]*v;e=max(th,th2 or 0);return s.fn(C.min(0)-e-1e-3,C.max(0)+e+1e-3,f,col,code,hard,mode)
+        f.exact=('poly',o,u,v,pts,th,th2);C=o+pts[:,:1]*u+pts[:,1:]*v;e=max(th,th2 or 0);return s.fn(C.min(0)-e-1e-3,C.max(0)+e+1e-3,f,col,code,hard,mode)
     vs0=.02
     def grid(s,vs,seed=0,align=False):
         """align : grille calee sur le pivot (evite les faces coplanaires entre pieces et cale le grain du shader). s.k = fusion lisse des formes douces."""
@@ -104,46 +104,3 @@ class Part:
                 P=G[m]; cc=(c(P,H[m]) if getattr(c,'aux',0) else c(P)) if callable(c) else np.broadcast_to(np.array(hexc(c) if isinstance(c,str) else c),(len(P),3))
                 CO[m,:3]=cc; CO[m,3]=code; O|=m
         return occ,col,o*vs+of
-def boule(c,r,col,code,nu=14,nv=9):
-    """ellipsoide net (oeil, pupille) : triangles, couleurs, uv, normales"""
-    c=np.array(c,float);r=np.array(r,float);a=np.arange(nu)*2*math.pi/nu;b=np.linspace(0,math.pi,nv);p=lambda i,j:np.array([math.cos(b[j]),math.sin(b[j])*math.cos(a[i%nu]),math.sin(b[j])*math.sin(a[i%nu])])
-    T=[]
-    for i in range(nu):
-        for j in range(nv-1):
-            if j<nv-2: T.append((p(i,j),p(i,j+1),p(i+1,j+1)))
-            if j>0: T.append((p(i,j),p(i+1,j+1),p(i+1,j)))
-    T=np.array(T);V=T*r;n=np.cross(V[:,1]-V[:,0],V[:,2]-V[:,0]);k=(n*V.mean(1)).sum(1)<0;T[k]=T[k][:,::-1];N=T/r;N/=np.linalg.norm(N,axis=2)[...,None]
-    u=np.zeros((len(T),3,2));u[...,1]=code;return T*r+c,np.broadcast_to(np.array(hexc(col) if isinstance(col,str) else col,float),(len(T),3,3)).copy(),u,N
-NOIR='#0a0805'
-def yeux(p):
-    """reconnait les yeux (petite forme claire suivie d'une pupille noire), les rend des yeux ronds et nets et les formes restantes"""
-    sh=p.sh;ote=set();Q=[]
-    for i,q in enumerate(sh):
-        if q[0] not in 'be' or not isinstance(q[5],str) or q[5]!=NOIR: continue
-        c,r=q[1],q[2];L=[]
-        for j in range(max(0,i-4),i):
-            a=sh[j]
-            if a[0] in 'be' and j not in ote and not (isinstance(a[5],str) and a[5]==NOIR) and not callable(a[5]) and np.sign(a[1][0])==np.sign(c[0]) and (np.abs(a[1]-c)<=(a[2]+r)*1.15+1e-6).all() and a[2][1:].max()>=r[1:].min()*.95: L.append(j)
-        if not L: continue
-        a=sh[L[-1]];ote|={i,L[-1]};R=np.array([a[2][0],max(a[2][1],a[2][2]*.72),max(a[2][2],a[2][1])*.94])*(1.75 if q[0]=='b' else 1.25);sg=np.sign(a[1][0]) or 1
-        mince=r[2]<r[1]*.62;O=a[1].copy()                                   # pupille fendue ou ronde
-        Q.append(boule(O,R,a[5],0 if a[6]==0 else 1));d=(c-a[1])/np.maximum(R,1e-6);d[0]=max(abs(d[0]),.55)*sg;d/=np.linalg.norm(d)
-        P=O+d*R*np.array([.62,.55,.55]);rp=np.array([R[0]*.50,R[1]*(.80 if mince else .52),R[2]*(.30 if mince else .52)]);Q.append(boule(P,rp,NOIR,0,12,8))
-        Q.append(boule(O+np.array([sg*R[0]*.80,R[1]*.42,-R[2]*.30]),R*np.array([.24,.17,.17]),'#ffffff',1,7,5))     # reflet
-    return Q,[q for i,q in enumerate(sh) if i not in ote]
-def peau_lisse(p,vs,cible=None,tours=14,oeil=True,flou=1.8,doux=4,vif=1.3,err=.006,**k):
-    """piece de creature -> triangles lisses"""
-    from lisse import lisse
-    orig=p.sh;Q,p.sh=yeux(p) if oeil else ([],p.sh)
-    if not p.sh: p.sh=orig;return [np.concatenate(x) for x in zip(*Q)]
-    reste=p.sh
-    w=vs*getattr(p,'fin',1.)
-    for _ in range(5):
-        p.sh=reste;occ,col,org=p.grid(w,align=True)
-        if occ.any(): break
-        w*=.7
-    else: raise ValueError(p.name)
-    p.sh=orig
-    Q=[lisse(occ,col[...,:3],np.rint(col[...,3]*2).astype(np.uint8),org,w,tours,cible=cible,flou=flou,doux=doux,vif=vif,err=err,**k)]+Q
-    return [np.concatenate(x) for x in zip(*Q)]
-def lin(c): return np.where(c<=.04045,c/12.92,((np.maximum(c,0)+.055)/1.055)**2.4)
