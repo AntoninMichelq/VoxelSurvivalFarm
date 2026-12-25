@@ -134,7 +134,7 @@ S('grimpe', -23, lambda: frappes('7mck2ta3', 4, .2, .6, de=2, jusque=12), lo=200
 S('ailes', -17, lambda: [melange((vite(x, v), 0, 0), (vite(y, v * .8), -13, .04)) for (x, y), v in zip([(bouts('89il54vi', (0, .8), b=.3)[0], z) for z in frappes('usjea75z', 3, .3, .12)], (.8, .92, 1.06))], lo=45, hi=7000, sub=1)
 
 # ================================================================ armes et outils
-S('balayage', -23, lambda: bouts('fz9ipo5a', (0, .36, 1), (0, .36, .86), (0, .36, 1.14)) + bouts('uj2vtnzm', (0, .5, 1.1)), lo=130)
+S('balayage', -23, lambda: bouts('fz9ipo5a', (0, .36, 1), (0, .36, .86), (0, .36, 1.14)) + bouts('uj2vtnzm', (0, .5, 1.1)), lo=130, tete=-26)
 S('balayage_epee', -21, lambda: bouts('0xbwiqxz', (.48, .84), (1.62, 1.95), (4.22, 4.6), (5.46, 5.86), (9.2, 9.5), a=.02, b=.1), lo=260)
 S('balayage_lourd', -20, lambda: bouts('uj2vtnzm', (0, .7, .9), (0, .7, .78), (0, .7, 1.0), a=.02, b=.15), lo=90, hi=7000)
 S('balayage_lance', -23, lambda: bouts('pyt14exu', (1.92, 2.16), (2.2, 2.44), (2.44, 2.68), (3.22, 3.46), a=.02), lo=250)
@@ -159,7 +159,7 @@ S('degaine', -24, lambda: bouts('81oxasng', (.02, .7), (.02, .7, .92), b=.25), l
 S('arc', -18, lambda: bouts('q42jz5ru', (0, .4)) + bouts('t0zhjth7', (0, .48)) + bouts('79lai429', (0, .45)), lo=70)
 S('arc_tend', -25, lambda: bouts('8vp576iu', (0, 1.25), (0, 1.25, 1.1), a=.02, b=.2), lo=120)
 S('arbalete', -16, lambda: bouts('8e0j3pxu', (0, .55), (0, .55, 1.08), b=.2), lo=60)
-S('arbalete_arme', -23, lambda: bouts('eaii4xrh', (0, .5), (0, .5, .92)), lo=120)
+S('arbalete_arme', -23, lambda: bouts('eaii4xrh', (0, .5), (0, .5, .92)), lo=120, tete=-26)
 S('bola', -23, lambda: bouts('cgmgipzp', (4.55, 4.95), (5.75, 6.15), (7.15, 7.55), a=.09, b=.16), lo=110)
 S('bola_prise', -16, lambda: [melange((x, 0, 0), (y, -4, .05)) for x, y in zip(bouts('msnps05r', (.36, 1.3), (.7, 1.7, 1.1), b=.3), bouts('d226ax98', (0, .7), (0, .7, 1.15)))], lo=60)
 S('piege', -15, lambda: [melange((x, 0, 0), (y, -4, .01)) for x, y in zip(bouts('c4ijs17y', (14.75, 15.5), (3.7, 4.2), b=.25), bouts('qjbthh8e', (4.2, 4.9, 1.25), (2.08, 2.7, 1.3), b=.3))], lo=120)
@@ -175,11 +175,11 @@ S('poisson', -18, lambda: bouts('6qol71at', (0, .9), (0, .9, .85), b=.3), lo=90)
 S('moulinet', -24, lambda: bouts('l5o7hv0s', (.3, .78), (1.0, 1.48), (1.8, 2.28), a=.06, b=.12), lo=200, hi=9000)
 S('remplir', -20, lambda: bouts('vy6jr9qp', (0, 2), (0, 2, 1.12), b=.3), lo=110)
 S('arroser', -22, lambda: [melange((x, 0, 0), (y, -4, 0)) for x, y in zip(bouts('sqr4kx21', (0, 1.4), (0, 1.4, 1.12), a=.05, b=.4), bouts('s5nge7il', (30, 31.2), (44, 45.1), a=.1, b=.5))], lo=350)
-S('boire', -21, lambda: bouts('qeo6ynv0', (0, 2.2), (0, 2.2, 1.08), b=.2), lo=90)
+S('boire', -21, lambda: bouts('qeo6ynv0', (0, 2.2), (0, 2.2, 1.08), b=.2), lo=90, tete=-26)
 S('manger', -20, lambda: bouts('vc4zdwm3', (.4, 1.1)) + bouts('0gzo5vym', (0, .6)) + bouts('4ddv2fay', (0, .5), (0, .5, .88)), lo=130, hi=11000)
 S('mache_petit', -24, lambda: frappes('cnep9bmu', 5, .3, .3, queue=.12), lo=200)
 S('mache', -20, lambda: bouts('x1l80dld', (.3, .85), (1.3, 1.95), (2.8, 3.35), (3.9, 4.6)), lo=100)
-S('mache_geant', -17, lambda: [melange((x, 0, 0), (y, -6, .1)) for x, y in zip(bouts('fj5rsknl', (0, 1.1, .85), (0, 1.1, .72), b=.25), bouts('x1l80dld', (.3, .85, .7), (3.9, 4.6, .7)))] + bouts('x1l80dld', (1.3, 1.95, .62)), lo=50)
+S('mache_geant', -17, lambda: [melange((x, 0, 0), (y, -6, .1)) for x, y in zip(bouts('fj5rsknl', (0, 1.1, .85), (0, 1.1, .72), b=.25), bouts('x1l80dld', (.3, .85, .7), (3.9, 4.6, .7)))] + bouts('x1l80dld', (1.3, 1.95, .62)), lo=50, tete=-26)
 S('blesse', -17, lambda: bouts('s6fshzke', (0, .45), (0, .45, .94)) + bouts('gdnm5myb', (0, .26), (0, .26, .93)), lo=110)
 S('effort', -25, lambda: bouts('pdbu3kra', (0, .75), (0, .75, 1.06)), lo=130)
 S('mort_joueur', -15, lambda: [melange((bouts('d226ax98', (0, 1.6), b=.5)[0], 0, .25), (bouts('ozw9gexc', (0, 1.4), b=.6)[0], -7, .75), (bouts('m2u5ndg7', (0, 2.2, .25), a=.05, b=2)[0], -7, .5))], lo=50, hi=9000)
@@ -194,8 +194,8 @@ S('poser', -19, lambda: frappes('s6jjrkeo', 4, .35, .5) + bouts('sic6898l', (0, 
 S('poser_pierre', -20, lambda: frappes('ek9v03mn', 5, .55, 1.5, queue=.2), lo=60, serre=12)
 S('poser_fer', -20, lambda: bouts('qjbthh8e', (.1, .6, .8), (1.1, 1.6, .85), b=.25), lo=120, hi=8000, creux=(3000, -5))
 S('ramasser', -25, lambda: [melange((x, 0, 0), (y, -6, .03)) for x, y in zip(bouts('ot7xhggc', (0, .4), (0, .4, 1.15), (0, .4, .9), (0, .4, 1.3)), bouts('t0tj3q7f', (0, .25, .8), (0, .25, .9), (0, .25, .7), (0, .25, 1)))], lo=150, hi=9000)
-S('porte', -20, lambda: bouts('224sn9lf', (2.75, 4.2), (11.0, 12.45), a=.05, b=.3) + bouts('9ktyml2n', (0, 1.8), b=.3), lo=80, hi=9000)
-S('porte_ferme', -19, lambda: bouts('224sn9lf', (12.55, 13.8), (12.55, 13.8, .92), a=.02, b=.4), lo=60, hi=9000)
+S('porte', -20, lambda: bouts('224sn9lf', (2.75, 4.2), (11.0, 12.45), a=.05, b=.3) + bouts('9ktyml2n', (0, 1.8), b=.3), lo=80, hi=9000, tete=-26)
+S('porte_ferme', -19, lambda: bouts('224sn9lf', (12.55, 13.8), (12.55, 13.8, .92), a=.02, b=.4), lo=60, hi=9000, tete=-26)
 S('coffre_ouvre', -21, lambda: bouts('69kndo2d', (0, 1.9), (0, 1.9, .93), b=.5), lo=80)
 S('coffre_ferme', -22, lambda: [melange((x, 0, 0), (y, -9, .16)) for x, y in zip(bouts('69kndo2d', (3.1, 4.4), (3.1, 4.4, .93), b=.3), bouts('ngeqn8sm', (.55, .95), (1.65, 2.1)))], lo=80)
 S('argent', -21, lambda: bouts('dlrbxocf', (0, 1.4), (0, 1.4, 1.07), b=.4) + bouts('7rp2tygk', (0, .48)), lo=250, hi=13000)
@@ -248,7 +248,7 @@ S('cri_mouette', -19, lambda: bouts('27teoep3', (5.0, 6.3), (6.9, 8.2), (8.8, 9.
 S('cri_corbeau', -19, lambda: bouts('7vzxyie7', (4.65, 5.3), (5.2, 5.75), (8.2, 8.9), a=.03, b=.15), lo=300)
 S('cri_chouette', -22, lambda: bouts('hmp9ethf', (2.2, 3.4), (8.6, 10.2), a=.05, b=.35), lo=300, hi=4000)
 S('cri_canard', -19, lambda: bouts('zux6jv1b', (0, .3), (.32, .62), (2.0, 2.33), (2.35, 3.0)), lo=250)
-S('dodo', -20, lambda: bouts('5grztjqe', (1.15, 1.8, .72), (4.4, 5.35, .75), (6.9, 7.9, .72), (12.3, 12.75, .75), b=.15), lo=200)
+S('dodo', -20, lambda: bouts('5grztjqe', (1.15, 1.8, .72), (4.4, 5.35, .75), (6.9, 7.9, .72), (12.3, 12.75, .75), b=.15), lo=200, tete=-26)
 S('chevrote', -18, lambda: bouts('o4p96rii', (1.15, 1.9, .8), (4.7, 5.25, .8), (2.7, 3.6, .75), b=.15), lo=200)
 
 # ================================================================ betes : attaques et presence
@@ -306,12 +306,12 @@ MUS.update({
     'exploration_2': (-20, lambda: fondu(st('5gm6qffx', 14.8, 137), .5, 7)),
     'ferme': (-19, lambda: fondu(st('s18c2fe1', .6, 146), .05, 4)),
     'nuit': (-21, lambda: st('xr85amq5', 0, 120)),
-    'combat': (-17, lambda: st('4pnrfrjy', 0, 123.43)),
+    'combat': (-18, lambda: st('4pnrfrjy', 0, 123.43)),
 })
 def ambiance(nom, db, g, musique):
     x = g(); x = x * 10 ** ((db - moyen(x)) / 20); c = 20 * np.log10(np.abs(x).max()) + 1
     if c > 10: x *= 10 ** ((10 - c) / 20)
-    ecrit(nom, limite(x, -3 if musique else -1.5), True)
+    ecrit(nom, limite(x, -4 if musique else -1.5), True)
 
 def traite(nom):
     g, db, o = SONS[nom]; l = g()
@@ -319,7 +319,7 @@ def traite(nom):
         if re.fullmatch(re.escape(nom) + r'(_\d+)?\.(wav|ogg)(\.import)?', os.path.basename(p)): os.remove(p)
     for i, x in enumerate(l):
         x = filt(x - x.mean(), o.get('lo', 35), o.get('hi')); x = cloche(x, *o['creux']) if 'creux' in o else x
-        x = silence(x); x = fondu(x, .002, min(.05, len(x) / SR * .2)); x = cale(x, db, o.get('serre', 7))
+        x = silence(x, o.get('tete', -46)); x = fondu(x, .002, min(.05, len(x) / SR * .2)); x = cale(x, db, o.get('serre', 7))
         ecrit('%s_%d' % (nom, i + 1) if len(l) > 1 else nom, x, len(x) > 1.2 * SR)
 
 # ================================================================ controle et note
